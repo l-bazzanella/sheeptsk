@@ -95,7 +95,7 @@ Names come from the task number and title. For T12 `Fix login timeout`, assigned
 - The title part keeps whole words within 30 characters.
 - The worktree directory keeps only ASCII letters and digits.
 - When a name is taken, sheeptsk appends `-2`, `-3`, and so on.
-- The worktree goes under `<worktrees>/<repo>/`, such as `~/.tsk/worktrees/app/sheeptsk-t12-fix-login-timeout`. `<worktrees>` is the `worktrees` folder in the [state directory](/docs/storage/#location), or the folder set in [`[dispatch]`](/docs/storage/#worktree-location).
+- The worktree goes under `<worktrees>/<repo>/`, such as `~/.sheeptsk/worktrees/app/sheeptsk-t12-fix-login-timeout`. `<worktrees>` is the `worktrees` folder in the [state directory](/docs/storage/#location), or the folder set in [`[dispatch]`](/docs/storage/#worktree-location).
 - sheeptsk names the agent once Herdr detects it, so `herdr agent get t12-claude` finds it. If Herdr detects no agent within 30 seconds, it stays unnamed.
 - In Rex, the tab opens in the session you dispatch from, without taking focus. The tab and its pane carry the agent name from the start. sheeptsk finds the agent by its pane name, so renaming the tab is safe.
 - In Rex, the pane stays open after the agent exits, so an error it printed stays readable. Cleanup closes the tab, never the session.
@@ -148,7 +148,7 @@ Starting a dispatched task whose agent is gone opens a card. The agent is gone w
 ▸ y  relaunch @claude in the same worktree · start T12
   n  start T12 · don't relaunch @claude
 
-worktree  ~/.tsk/worktrees/app/sheeptsk-t12-fix-login-timeout
+worktree  ~/.sheeptsk/worktrees/app/sheeptsk-t12-fix-login-timeout
 
                                         esc cancel
 ```
@@ -192,7 +192,7 @@ PR #42 is still open:
   y  don't merge · mark done · remove worktree and agent pane · keep the branch and the PR open
   n  don't merge · mark done · keep everything
 
-worktree  ~/.tsk/worktrees/app/sheeptsk-t12-fix-login-timeout
+worktree  ~/.sheeptsk/worktrees/app/sheeptsk-t12-fix-login-timeout
 branch    sheeptsk/t12-fix-login-timeout
 
                                                      esc cancel

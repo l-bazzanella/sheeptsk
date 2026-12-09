@@ -9,8 +9,8 @@ Where sheeptsk keeps your tasks and settings, how to configure it, and how to ba
 
 | Platform | State directory |
 | --- | --- |
-| macOS, Linux | `~/.tsk` |
-| Windows | `%LOCALAPPDATA%\tsk`, or `%USERPROFILE%\.tsk` when `LOCALAPPDATA` is not set |
+| macOS, Linux | `~/.sheeptsk` |
+| Windows | `%LOCALAPPDATA%\sheeptsk`, or `%USERPROFILE%\.sheeptsk` when `LOCALAPPDATA` is not set |
 
 - `SHEEPTSK_STATE_DIR` moves it. `--state-dir <dir>` moves it for one data command.
 - With no home directory and no `SHEEPTSK_STATE_DIR`, sheeptsk refuses to run rather than pick a directory.
@@ -22,10 +22,10 @@ Where sheeptsk keeps your tasks and settings, how to configure it, and how to ba
 
 | File | Contains |
 | --- | --- |
-| `tsk.json` | Your tasks, including archived tasks and projects |
-| `tsk.json.1` | The previous good copy of `tsk.json` |
-| `tsk.json.v<N>` | The store as it was before sheeptsk upgraded its format ([store version](#store-version)) |
-| `tsk.json.pre-restore-<time>` | The store a [restore](#restore) replaced; the newest five are kept |
+| `sheeptsk.json` | Your tasks, including archived tasks and projects |
+| `sheeptsk.json.1` | The previous good copy of `sheeptsk.json` |
+| `sheeptsk.json.v<N>` | The store as it was before sheeptsk upgraded its format ([store version](#store-version)) |
+| `sheeptsk.json.pre-restore-<time>` | The store a [restore](#restore) replaced; the newest five are kept |
 | `config.toml` | Your [settings](#configuration) |
 | `trash.jsonl` | [Deleted tasks](#deleted-tasks) |
 | `delivery.json` | Which [starter tasks](#starter-tasks) and release notes this directory has received |
@@ -200,7 +200,7 @@ An unknown key or a bad value in one table never blocks the others. A file that 
 
 ## Git backups
 
-`tsk.json.1` and `tsk.json.v<N>` sit on the same disk as the store. A backup target keeps copies in a git repository somewhere else, such as a private GitHub repository.
+`sheeptsk.json.1` and `sheeptsk.json.v<N>` sit on the same disk as the store. A backup target keeps copies in a git repository somewhere else, such as a private GitHub repository.
 
 ```sh
 sheeptsk backup setup                                  # make (or reuse) a private GitHub repository and add it
@@ -260,7 +260,7 @@ Each machine writes its own folder, `machines/<machine-id>/`, such as `machines/
 
 The folder holds:
 
-- `tsk.json`, byte for byte.
+- `sheeptsk.json`, byte for byte.
 - `config.toml`, with every value under `[agent.<name>.env]` replaced by `"<not backed up>"` and credentials removed from backup URLs. Fill the values in by hand after copying a profile over.
 - `machine.toml`: the host name and sheeptsk version.
 
@@ -306,7 +306,7 @@ sheeptsk restore 3f9a1c2e    # restore one version without asking
 
 - Quit every board and quick capture on the store first: restore refuses while one is open.
 - A command still running when the restore lands, such as a `sheeptsk dispatch` mid-launch, keeps nothing and says the store was restored. When its launch was undone, run it again. When an agent it started may still run, check or stop it first.
-- The store it replaces is kept as `tsk.json.pre-restore-<time>`, in UTC. The newest five copies are kept.
+- The store it replaces is kept as `sheeptsk.json.pre-restore-<time>`, in UTC. The newest five copies are kept.
 - A version from an older sheeptsk migrates on the next open. One from a newer sheeptsk is refused until you update.
 - Task numbers never go backwards: new tasks continue after the highest number the replaced store or trash held.
 - Restore never changes `config.toml`. It prints the `git show` command for the `config.toml` saved with that version, so you can copy settings over by hand.
@@ -321,9 +321,9 @@ sheeptsk restore
 
 ## Store version
 
-This version writes store format 7. sheeptsk 0.13 and older refuse a format 7 store, as older sheeptsk refuses any newer store. sheeptsk keeps a `tsk.json.v<N>` copy when it upgrades the file.
+This version writes store format 7. sheeptsk 0.13 and older refuse a format 7 store, as older sheeptsk refuses any newer store. sheeptsk keeps a `sheeptsk.json.v<N>` copy when it upgrades the file.
 
-To roll back: quit every board, then copy `tsk.json.v<N>` over `tsk.json`. Changes made since the upgrade are lost.
+To roll back: quit every board, then copy `sheeptsk.json.v<N>` over `sheeptsk.json`. Changes made since the upgrade are lost.
 
 ## Deleted tasks
 

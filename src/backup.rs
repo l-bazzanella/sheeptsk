@@ -1,13 +1,13 @@
 //! Backups of the task store to git repositories, and the versions a restore picks from.
 //!
-//! A backup is the live `tsk.json` byte for byte, so it carries its own `format_version`,
+//! A backup is the live `sheeptsk.json` byte for byte, so it carries its own `format_version`,
 //! plus `config.toml`. Targets are the `[[backup]]` entries of `config.toml`. Saves and full
 //! board opens never wait on a backup: when a target is due they start a detached
 //! `sheeptsk backup run` child and return. Each target's last success and last error live in
 //! `backup-status.json`.
 //!
 //! Layout, shared with the cross-machine sync that builds on it: a target holds
-//! `machines/<machine-id>/` (`<host>-<8 hex>`, or 32 hex for older ids) with `tsk.json`, `config.toml` (agent `env` values removed), and
+//! `machines/<machine-id>/` (`<host>-<8 hex>`, or 32 hex for older ids) with `sheeptsk.json`, `config.toml` (agent `env` values removed), and
 //! `machine.toml` (host name, sheeptsk version), one commit per backup. The repository root is left
 //! free on purpose: the later sync (T253) puts its shared file there.
 
@@ -821,7 +821,7 @@ pub enum RunOutcome {
     /// The target already holds this store.
     UpToDate,
     NotDue,
-    /// There is no `tsk.json` yet. A git target was still reached (cloned or fetched).
+    /// There is no `sheeptsk.json` yet. A git target was still reached (cloned or fetched).
     NoStore,
 }
 
@@ -880,7 +880,7 @@ pub fn run(state_dir: &Path, mode: RunMode, now: SystemTime) -> Result<Vec<Targe
         }
     };
 
-    let bytes = match fs::read(state_dir.join("tsk.json")) {
+    let bytes = match fs::read(state_dir.join("sheeptsk.json")) {
         Ok(bytes) => bytes,
         Err(error) if error.kind() == io::ErrorKind::NotFound => {
             // Nothing to copy, but a git target is still reached, so a bad URL or missing
@@ -911,7 +911,7 @@ pub fn run(state_dir: &Path, mode: RunMode, now: SystemTime) -> Result<Vec<Targe
                 .map_err(|error| format!("could not record backup status: {error}"))?;
             return Ok(results);
         }
-        Err(error) => return Err(format!("could not read tsk.json: {error}")),
+        Err(error) => return Err(format!("could not read sheeptsk.json: {error}")),
     };
     // A damaged store is never copied over good backups.
     let invalid = crate::store::check_document(&bytes)
@@ -1180,7 +1180,7 @@ fn backup_to_git(
 ) -> Result<RunOutcome, String> {
     let clone = sync_clone(state_dir, target)?;
     let base = format!("machines/{}", machine.id);
-    let relative = format!("{base}/tsk.json");
+    let relative = format!("{base}/sheeptsk.json");
     let config_relative = format!("{base}/config.toml");
     let machine_relative = format!("{base}/machine.toml");
     let mut last_error = String::new();
@@ -1810,7 +1810,7 @@ fn git_versions(state_dir: &Path, target: &Target, all: bool) -> Result<Vec<Vers
         for path in names.lines().map(str::trim) {
             let Some(machine) = path
                 .strip_prefix("machines/")
-                .and_then(|rest| rest.strip_suffix("/tsk.json"))
+                .and_then(|rest| rest.strip_suffix("/sheeptsk.json"))
                 .filter(|machine| is_machine_id(machine))
             else {
                 continue;
@@ -1934,7 +1934,7 @@ pub fn count_tasks(bytes: &[u8]) -> Option<usize> {
 }
 
 /// This state directory's machine id, generated once and kept in `machine-id` (never in
-/// `tsk.json`, so a restored store does not carry another machine's id).
+/// `sheeptsk.json`, so a restored store does not carry another machine's id).
 pub fn machine_id(state_dir: &Path) -> io::Result<String> {
     machine_id_with(state_dir, &hostname())
 }
@@ -2248,7 +2248,7 @@ mod tests {
             )
             .expect("create");
         let bytes = serde_json::to_vec_pretty(&state).expect("json");
-        fs::write(dir.join("tsk.json"), &bytes).expect("store");
+        fs::write(dir.join("sheeptsk.json"), &bytes).expect("store");
         bytes
     }
 
@@ -2814,7 +2814,7 @@ every = "daily"
         );
         let hostile = work.join("machines").join("x$(touch pwned)");
         fs::create_dir_all(&hostile).expect("dir");
-        fs::write(hostile.join("tsk.json"), "{}").expect("file");
+        fs::write(hostile.join("sheeptsk.json"), "{}").expect("file");
         git_in(&work, &["add", "-A"]);
         git_in(
             &work,
@@ -2845,7 +2845,7 @@ every = "daily"
         );
         let folder = work.join("machines").join(old);
         fs::create_dir_all(&folder).expect("dir");
-        fs::write(folder.join("tsk.json"), "{\"tasks\":[]}").expect("file");
+        fs::write(folder.join("sheeptsk.json"), "{\"tasks\":[]}").expect("file");
         git_in(&work, &["add", "-A"]);
         git_in(&work, &["commit", "--quiet", "-m", "sheeptsk backup"]);
         git_in(&work, &["push", "--quiet", "origin", "HEAD"]);
@@ -2864,11 +2864,11 @@ every = "daily"
         assert_eq!(read_version(by_id(&new)).expect("new"), mine);
         let listed = git_in(&remote, &["ls-tree", "-r", "--name-only", "HEAD"]);
         assert!(
-            listed.contains(&format!("machines/{new}/tsk.json")),
+            listed.contains(&format!("machines/{new}/sheeptsk.json")),
             "{listed}"
         );
         assert!(
-            listed.contains(&format!("machines/{old}/tsk.json")),
+            listed.contains(&format!("machines/{old}/sheeptsk.json")),
             "{listed}"
         );
     }
@@ -3130,7 +3130,7 @@ every = "daily"
         let remote = bare_repo(&root.0);
         let state = state_with_target(&root.0, &remote, "");
         fs::write(
-            state.join("tsk.json"),
+            state.join("sheeptsk.json"),
             b"{\"format_version\":6,\"tasks\":7}",
         )
         .expect("store");
@@ -3184,7 +3184,7 @@ every = "daily"
         assert_eq!(take_backup_nudge(&configured, 50), None);
     }
 
-    /// A backup remote whose `machines/<machine>/tsk.json`, or that machine's directory, is a
+    /// A backup remote whose `machines/<machine>/sheeptsk.json`, or that machine's directory, is a
     /// link out of the clone must never get the store written through it.
     #[cfg(unix)]
     #[test]
@@ -3196,7 +3196,7 @@ every = "daily"
             let machine = machine_id(&state).expect("machine");
             let victim_dir = root.0.join("victim");
             fs::create_dir_all(&victim_dir).expect("victim dir");
-            let victim = victim_dir.join("tsk.json");
+            let victim = victim_dir.join("sheeptsk.json");
             fs::write(&victim, b"precious").expect("victim");
 
             let work = root.0.join("work");
@@ -3207,7 +3207,7 @@ every = "daily"
             } else {
                 fs::create_dir_all(work.join("machines").join(&machine)).expect("machine dir");
                 (
-                    work.join("machines").join(&machine).join("tsk.json"),
+                    work.join("machines").join(&machine).join("sheeptsk.json"),
                     victim.clone(),
                 )
             };

@@ -276,7 +276,7 @@ fn windows_uses_localappdata_without_home_or_userprofile() {
         .expect("run sheeptsk with LOCALAPPDATA only");
     assert!(output.status.success(), "{output:?}");
     assert!(
-        local.join("sheeptsk").join("tsk.json.lock").exists(),
+        local.join("sheeptsk").join("sheeptsk.json.lock").exists(),
         "the default Windows store must live under %LOCALAPPDATA%\\sheeptsk"
     );
     let _ = std::fs::remove_dir_all(root);
@@ -296,7 +296,7 @@ fn windows_falls_back_to_userprofile_without_localappdata() {
         .output()
         .expect("run sheeptsk with USERPROFILE only");
     assert!(output.status.success(), "{output:?}");
-    assert!(profile.join(".tsk").join("tsk.json.lock").exists());
+    assert!(profile.join(".sheeptsk").join("sheeptsk.json.lock").exists());
     let _ = std::fs::remove_dir_all(root);
 }
 
@@ -317,7 +317,7 @@ fn a_missing_home_refuses_instead_of_creating_a_board_in_the_working_directory()
     assert!(stderr.contains("not set"), "{stderr}");
     assert!(stderr.contains("SHEEPTSK_STATE_DIR"), "{stderr}");
     assert!(
-        !cwd.join(".tsk-state").exists(),
+        !cwd.join(".sheeptsk-state").exists(),
         "no cwd-relative store may appear"
     );
 
@@ -382,7 +382,7 @@ fn a_missing_home_refuses_instead_of_creating_a_board_in_the_working_directory()
         let stderr = String::from_utf8_lossy(&output.stderr);
         assert!(stderr.contains("not set"), "{args:?}: {stderr}");
         assert!(
-            !cwd.join(".tsk-state").exists(),
+            !cwd.join(".sheeptsk-state").exists(),
             "{args:?} created a cwd store"
         );
     }

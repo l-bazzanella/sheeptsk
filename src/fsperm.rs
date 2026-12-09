@@ -1,7 +1,7 @@
 //! User-private file modes for on-disk state.
 //!
 //! State files hold the user's tasks; they are nobody else's business. On Unix
-//! the state directories are `0700` and the files `0600` (`tsk.json`,
+//! the state directories are `0700` and the files `0600` (`sheeptsk.json`,
 //! `trash.jsonl`, backups, the lock file, temp files, `update.json`), both
 //! for fresh creation and tightened after the fact for paths an older version
 //! or a looser umask left readable. Tightening only ever strips bits: an

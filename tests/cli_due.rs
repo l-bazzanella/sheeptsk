@@ -62,7 +62,7 @@ impl Board {
     }
 
     fn store_bytes(&self) -> Vec<u8> {
-        fs::read(self.0.join("tsk.json")).unwrap_or_default()
+        fs::read(self.0.join("sheeptsk.json")).unwrap_or_default()
     }
 }
 

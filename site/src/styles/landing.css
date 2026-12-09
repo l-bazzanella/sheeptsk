@@ -1112,7 +1112,7 @@ html[data-theme="light"] .pane {
   font-weight: 700;
 }
 
-.sheeptsk-project-preview-header .tsk-state-slot {
+.sheeptsk-project-preview-header .sheeptsk-state-slot {
   flex: 0 0 auto;
   margin-left: auto;
   color: var(--dim);
@@ -1195,7 +1195,7 @@ html[data-theme="light"] .pane {
   color: var(--ink);
 }
 
-.sheeptsk-task-header .tsk-state-slot {
+.sheeptsk-task-header .sheeptsk-state-slot {
   flex: 0 0 auto;
   margin-left: auto;
   color: var(--dim);
@@ -2756,7 +2756,7 @@ html[data-theme="light"] .pane {
 .sheeptsk-narrow-header .sheeptsk-page-prefix { white-space: pre; }
 .sheeptsk-narrow-header .sheeptsk-page-title { font-weight: bold; }
 .sheeptsk-narrow-header .sheeptsk-page-title > span { display: block; white-space: pre; }
-.sheeptsk-narrow-header .tsk-state-slot { padding: 0; }
+.sheeptsk-narrow-header .sheeptsk-state-slot { padding: 0; }
 .sheeptsk-task-column .sheeptsk-task-surface { min-height: 0; padding-top: 0; }
 .sheeptsk-task-column .sheeptsk-page-notes { margin: 0; padding-right: 2ch; overflow-wrap: anywhere; }
 .sheeptsk-page-meta { flex: none; min-height: 1lh; white-space: pre-wrap; overflow-wrap: anywhere; }

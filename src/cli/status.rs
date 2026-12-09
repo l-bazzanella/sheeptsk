@@ -766,7 +766,7 @@ mod start_tests {
                 return Err("pane refused".into());
             }
             if let Some(dir) = self.break_store_on_launch.take() {
-                std::fs::write(dir.join("tsk.json"), "{").expect("break the store");
+                std::fs::write(dir.join("sheeptsk.json"), "{").expect("break the store");
             }
             if let Some((dir, document)) = self.restore_on_launch.take() {
                 TaskStore::new(dir)
@@ -799,7 +799,7 @@ mod start_tests {
     fn a_start_whose_record_cannot_be_saved_takes_its_launch_back() {
         let temp = Temp::new("unrecorded");
         let number = temp.task(true, false, HumanStatus::Ready);
-        let store = std::fs::read(temp.0.join("tsk.json")).expect("read");
+        let store = std::fs::read(temp.0.join("sheeptsk.json")).expect("read");
         let mut host = Host {
             break_store_on_launch: Some(temp.0.clone()),
             ..Host::default()
@@ -813,7 +813,7 @@ mod start_tests {
         assert!(detail.ends_with("; launch undone"), "{detail}");
         assert_eq!((host.ran, host.removed.len()), (1, 1));
 
-        std::fs::write(temp.0.join("tsk.json"), store).expect("repair the store");
+        std::fs::write(temp.0.join("sheeptsk.json"), store).expect("repair the store");
         let outcome = temp.start(number, PLAIN, "you", &mut host).expect("retry");
         assert!(matches!(outcome, StartOutcome::Dispatched(..)));
         assert_eq!(temp.status(number), HumanStatus::Started);
@@ -1234,7 +1234,7 @@ mod start_tests {
     fn a_restore_while_a_released_agent_launches_keeps_the_restored_store() {
         let temp = Temp::new("released-restore");
         let (first, second) = released_pair(&temp);
-        let backup = std::fs::read(temp.0.join("tsk.json")).expect("backup");
+        let backup = std::fs::read(temp.0.join("sheeptsk.json")).expect("backup");
         let mut host = Host {
             restore_on_launch: Some((temp.0.clone(), backup)),
             ..Host::default()
@@ -1272,7 +1272,7 @@ mod start_tests {
     fn a_restore_before_the_launch_tail_launches_nothing() {
         let temp = Temp::new("released-restore-gap");
         let (first, second) = released_pair(&temp);
-        let backup = std::fs::read(temp.0.join("tsk.json")).expect("backup");
+        let backup = std::fs::read(temp.0.join("sheeptsk.json")).expect("backup");
         let store = temp.store();
         let mut state = store.load().expect("load");
         let token = state.restore_token().map(str::to_owned);
@@ -1292,7 +1292,7 @@ mod start_tests {
         store
             .restore_document(&backup, std::time::SystemTime::now())
             .expect("restore");
-        let restored = std::fs::read(temp.0.join("tsk.json")).expect("restored");
+        let restored = std::fs::read(temp.0.join("sheeptsk.json")).expect("restored");
 
         let mut host = Host::default();
         let error = launch_released_after_done(
@@ -1314,7 +1314,7 @@ mod start_tests {
         );
         assert_eq!(host.ran, 0, "no agent launched");
         assert_eq!(
-            std::fs::read(temp.0.join("tsk.json")).expect("live"),
+            std::fs::read(temp.0.join("sheeptsk.json")).expect("live"),
             restored
         );
     }

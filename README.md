@@ -4,7 +4,7 @@
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 [![Platforms: Linux • macOS • Windows](https://img.shields.io/badge/platforms-Linux%20%E2%80%A2%20macOS%20%E2%80%A2%20Windows-blue.svg)](https://gettsk.sh/docs/install/)
 
-Fork of [tsk](https://github.com/smarzban/tsk) by Saeed Marzban (MIT). sheeptsk reads the same board as tsk (`~/.tsk`).
+Fork of [tsk](https://github.com/smarzban/tsk) by Saeed Marzban (MIT).
 
 A terminal task board for you and your agents: one shared queue, a TUI for you, a CLI for them.
 

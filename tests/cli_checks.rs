@@ -64,12 +64,12 @@ fn seed(dir: &Path) {
 }
 
 fn store_bytes(dir: &Path) -> Vec<u8> {
-    std::fs::read(dir.join("tsk.json")).expect("read store")
+    std::fs::read(dir.join("sheeptsk.json")).expect("read store")
 }
 
 /// A save replaces the file, so an unchanged modification time means nothing was written.
 fn store_mtime(dir: &Path) -> SystemTime {
-    std::fs::metadata(dir.join("tsk.json"))
+    std::fs::metadata(dir.join("sheeptsk.json"))
         .and_then(|meta| meta.modified())
         .expect("store mtime")
 }
@@ -263,13 +263,13 @@ fn a_check_set_is_recorded_as_the_agent_or_you() {
 #[test]
 fn an_unreadable_store_exits_3() {
     let dir = temp_state_dir("store-error");
-    std::fs::write(dir.join("tsk.json"), b"{ not json").expect("write broken store");
+    std::fs::write(dir.join("sheeptsk.json"), b"{ not json").expect("write broken store");
     let output = checks(&dir, &["T1", "set", "1", "passed"]);
     assert_eq!(output.code, 3, "{output:?}");
     assert!(output.stdout.is_empty());
     assert!(output.stderr.starts_with("sheeptsk checks: "), "{output:?}");
     assert_eq!(
-        std::fs::read(dir.join("tsk.json")).expect("read"),
+        std::fs::read(dir.join("sheeptsk.json")).expect("read"),
         b"{ not json"
     );
 }

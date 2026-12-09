@@ -245,7 +245,7 @@ fn a_restore_during_a_dispatch_refuses_its_save_and_keeps_the_restored_store() {
         )
         .expect("task");
     store.save(&state).expect("save");
-    let backup = fs::read(dir.join("tsk.json")).expect("backup");
+    let backup = fs::read(dir.join("sheeptsk.json")).expect("backup");
     let mut state = store.load().expect("load");
     state
         .create_assigned(
@@ -498,7 +498,7 @@ fn dispatch_refusals_print_stable_codes_and_persist_nothing() {
         )
         .expect("task");
     store.save(&state).expect("save");
-    let before = fs::read(dir.join("tsk.json")).expect("state bytes");
+    let before = fs::read(dir.join("sheeptsk.json")).expect("state bytes");
 
     let output = run_with(
         [
@@ -516,7 +516,7 @@ fn dispatch_refusals_print_stable_codes_and_persist_nothing() {
         output.stderr,
         "sheeptsk dispatch: no-assignee: no agent assigned, use sheeptsk edit T<n> --assignee <name>\n"
     );
-    assert_eq!(fs::read(dir.join("tsk.json")).expect("after"), before);
+    assert_eq!(fs::read(dir.join("sheeptsk.json")).expect("after"), before);
 
     let unknown = run_with(
         [
@@ -602,7 +602,7 @@ fn show_prompt_prints_the_layered_launch_for_any_status_and_writes_nothing() {
         .expect("task");
     state.set_status(id, HumanStatus::Done).expect("done");
     store.save(&state).expect("save");
-    let before = fs::read(dir.join("tsk.json")).expect("state bytes");
+    let before = fs::read(dir.join("sheeptsk.json")).expect("state bytes");
     let entries = || {
         let mut names = fs::read_dir(&dir)
             .expect("state dir")
@@ -655,7 +655,7 @@ fn show_prompt_prints_the_layered_launch_for_any_status_and_writes_nothing() {
         "{stdout}"
     );
     assert!(!stdout.contains("sk-secret-value"), "{stdout}");
-    assert_eq!(fs::read(dir.join("tsk.json")).expect("after"), before);
+    assert_eq!(fs::read(dir.join("sheeptsk.json")).expect("after"), before);
     assert_eq!(entries(), listed, "nothing new in the state dir");
 
     // `--base` resolves like a dispatch: a remote branch reads by its short name.
@@ -710,7 +710,7 @@ fn show_prompt_prints_the_layered_launch_for_any_status_and_writes_nothing() {
         !clone.join(".git/FETCH_HEAD").exists(),
         "a preview never fetches"
     );
-    assert_eq!(fs::read(dir.join("tsk.json")).expect("after"), before);
+    assert_eq!(fs::read(dir.join("sheeptsk.json")).expect("after"), before);
 
     let again = run_with(
         ["sheeptsk", "dispatch", "T1", "--show-prompt", "--again"],
@@ -2394,7 +2394,7 @@ fn merge_runs_gh_pr_merge_with_the_configured_method_and_refuses_without_changin
         "[merge]\nmethod = \"squash\"\n",
     )
     .unwrap();
-    let before = fs::read_to_string(state_dir.join("tsk.json")).unwrap();
+    let before = fs::read_to_string(state_dir.join("sheeptsk.json")).unwrap();
 
     // gh refuses: the reason comes back, and the task and branch are untouched.
     let (gh, log) = stub_gh(&repo, "OPEN", &tip, 1);
@@ -2417,7 +2417,7 @@ fn merge_runs_gh_pr_merge_with_the_configured_method_and_refuses_without_changin
         refused.message()
     );
     assert_eq!(
-        fs::read_to_string(state_dir.join("tsk.json")).unwrap(),
+        fs::read_to_string(state_dir.join("sheeptsk.json")).unwrap(),
         before
     );
     let calls = fs::read_to_string(&log).unwrap();
@@ -2495,7 +2495,7 @@ fn clean_merge_json_merges_then_saves_done_then_cleans_and_reports_the_merge() {
     let snapshot = repo.root.join("at-merge.json");
     let on_merge = format!(
         "cp '{}' '{}'",
-        state_dir.join("tsk.json").display(),
+        state_dir.join("sheeptsk.json").display(),
         snapshot.display()
     );
     let (gh, log) = stub_gh_with(&repo, "OPEN", &tip, 0, false, &on_merge);

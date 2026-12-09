@@ -451,13 +451,13 @@ fn backup_setup(state_dir: &std::path::Path, repo: Option<&str>) -> CliOutput {
     result.stdout = lead + internal_note.as_deref().unwrap_or("") + &result.stdout;
     if result.code == 0 {
         result.stdout.push_str(
-            "Each save pushes tsk.json and config.toml; values under [agent.<name>.env] are never pushed.\n",
+            "Each save pushes sheeptsk.json and config.toml; values under [agent.<name>.env] are never pushed.\n",
         );
     }
     if result.code == 0 {
         // A new machine: point at the versions other machines left, never restore by itself.
         let this = backup::machine_id(state_dir).unwrap_or_default();
-        let empty = std::fs::read(state_dir.join("tsk.json"))
+        let empty = std::fs::read(state_dir.join("sheeptsk.json"))
             .ok()
             .and_then(|bytes| backup::count_tasks(&bytes))
             .is_none_or(|count| count == 0);

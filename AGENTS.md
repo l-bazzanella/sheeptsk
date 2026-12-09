@@ -62,7 +62,7 @@ same PR, never leave them apart.
 | `src/ui/` | chrome: `input`, `mouse`, `render`, `edit` (the one wrap engine), `markdown`, `queue` (board sections), `tier` (width tiers, wide stage) |
 | `src/ui/board/` | board model · apply · commands · chrome · draw; `block` (block and review cards), `cleanup_card`, `dispatch_card`, `launch_card`, `selector` (shared option cursor) |
 | `src/cli/` | headless verbs, `parser`, `router`, `presenter` |
-| `src/store.rs`, `src/domain/` | `tsk.json` format, migrations, trash; `domain/` holds `after`, `block` (blocks, reviews, replies), `undo`, `events` |
+| `src/store.rs`, `src/domain/` | `sheeptsk.json` format, migrations, trash; `domain/` holds `after`, `block` (blocks, reviews, replies), `undo`, `events` |
 | `src/activity.rs` | paper trail entries for the task page and `sheeptsk list T12` |
 | `src/backup.rs` | git backups and the versions `sheeptsk restore` picks from |
 | `src/agents.rs` | `config.toml` profile loader, prompt/argv rendering, starter seed |
@@ -296,11 +296,11 @@ migration or design work they imply. What the behaviour *is* lives in the docs
 - The projectless scope displays as `desk` but serializes as `global` and is
   `TaskScope::Global` internally. Do not rename either without a store migration.
 - Existing task scopes never move when scope resolution rules change.
-- Archive is a flag, never a move: archived tasks and projects stay in `tsk.json`.
+- Archive is a flag, never a move: archived tasks and projects stay in `sheeptsk.json`.
 - Store format is versioned (`STORE_FORMAT_VERSION`). Any schema change bumps it and adds
   a `vN → vN+1` step to `MIGRATIONS` in `src/store.rs`. `deny_unknown_fields` stays on
   `Task` and `DomainState` so an older binary refuses a newer file instead of dropping
-  fields. Migrated loads write `tsk.json.v<N>` beside the live file on first save.
+  fields. Migrated loads write `sheeptsk.json.v<N>` beside the live file on first save.
 - Trash (`trash.jsonl`) is durable before the live document loses a task, is rewritten
   atomically, and readers dedupe by id and skip torn lines. Nothing on the board reads it.
 - A bulk verb on a marked set is one domain transaction, one save, and one undo entry

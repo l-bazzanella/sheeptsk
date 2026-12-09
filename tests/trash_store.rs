@@ -43,7 +43,7 @@ fn create(state: &mut DomainState, title: &str) -> uuid::Uuid {
 }
 
 fn live_tasks(dir: &Path) -> serde_json::Value {
-    serde_json::from_str(&fs::read_to_string(dir.join("tsk.json")).expect("read live"))
+    serde_json::from_str(&fs::read_to_string(dir.join("sheeptsk.json")).expect("read live"))
         .expect("live document is JSON")
 }
 
@@ -69,7 +69,7 @@ fn reload_merge_save_does_not_resurrect_a_task_another_process_trashed() {
             .remove("merge_base_revision");
     }
     fs::write(
-        dir.join("tsk.json"),
+        dir.join("sheeptsk.json"),
         serde_json::to_vec_pretty(&document).expect("encode"),
     )
     .expect("install soft-deleted document");
@@ -150,7 +150,7 @@ fn merge_tasks_from_disk_drops_a_locally_held_task_that_was_trashed_elsewhere() 
             .remove("merge_base_revision");
     }
     fs::write(
-        dir.join("tsk.json"),
+        dir.join("sheeptsk.json"),
         serde_json::to_vec_pretty(&document).expect("encode"),
     )
     .expect("install soft-deleted document");

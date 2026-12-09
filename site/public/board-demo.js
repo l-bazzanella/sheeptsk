@@ -70,7 +70,7 @@ import { parseCapture } from "./capture.js";
         assignee: "claude",
         dispatch: {
           worktree:
-            "~/.tsk/worktrees/launchpad/sheeptsk-t12-rotate-refresh-tokens",
+            "~/.sheeptsk/worktrees/launchpad/sheeptsk-t12-rotate-refresh-tokens",
           branch: "sheeptsk/t12-rotate-refresh-tokens",
           base: "origin/main",
           baseCommit: "4f9c2e1",

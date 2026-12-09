@@ -380,7 +380,7 @@ fn run_board_loop(
     // tick must not immediately re-merge what is already loaded.
     let mut store_watch = StoreWatch::seeded(&store);
 
-    // Every idle tick revalidates the store -- a `stat` on tsk.json, and only when its
+    // Every idle tick revalidates the store -- a `stat` on sheeptsk.json, and only when its
     // mtime/size changed does it pay for `store.load()` + `merge_tasks_from_disk` +
     // `sync_from_domain` (see [`revalidate_board_from_store`]) -- so a quick-capture popup
     // (a separate process writing the same file) becomes visible on an open, idle board
@@ -993,7 +993,7 @@ fn board_background_work_allowed(recovery: &SaveRecovery<DomainState>) -> bool {
 
 /// Cheap idle-tick change detector for the store's on-disk document.
 ///
-/// Holds only `tsk.json`'s last-seen [`StoreSignature`], so the frame loop's Idle
+/// Holds only `sheeptsk.json`'s last-seen [`StoreSignature`], so the frame loop's Idle
 /// branch -- which runs about 4 times a second --
 /// pays for a `stat`, not a parse, on every tick where nothing changed.
 #[derive(Debug, Default, Clone, Copy, PartialEq, Eq)]
@@ -1040,7 +1040,7 @@ impl StoreWatch {
 ///
 /// Only when [`StoreWatch::poll`] reports a changed signature does this pay for
 /// `store.load()` + [`DomainState::merge_tasks_from_disk`] + [`BoardModel::sync_from_domain`],
-/// so a quick-capture popup (a separate process writing the same `tsk.json`) becomes
+/// so a quick-capture popup (a separate process writing the same `sheeptsk.json`) becomes
 /// visible on an open, idle board without a persisting intent from this board and without a
 /// host call.
 ///
@@ -5234,7 +5234,7 @@ mod idle_store_revalidation_tests {
     }
 
     /// an open, idle board picks up a task a *separate* store writer (the standalone
-    /// quick-capture popup, per the manifest) saved to the same `tsk.json`, with no
+    /// quick-capture popup, per the manifest) saved to the same `sheeptsk.json`, with no
     /// persisting intent run on this board at all.
     #[test]
     fn idle_tick_revalidates_task_written_by_a_separate_store_writer() {
@@ -5430,7 +5430,7 @@ mod idle_store_revalidation_tests {
     /// a failed `store.load()` must not burn the changed signature it never got to use --
     /// otherwise a single transient read failure leaves the board stale until some *later*
     /// write happens to produce yet another distinct signature, which is the exact failure
-    /// this watch exists to survive. Corrupts `tsk.json` in place (a stand-in for any
+    /// this watch exists to survive. Corrupts `sheeptsk.json` in place (a stand-in for any
     /// transient read failure) so `store.load()` errors while the on-disk signature has
     /// already changed, then proves the watch still reports that same signature as changed on
     /// the next poll (it was never recorded), and that a later, valid write is picked up.
@@ -19631,7 +19631,7 @@ mod quick_assign_tests {
                 );
             }
             host.land_next();
-            let file = temp.dir.join("tsk.json");
+            let file = temp.dir.join("sheeptsk.json");
             std::fs::set_permissions(&file, std::fs::Permissions::from_mode(0o000))
                 .expect("make the store unreadable");
             land(&temp, &mut domain, &mut model, &mut recovery, &mut names);
@@ -20069,7 +20069,7 @@ mod quick_assign_tests {
                 );
             }
             select(&mut domain, &mut model, ids[0]);
-            let file = temp.dir.join("tsk.json");
+            let file = temp.dir.join("sheeptsk.json");
             std::fs::set_permissions(&file, std::fs::Permissions::from_mode(0o000))
                 .expect("make the store unreadable");
             assert!(!step(

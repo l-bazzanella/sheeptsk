@@ -75,7 +75,7 @@ for (const width of [40, 78, 109, 110])
     if (width < 110) {
       const fits = await page.locator(".sheeptsk-narrow-header").evaluate((el) => {
         const title = el.querySelector(".sheeptsk-page-title > span"),
-          status = el.querySelector(".tsk-state-slot");
+          status = el.querySelector(".sheeptsk-state-slot");
         const range = document.createRange();
         range.selectNodeContents(title);
         return (

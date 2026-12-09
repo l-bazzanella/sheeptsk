@@ -78,7 +78,7 @@ printf 'Installing sheeptsk %s...\n\n' "$version"
 tar -xOzf "$work/$archive" sheeptsk > "$work/sheeptsk" || fail 'release archive does not contain sheeptsk'
 [ -s "$work/sheeptsk" ] || fail 'release executable is empty'
 mkdir -p "$install_dir"
-staged=$(mktemp "$install_dir/.tsk.XXXXXX")
+staged=$(mktemp "$install_dir/.sheeptsk.XXXXXX")
 cat "$work/sheeptsk" > "$staged"
 chmod 755 "$staged"
 mv -f "$staged" "$install_dir/sheeptsk"

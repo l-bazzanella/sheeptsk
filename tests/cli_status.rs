@@ -154,7 +154,7 @@ fn status_unknown_and_deleted_refuse_without_mutation() {
     let id = state.tasks()[0].id;
     state.soft_delete(id).expect("soft delete");
     TaskStore::new(&dir).save(&state).expect("save deleted");
-    let state_file = dir.join("tsk.json");
+    let state_file = dir.join("sheeptsk.json");
     let before = fs::read(&state_file).expect("read deleted state");
 
     let deleted = status(&dir, "T1", "started");
@@ -393,7 +393,7 @@ fn block_flags_refuse_bad_input_without_mutation() {
     let dir = temp_state_dir("block-refusals");
     let _guard = TempDirGuard(dir.clone());
     assert_eq!(add_task(&dir, "one").code, 0);
-    let before = fs::read(dir.join("tsk.json")).expect("read");
+    let before = fs::read(dir.join("sheeptsk.json")).expect("read");
 
     let output = cli(block_args(&dir, "T1", &["--why", &"x".repeat(4097)]));
     assert_eq!(output.code, 1);
@@ -414,10 +414,10 @@ fn block_flags_refuse_bad_input_without_mutation() {
     let mut args = block_args(&dir, "T1", &["--why", "w"]);
     args[3] = "ready".into();
     assert_eq!(cli(args).code, 2);
-    assert_eq!(fs::read(dir.join("tsk.json")).expect("read"), before);
+    assert_eq!(fs::read(dir.join("sheeptsk.json")).expect("read"), before);
 
     assert_eq!(reply(&dir, "T1", "x").code, 1);
-    assert_eq!(fs::read(dir.join("tsk.json")).expect("read"), before);
+    assert_eq!(fs::read(dir.join("sheeptsk.json")).expect("read"), before);
 }
 
 #[test]
@@ -527,7 +527,7 @@ fn a_legacy_blocked_task_without_a_block_gains_one_without_a_status_change() {
     let _guard = TempDirGuard(dir.clone());
     assert_eq!(add_task(&dir, "old store").code, 0);
     // A v6 store's blocked task carries no block.
-    let path = dir.join("tsk.json");
+    let path = dir.join("sheeptsk.json");
     let mut document: serde_json::Value =
         serde_json::from_slice(&fs::read(&path).expect("read")).expect("json");
     document["tasks"][0]["status"] = serde_json::json!("blocked");
@@ -554,7 +554,7 @@ fn reply_on_a_blocked_task_refuses_empty_and_oversized_text_by_bytes() {
     assert_eq!(add_task(&dir, "pick").code, 0);
     let output = cli(block_args(&dir, "T1", &["--why", "Which one?"]));
     assert_eq!(output.code, 0, "{}", output.stderr);
-    let before = fs::read(dir.join("tsk.json")).expect("read");
+    let before = fs::read(dir.join("sheeptsk.json")).expect("read");
 
     let output = reply(&dir, "T1", "   ");
     assert_eq!(output.code, 1, "{}", output.stderr);
@@ -572,7 +572,7 @@ fn reply_on_a_blocked_task_refuses_empty_and_oversized_text_by_bytes() {
         output.stderr
     );
     assert_eq!(
-        fs::read(dir.join("tsk.json")).expect("read"),
+        fs::read(dir.join("sheeptsk.json")).expect("read"),
         before,
         "a refused reply writes nothing"
     );
@@ -701,14 +701,14 @@ fn review_flags_refuse_bad_input_without_mutation() {
     let dir = temp_state_dir("review-refuse");
     let _guard = TempDirGuard(dir.clone());
     assert_eq!(add_task(&dir, "t").code, 0);
-    let before = fs::read(dir.join("tsk.json")).expect("read");
+    let before = fs::read(dir.join("sheeptsk.json")).expect("read");
     let output = cli(block_args(&dir, "T1", &["--done", "x"]));
     assert_eq!(output.code, 2, "--done needs review: {}", output.stderr);
     let long = "x".repeat(sheeptsk_tui::domain::BLOCK_TEXT_MAX + 1);
     let output = cli(review_args(&dir, "T1", &["--check", &long]));
     assert_eq!(output.code, 1, "{}", output.stderr);
     assert!(output.stderr.contains("text-too-long"), "{}", output.stderr);
-    assert_eq!(fs::read(dir.join("tsk.json")).expect("read"), before);
+    assert_eq!(fs::read(dir.join("sheeptsk.json")).expect("read"), before);
 }
 
 /// Closed blocks and closed review rounds each land only in their own list: `past_blocks` never

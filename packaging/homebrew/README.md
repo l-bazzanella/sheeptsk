@@ -47,5 +47,5 @@ brew audit --strict smarzban/tap/sheeptsk
 ```
 
 Run these in a clean test environment, not over someone's existing installation.
-The formula test captures a task in Homebrew's temporary test directory, not `~/.tsk`.
+The formula test captures a task in Homebrew's temporary test directory, not `~/.sheeptsk`.
 Include these checks in the tap's own CI before publishing formula updates.

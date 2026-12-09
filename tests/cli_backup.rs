@@ -112,7 +112,7 @@ fn a_save_backs_up_in_the_background() {
 
     add(&state, "first task");
     wait_for("the first push", || commits(&repo) == 1);
-    let live = fs::read(state.join("tsk.json")).expect("live store");
+    let live = fs::read(state.join("sheeptsk.json")).expect("live store");
     let pushed = Command::new("git")
         .arg("-C")
         .arg(&repo)
@@ -128,7 +128,7 @@ fn a_save_backs_up_in_the_background() {
     let copy = Command::new("git")
         .arg("-C")
         .arg(&repo)
-        .args(["show", &format!("HEAD:{machine}/tsk.json")])
+        .args(["show", &format!("HEAD:{machine}/sheeptsk.json")])
         .output()
         .expect("git show");
     assert_eq!(copy.stdout, live, "byte for byte");
@@ -220,8 +220,8 @@ fn a_target_restores_into_a_fresh_state_dir() {
         fresh_config
     );
     assert_eq!(
-        fs::read(fresh.join("tsk.json")).expect("restored"),
-        fs::read(laptop.join("tsk.json")).expect("original")
+        fs::read(fresh.join("sheeptsk.json")).expect("restored"),
+        fs::read(laptop.join("sheeptsk.json")).expect("original")
     );
     let tasks = stdout(&sheeptsk(&fresh, &["list", "--desk", "--json"]));
     assert!(tasks.contains("written on the old laptop"), "{tasks}");
@@ -303,7 +303,7 @@ fn a_target_unreachable_before_any_task_shows_its_error_in_list() {
         &["backup", "add", missing.to_str().expect("utf-8")],
     );
     assert_eq!(added.status.code(), Some(1), "{}", stdout(&added));
-    assert!(!state.0.join("tsk.json").exists(), "no store yet");
+    assert!(!state.0.join("sheeptsk.json").exists(), "no store yet");
     let listed = stdout(&sheeptsk(&state.0, &["backup", "list"]));
     assert!(
         listed.contains("last error (") && listed.contains("git clone failed"),
@@ -805,7 +805,7 @@ echo "fake gh: unexpected $*" >&2; exit 2
             stdout(&output)
         );
         assert!(
-            !fresh.0.join("tsk.json").exists(),
+            !fresh.0.join("sheeptsk.json").exists(),
             "never restores by itself"
         );
     }

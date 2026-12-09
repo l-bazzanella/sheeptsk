@@ -3021,7 +3021,7 @@ struct CleanupJobState {
 #[derive(Debug, Clone, Default)]
 pub struct CleanupJob {
     state: std::sync::Arc<std::sync::Mutex<CleanupJobState>>,
-    /// The state dir whose `tsk.json` the worker rereads right before each row's host work.
+    /// The state dir whose `sheeptsk.json` the worker rereads right before each row's host work.
     store: Option<PathBuf>,
 }
 
@@ -3045,7 +3045,7 @@ impl CleanupJob {
         job
     }
 
-    /// Bind each row to its task's dispatch as `tsk.json` in `state_dir` records it: the
+    /// Bind each row to its task's dispatch as `sheeptsk.json` in `state_dir` records it: the
     /// worker rereads the store right before a row's host work and skips a row whose dispatch
     /// another board or process relaunched or cleaned meanwhile.
     pub fn bound_to_store(mut self, state_dir: &Path) -> Self {
@@ -5610,7 +5610,7 @@ mod tests {
         store.reload_merge_save(&mut local).expect("save");
         local.set_status(second, HumanStatus::Ready).expect("ready");
         store.reload_merge_save(&mut local).expect("save");
-        let backup = fs::read(dir.join("tsk.json")).expect("backup");
+        let backup = fs::read(dir.join("sheeptsk.json")).expect("backup");
 
         local.set_status(first, HumanStatus::Done).expect("done");
         let mut host = FakeHost {
@@ -6200,7 +6200,7 @@ mod tests {
     }
 
     /// The pane types one fixed line; task text and `env` values reach the agent only through
-    /// the launcher file, and never the stored record (tsk.json, `sheeptsk list --json`, backups).
+    /// the launcher file, and never the stored record (sheeptsk.json, `sheeptsk list --json`, backups).
     fn layered_profiles() -> AgentProfiles {
         let path = std::env::temp_dir().join(format!(
             "sheeptsk-dispatch-layered-{}-{}",

@@ -344,11 +344,11 @@ fn edit_sets_changes_and_clears_the_thread_keeping_scope() {
         }
     );
 
-    let before_repeat = fs::read(dir.join("tsk.json")).expect("read store");
+    let before_repeat = fs::read(dir.join("sheeptsk.json")).expect("read store");
     let again = edit(&dir, &["T1", "--thread=auth"]);
     assert_eq!(again.code, 0, "{:?}", again.stderr);
     assert_eq!(
-        fs::read(dir.join("tsk.json")).expect("read store"),
+        fs::read(dir.join("sheeptsk.json")).expect("read store"),
         before_repeat,
         "a repeat writes nothing"
     );
@@ -468,7 +468,7 @@ fn edit_refuses_empty_title_and_control_chars_without_mutation() {
     let dir = temp_state_dir("refusals");
     let _guard = TempDirGuard(dir.clone());
     assert_eq!(add_task(&dir, "keep me").code, 0);
-    let state_file = dir.join("tsk.json");
+    let state_file = dir.join("sheeptsk.json");
     let before = fs::read(&state_file).expect("read seeded state");
 
     for (args, token) in [

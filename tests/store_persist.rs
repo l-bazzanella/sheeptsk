@@ -65,13 +65,13 @@ fn assert_store_document_refused_without_rewrite(document: serde_json::Value) {
     let dir = temp_state_dir();
     let _guard = TempDirGuard(dir.clone());
     let bytes = serde_json::to_vec_pretty(&document).expect("encode test document");
-    fs::write(dir.join("tsk.json"), &bytes).expect("install test document");
+    fs::write(dir.join("sheeptsk.json"), &bytes).expect("install test document");
 
     TaskStore::new(&dir)
         .load()
         .expect_err("removed wire shape must be refused");
     assert_eq!(
-        fs::read(dir.join("tsk.json")).expect("read refused document"),
+        fs::read(dir.join("sheeptsk.json")).expect("read refused document"),
         bytes,
         "a refused document must not be rewritten"
     );
@@ -82,7 +82,7 @@ fn literal_current_v1_fixture_pins_the_complete_store_wire_shape() {
     let dir = temp_state_dir();
     let _guard = TempDirGuard(dir.clone());
     fs::write(
-        dir.join("tsk.json"),
+        dir.join("sheeptsk.json"),
         include_bytes!("fixtures/current_store_v1.json"),
     )
     .expect("install current fixture");
@@ -159,7 +159,7 @@ fn v1_document_loads_through_the_chain_and_first_save_leaves_sheeptsk_json_v1_be
     let dir = temp_state_dir();
     let _guard = TempDirGuard(dir.clone());
     fs::write(
-        dir.join("tsk.json"),
+        dir.join("sheeptsk.json"),
         include_bytes!("fixtures/current_store_v1.json"),
     )
     .expect("install v1 fixture");
@@ -172,12 +172,12 @@ fn v1_document_loads_through_the_chain_and_first_save_leaves_sheeptsk_json_v1_be
 
     store.save(&state).expect("first save after migration");
     assert_eq!(
-        fs::read(dir.join("tsk.json.v1")).expect("read version backup"),
+        fs::read(dir.join("sheeptsk.json.v1")).expect("read version backup"),
         include_bytes!("fixtures/current_store_v1.json").as_slice(),
         "the pre-migration document is backed up byte-identically"
     );
     let live: serde_json::Value =
-        serde_json::from_str(&fs::read_to_string(dir.join("tsk.json")).expect("read live"))
+        serde_json::from_str(&fs::read_to_string(dir.join("sheeptsk.json")).expect("read live"))
             .expect("json");
     assert_eq!(live["format_version"], STORE_FORMAT_VERSION);
     assert_eq!(live["projects"], serde_json::json!({}));
@@ -190,7 +190,7 @@ fn v2_document_loads_with_notice_counter_one_and_first_save_leaves_sheeptsk_json
     let dir = temp_state_dir();
     let _guard = TempDirGuard(dir.clone());
     fs::write(
-        dir.join("tsk.json"),
+        dir.join("sheeptsk.json"),
         include_bytes!("fixtures/current_store_v2.json"),
     )
     .expect("install v2 fixture");
@@ -204,12 +204,12 @@ fn v2_document_loads_with_notice_counter_one_and_first_save_leaves_sheeptsk_json
 
     store.save(&state).expect("first save after migration");
     assert_eq!(
-        fs::read(dir.join("tsk.json.v2")).expect("read version backup"),
+        fs::read(dir.join("sheeptsk.json.v2")).expect("read version backup"),
         include_bytes!("fixtures/current_store_v2.json").as_slice(),
         "the pre-migration document is backed up byte-identically"
     );
     assert_eq!(
-        fs::read(dir.join("tsk.json")).expect("read migrated live document"),
+        fs::read(dir.join("sheeptsk.json")).expect("read migrated live document"),
         platform_current_fixture().as_slice(),
         "a migrated v2 document saves as the canonical platform v6 wire"
     );
@@ -224,7 +224,7 @@ fn v3_document_loads_ready_as_open_and_first_save_leaves_sheeptsk_json_v3_beside
             .expect("v3 fixture is valid JSON");
     document["tasks"][0]["status"] = serde_json::json!("ready");
     let seeded = serde_json::to_vec_pretty(&document).expect("encode v3 with ready");
-    fs::write(dir.join("tsk.json"), &seeded).expect("install v3 ready document");
+    fs::write(dir.join("sheeptsk.json"), &seeded).expect("install v3 ready document");
     let store = TaskStore::new(&dir);
 
     let state = store
@@ -248,12 +248,12 @@ fn v3_document_loads_ready_as_open_and_first_save_leaves_sheeptsk_json_v3_beside
 
     store.save(&state).expect("first save after migration");
     assert_eq!(
-        fs::read(dir.join("tsk.json.v3")).expect("read version backup"),
+        fs::read(dir.join("sheeptsk.json.v3")).expect("read version backup"),
         seeded.as_slice(),
         "the pre-migration document is backed up byte-identically"
     );
     let live: serde_json::Value =
-        serde_json::from_str(&fs::read_to_string(dir.join("tsk.json")).expect("read live"))
+        serde_json::from_str(&fs::read_to_string(dir.join("sheeptsk.json")).expect("read live"))
             .expect("json");
     assert_eq!(live["format_version"], STORE_FORMAT_VERSION);
     assert_eq!(live["tasks"][0]["status"], "open");
@@ -264,7 +264,7 @@ fn v3_document_loads_through_the_chain_and_first_save_leaves_sheeptsk_json_v3_be
     let dir = temp_state_dir();
     let _guard = TempDirGuard(dir.clone());
     fs::write(
-        dir.join("tsk.json"),
+        dir.join("sheeptsk.json"),
         include_bytes!("fixtures/current_store_v3.json"),
     )
     .expect("install v3 fixture");
@@ -281,12 +281,12 @@ fn v3_document_loads_through_the_chain_and_first_save_leaves_sheeptsk_json_v3_be
 
     store.save(&loaded).expect("save loaded state");
     assert_eq!(
-        fs::read(dir.join("tsk.json.v3")).expect("read version backup"),
+        fs::read(dir.join("sheeptsk.json.v3")).expect("read version backup"),
         include_bytes!("fixtures/current_store_v3.json").as_slice(),
         "the pre-migration document is backed up byte-identically"
     );
     assert_eq!(
-        fs::read(dir.join("tsk.json")).expect("read migrated live document"),
+        fs::read(dir.join("sheeptsk.json")).expect("read migrated live document"),
         platform_current_fixture().as_slice(),
         "a migrated v3 document saves as the canonical platform v6 wire"
     );
@@ -297,7 +297,7 @@ fn v4_document_migrates_to_v5_and_keeps_its_original_backup() {
     let dir = temp_state_dir();
     let _guard = TempDirGuard(dir.clone());
     fs::write(
-        dir.join("tsk.json"),
+        dir.join("sheeptsk.json"),
         include_bytes!("fixtures/current_store_v4.json"),
     )
     .expect("install v4 fixture");
@@ -310,12 +310,12 @@ fn v4_document_migrates_to_v5_and_keeps_its_original_backup() {
 
     store.save(&loaded).expect("save migrated state");
     assert_eq!(
-        fs::read(dir.join("tsk.json.v4")).expect("read version backup"),
+        fs::read(dir.join("sheeptsk.json.v4")).expect("read version backup"),
         include_bytes!("fixtures/current_store_v4.json").as_slice(),
         "the v4 document is backed up byte-identically"
     );
     assert_eq!(
-        fs::read(dir.join("tsk.json")).expect("read migrated live document"),
+        fs::read(dir.join("sheeptsk.json")).expect("read migrated live document"),
         platform_current_fixture().as_slice(),
         "a migrated v4 document saves as the canonical platform v6 wire"
     );
@@ -326,7 +326,7 @@ fn literal_v5_fixture_migrates_to_canonical_current() {
     let dir = temp_state_dir();
     let _guard = TempDirGuard(dir.clone());
     fs::write(
-        dir.join("tsk.json"),
+        dir.join("sheeptsk.json"),
         include_bytes!("fixtures/current_store_v5.json"),
     )
     .expect("install current v5 fixture");
@@ -340,7 +340,7 @@ fn literal_v5_fixture_migrates_to_canonical_current() {
 
     store.save(&loaded).expect("save loaded state");
     assert_eq!(
-        fs::read(dir.join("tsk.json")).expect("read resaved live document"),
+        fs::read(dir.join("sheeptsk.json")).expect("read resaved live document"),
         platform_current_fixture().as_slice(),
         "a v5 state must serialize as canonical platform v6"
     );
@@ -353,7 +353,7 @@ fn literal_v7_fixture_is_current_and_round_trips() {
     let dir = temp_state_dir();
     let _guard = TempDirGuard(dir.clone());
     let current = platform_current_fixture();
-    fs::write(dir.join("tsk.json"), &current).expect("install current v7 fixture");
+    fs::write(dir.join("sheeptsk.json"), &current).expect("install current v7 fixture");
     let store = TaskStore::new(&dir);
 
     let loaded = store.load().expect("load current v7 fixture");
@@ -361,11 +361,11 @@ fn literal_v7_fixture_is_current_and_round_trips() {
     assert!(loaded.tasks().iter().all(|task| task.due.is_none()));
     store.save(&loaded).expect("save current state");
     assert!(
-        !dir.join("tsk.json.v7").exists(),
+        !dir.join("sheeptsk.json.v7").exists(),
         "a current document needs no version copy"
     );
     assert_eq!(
-        fs::read(dir.join("tsk.json")).expect("read live document"),
+        fs::read(dir.join("sheeptsk.json")).expect("read live document"),
         current,
         "a v7 state must serialize as canonical platform v7"
     );
@@ -381,7 +381,7 @@ fn a_v7_untitled_archived_project_stays_archived_and_untitled() {
         serde_json::from_str(include_str!("fixtures/current_store_v7.json")).expect("v7");
     document["projects"] = serde_json::json!({ "/tmp/example-project": { "archived": true } });
     let v7 = serde_json::to_vec_pretty(&document).expect("encode v7");
-    fs::write(dir.join("tsk.json"), &v7).expect("install v7 fixture");
+    fs::write(dir.join("sheeptsk.json"), &v7).expect("install v7 fixture");
     let store = TaskStore::new(&dir);
 
     let loaded = store.load().expect("load v7 fixture");
@@ -390,11 +390,11 @@ fn a_v7_untitled_archived_project_stays_archived_and_untitled() {
     assert_eq!(loaded.project_title("/tmp/example-project"), None);
     store.save(&loaded).expect("save migrated state");
     assert!(
-        !dir.join("tsk.json.v7").exists(),
+        !dir.join("sheeptsk.json.v7").exists(),
         "a current document needs no copy"
     );
     let live: serde_json::Value =
-        serde_json::from_slice(&fs::read(dir.join("tsk.json")).expect("live")).expect("json");
+        serde_json::from_slice(&fs::read(dir.join("sheeptsk.json")).expect("live")).expect("json");
     assert_eq!(live["format_version"], STORE_FORMAT_VERSION);
     assert_eq!(
         live["projects"],
@@ -434,7 +434,7 @@ fn project_titles_round_trip_through_the_store() {
     store.save(&state).expect("save");
 
     let live: serde_json::Value =
-        serde_json::from_slice(&fs::read(dir.join("tsk.json")).expect("live")).expect("json");
+        serde_json::from_slice(&fs::read(dir.join("sheeptsk.json")).expect("live")).expect("json");
     assert_eq!(
         live["projects"],
         serde_json::json!({
@@ -449,13 +449,13 @@ fn project_titles_round_trip_through_the_store() {
 }
 
 /// A v6 store with no dispatch migrates by its version alone and keeps its original as
-/// `tsk.json.v6`.
+/// `sheeptsk.json.v6`.
 #[test]
 fn literal_v6_fixture_migrates_to_canonical_current() {
     let dir = temp_state_dir();
     let _guard = TempDirGuard(dir.clone());
     let v6 = include_bytes!("fixtures/current_store_v6.json").to_vec();
-    fs::write(dir.join("tsk.json"), &v6).expect("install v6 fixture");
+    fs::write(dir.join("sheeptsk.json"), &v6).expect("install v6 fixture");
     let store = TaskStore::new(&dir);
 
     let loaded = store.load().expect("load v6 fixture");
@@ -464,9 +464,9 @@ fn literal_v6_fixture_migrates_to_canonical_current() {
     assert!(loaded.tasks()[0].past_blocks.is_empty());
 
     store.save(&loaded).expect("save migrated state");
-    assert_eq!(fs::read(dir.join("tsk.json.v6")).expect("v6 copy"), v6);
+    assert_eq!(fs::read(dir.join("sheeptsk.json.v6")).expect("v6 copy"), v6);
     assert_eq!(
-        fs::read(dir.join("tsk.json")).expect("read live document"),
+        fs::read(dir.join("sheeptsk.json")).expect("read live document"),
         platform_current_fixture(),
         "a v6 state must serialize as canonical platform v7"
     );
@@ -486,15 +486,15 @@ fn literal_dev_v7_fixture_opens_as_the_current_format() {
     let dir = temp_state_dir();
     let _guard = TempDirGuard(dir.clone());
     let v7 = include_bytes!("fixtures/dev_store_v7.json");
-    fs::write(dir.join("tsk.json"), v7).expect("install dev v7 fixture");
+    fs::write(dir.join("sheeptsk.json"), v7).expect("install dev v7 fixture");
     let store = TaskStore::new(&dir);
 
     let loaded = store.load().expect("load dev v7 fixture");
     assert_eq!(loaded.format_version(), STORE_FORMAT_VERSION);
     store.save(&loaded).expect("save");
-    assert!(!dir.join("tsk.json.v7").exists());
+    assert!(!dir.join("sheeptsk.json.v7").exists());
     assert_eq!(
-        fs::read(dir.join("tsk.json")).expect("read live document"),
+        fs::read(dir.join("sheeptsk.json")).expect("read live document"),
         platform_current_fixture().as_slice(),
         "a dev v7 state must serialize as canonical platform v7"
     );
@@ -507,7 +507,7 @@ fn v6_tasks_without_after_migrate_and_a_link_round_trips() {
     let dir = temp_state_dir();
     let _guard = TempDirGuard(dir.clone());
     let v6 = include_bytes!("fixtures/v6_store_done_without_previous.json");
-    fs::write(dir.join("tsk.json"), v6).expect("install v6 fixture");
+    fs::write(dir.join("sheeptsk.json"), v6).expect("install v6 fixture");
     let store = TaskStore::new(&dir);
 
     let mut loaded = store.load().expect("load v6 fixture");
@@ -515,12 +515,12 @@ fn v6_tasks_without_after_migrate_and_a_link_round_trips() {
     assert!(loaded.tasks().iter().all(|task| task.after.is_empty()));
     store.save(&loaded).expect("save migrated state");
     assert_eq!(
-        fs::read(dir.join("tsk.json.v6")).expect("read version backup"),
+        fs::read(dir.join("sheeptsk.json.v6")).expect("read version backup"),
         v6.as_slice(),
         "the v6 document is backed up byte-identically"
     );
     assert_eq!(
-        fs::read(dir.join("tsk.json")).expect("read migrated live document"),
+        fs::read(dir.join("sheeptsk.json")).expect("read migrated live document"),
         platform_current_fixture().as_slice(),
         "a v6 state must serialize as canonical platform v6"
     );
@@ -561,7 +561,7 @@ fn v6_events_without_author_render_without_who_or_what_and_new_events_carry_both
     let dir = temp_state_dir();
     let _guard = TempDirGuard(dir.clone());
     fs::write(
-        dir.join("tsk.json"),
+        dir.join("sheeptsk.json"),
         include_bytes!("fixtures/v6_store_done_without_previous.json"),
     )
     .expect("install v6 fixture");
@@ -609,7 +609,7 @@ fn v6_review_task_without_a_round_migrates_and_reads_as_review() {
             .expect("v6 json");
     v6["tasks"][0]["status"] = serde_json::json!("review");
     fs::write(
-        dir.join("tsk.json"),
+        dir.join("sheeptsk.json"),
         serde_json::to_vec_pretty(&v6).expect("encode"),
     )
     .expect("install v6 review document");
@@ -653,7 +653,7 @@ fn v6_blocked_task_without_a_block_migrates_and_reads_as_blocked() {
         serde_json::from_str(include_str!("fixtures/current_store_v6.json")).expect("v6 json");
     document["tasks"][0]["status"] = serde_json::json!("blocked");
     fs::write(
-        dir.join("tsk.json"),
+        dir.join("sheeptsk.json"),
         serde_json::to_vec_pretty(&document).expect("encode"),
     )
     .expect("install blocked v6");
@@ -692,7 +692,7 @@ fn v5_batch_undo_round_trips_and_still_reverts_the_whole_completion() {
     store.save(&state).expect("save batch undo");
 
     let live: serde_json::Value =
-        serde_json::from_str(&fs::read_to_string(dir.join("tsk.json")).expect("read live"))
+        serde_json::from_str(&fs::read_to_string(dir.join("sheeptsk.json")).expect("read live"))
             .expect("json");
     assert_eq!(live["format_version"], STORE_FORMAT_VERSION);
     assert!(live["undo_stack"][0].get("batch").is_some());
@@ -725,7 +725,7 @@ fn notice_round_trips_with_its_n_number_and_no_t_number() {
         .expect("persist notice");
 
     let document: serde_json::Value =
-        serde_json::from_str(&fs::read_to_string(dir.join("tsk.json")).expect("read live"))
+        serde_json::from_str(&fs::read_to_string(dir.join("sheeptsk.json")).expect("read live"))
             .expect("json");
     assert_eq!(document["next_notice_number"], 2);
     assert_eq!(document["next_task_number"], 1);
@@ -1240,7 +1240,7 @@ fn archive_flag_survives_save_and_load() {
 
     // An unarchived task serialises without an archived key.
     let document: serde_json::Value =
-        serde_json::from_str(&fs::read_to_string(dir.join("tsk.json")).expect("read live"))
+        serde_json::from_str(&fs::read_to_string(dir.join("sheeptsk.json")).expect("read live"))
             .expect("json");
     let tasks = document["tasks"].as_array().expect("tasks array");
     assert_eq!(tasks.len(), 2);
@@ -1308,12 +1308,12 @@ fn noncurrent_store_is_refused_without_rewriting_the_file() {
     let _guard = TempDirGuard(dir.clone());
     let document = serde_json::json!({ "format_version": 19, "next_task_number": 2, "tasks": [], "undo_stack": [] });
     let bytes = serde_json::to_vec_pretty(&document).expect("json");
-    fs::write(dir.join("tsk.json"), &bytes).expect("write noncurrent store");
+    fs::write(dir.join("sheeptsk.json"), &bytes).expect("write noncurrent store");
     let error = TaskStore::new(&dir)
         .save(&DomainState::new())
         .expect_err("current writer refuses noncurrent store");
     assert!(error.to_string().contains("expected 7"));
-    assert_eq!(fs::read(dir.join("tsk.json")).expect("read"), bytes);
+    assert_eq!(fs::read(dir.join("sheeptsk.json")).expect("read"), bytes);
 }
 
 #[test]
@@ -1329,7 +1329,7 @@ fn v1_migration_strips_defensive_archived_keys() {
     let dir = temp_state_dir();
     let _guard = TempDirGuard(dir.clone());
     fs::write(
-        dir.join("tsk.json"),
+        dir.join("sheeptsk.json"),
         serde_json::to_vec_pretty(&document).expect("encode v1 with archived key"),
     )
     .expect("install document");
@@ -1356,7 +1356,7 @@ fn populated_v6_fixture_round_trips_losslessly() {
     let dir = temp_state_dir();
     let _guard = TempDirGuard(dir.clone());
     let v6 = include_str!("fixtures/v6_populated_store_from_dev_v10.json");
-    fs::write(dir.join("tsk.json"), v6).expect("install populated v6 fixture");
+    fs::write(dir.join("sheeptsk.json"), v6).expect("install populated v6 fixture");
     let store = TaskStore::new(&dir);
 
     let loaded = store.load().expect("load populated v6 fixture");
@@ -1369,12 +1369,12 @@ fn populated_v6_fixture_round_trips_losslessly() {
     assert!(task.dispatch.is_some() && task.assignee.is_some() && task.base.is_some());
     store.save(&loaded).expect("save migrated state");
     assert_eq!(
-        fs::read_to_string(dir.join("tsk.json.v6")).expect("read version backup"),
+        fs::read_to_string(dir.join("sheeptsk.json.v6")).expect("read version backup"),
         v6,
         "the v6 document is backed up byte-identically"
     );
     let saved: serde_json::Value = serde_json::from_str(
-        &fs::read_to_string(dir.join("tsk.json")).expect("read migrated live document"),
+        &fs::read_to_string(dir.join("sheeptsk.json")).expect("read migrated live document"),
     )
     .expect("json");
     let mut expected: serde_json::Value = serde_json::from_str(v6).expect("json");
@@ -1436,7 +1436,7 @@ fn v6_replies_without_sent_migrate_as_not_yet_sent() {
     document["format_version"] = 6.into();
     let v6 = serde_json::to_string_pretty(&document).expect("encode v6");
     assert!(!v6.contains("\"sent\""), "a v6 document has no sent marker");
-    fs::write(dir.join("tsk.json"), &v6).expect("install v6 document");
+    fs::write(dir.join("sheeptsk.json"), &v6).expect("install v6 document");
     let store = TaskStore::new(&dir);
 
     let loaded = store.load().expect("load v6");
@@ -1467,12 +1467,12 @@ fn v6_replies_without_sent_migrate_as_not_yet_sent() {
 
     store.save(&loaded).expect("save migrated state");
     assert_eq!(
-        fs::read_to_string(dir.join("tsk.json.v6")).expect("read version backup"),
+        fs::read_to_string(dir.join("sheeptsk.json.v6")).expect("read version backup"),
         v6,
         "the v6 document is backed up byte-identically"
     );
     let saved: serde_json::Value = serde_json::from_str(
-        &fs::read_to_string(dir.join("tsk.json")).expect("read migrated live document"),
+        &fs::read_to_string(dir.join("sheeptsk.json")).expect("read migrated live document"),
     )
     .expect("json");
     let mut expected = document;
@@ -1497,19 +1497,19 @@ fn v6_done_without_previous_status_undoes_to_open() {
         !String::from_utf8_lossy(v6).contains("\"previous\""),
         "a v6 done's undo entry has no previous status"
     );
-    fs::write(dir.join("tsk.json"), v6).expect("install v6 fixture");
+    fs::write(dir.join("sheeptsk.json"), v6).expect("install v6 fixture");
     let store = TaskStore::new(&dir);
 
     let loaded = store.load().expect("load v6 fixture");
     assert_eq!(loaded.format_version(), STORE_FORMAT_VERSION);
     store.save(&loaded).expect("save migrated state");
     assert_eq!(
-        fs::read(dir.join("tsk.json.v6")).expect("read version backup"),
+        fs::read(dir.join("sheeptsk.json.v6")).expect("read version backup"),
         v6.as_slice(),
         "the v6 document is backed up byte-identically"
     );
     assert_eq!(
-        fs::read(dir.join("tsk.json")).expect("read migrated live document"),
+        fs::read(dir.join("sheeptsk.json")).expect("read migrated live document"),
         platform_current_fixture().as_slice(),
         "a v6 state must serialize as canonical platform v6"
     );
@@ -1546,7 +1546,7 @@ fn v6_assignees_without_kind_migrate_as_agents_and_a_person_round_trips() {
         }
     }]);
     fs::write(
-        dir.join("tsk.json"),
+        dir.join("sheeptsk.json"),
         serde_json::to_vec_pretty(&v6).expect("encode"),
     )
     .expect("install v6 document");
@@ -1563,7 +1563,7 @@ fn v6_assignees_without_kind_migrate_as_agents_and_a_person_round_trips() {
         Some("claude")
     );
     store.save(&loaded).expect("save v6");
-    let live = fs::read_to_string(dir.join("tsk.json")).expect("read live");
+    let live = fs::read_to_string(dir.join("sheeptsk.json")).expect("read live");
     assert!(!live.contains("assignee_kind"), "{live}");
     assert!(!live.contains("previous_kind"), "{live}");
 
@@ -1592,7 +1592,7 @@ fn v6_store_without_hidden_names_migrates_and_a_hidden_name_round_trips() {
     let dir = temp_state_dir();
     let _guard = TempDirGuard(dir.clone());
     let v6 = include_bytes!("fixtures/current_store_v6.json");
-    fs::write(dir.join("tsk.json"), v6).expect("install v6 fixture");
+    fs::write(dir.join("sheeptsk.json"), v6).expect("install v6 fixture");
     let store = TaskStore::new(&dir);
 
     let mut loaded = store.load().expect("load v6");
@@ -1600,12 +1600,12 @@ fn v6_store_without_hidden_names_migrates_and_a_hidden_name_round_trips() {
     assert!(loaded.hidden_assignees().is_empty());
     store.save(&loaded).expect("save migrated state");
     assert_eq!(
-        fs::read(dir.join("tsk.json.v6")).expect("read version backup"),
+        fs::read(dir.join("sheeptsk.json.v6")).expect("read version backup"),
         v6.as_slice(),
         "the v6 original is backed up byte-identically"
     );
     assert_eq!(
-        fs::read(dir.join("tsk.json")).expect("read migrated live document"),
+        fs::read(dir.join("sheeptsk.json")).expect("read migrated live document"),
         platform_current_fixture().as_slice(),
         "a v6 state must serialize as canonical platform v6"
     );
@@ -1613,7 +1613,7 @@ fn v6_store_without_hidden_names_migrates_and_a_hidden_name_round_trips() {
     assert!(loaded.hide_assignee("dnaa"));
     store.save(&loaded).expect("save the hidden name");
     let live: serde_json::Value =
-        serde_json::from_str(&fs::read_to_string(dir.join("tsk.json")).expect("read live"))
+        serde_json::from_str(&fs::read_to_string(dir.join("sheeptsk.json")).expect("read live"))
             .expect("json");
     assert_eq!(live["hidden_assignees"], serde_json::json!(["dnaa"]));
     let top = live["undo_stack"]
@@ -2001,7 +2001,7 @@ fn a_concurrent_removal_keeps_the_other_writers_assignment_undo() {
 
 /// A v6 store with an agent and a person assignee, a hidden name, an `after` link, a review
 /// round with a sent reply, and a batch done on the undo stack migrates with no task change.
-/// Its first save writes v7, keeps the original as `tsk.json.v6`, and the batch still undoes
+/// Its first save writes v7, keeps the original as `sheeptsk.json.v6`, and the batch still undoes
 /// as one.
 #[test]
 fn a_populated_v6_store_migrates_and_keeps_sheeptsk_json_v6() {
@@ -2056,7 +2056,7 @@ fn a_populated_v6_store_migrates_and_keeps_sheeptsk_json_v6() {
     let as_v6 = store.load().expect("load the v6 save");
 
     let mut document: serde_json::Value =
-        serde_json::from_str(&fs::read_to_string(dir.join("tsk.json")).expect("read"))
+        serde_json::from_str(&fs::read_to_string(dir.join("sheeptsk.json")).expect("read"))
             .expect("json");
     document["format_version"] = 6.into();
     let v6 = serde_json::to_vec_pretty(&document).expect("encode v6");
@@ -2071,7 +2071,7 @@ fn a_populated_v6_store_migrates_and_keeps_sheeptsk_json_v6() {
     ] {
         assert!(text.contains(key), "the v6 document carries {key}");
     }
-    fs::write(dir.join("tsk.json"), &v6).expect("install dev v6");
+    fs::write(dir.join("sheeptsk.json"), &v6).expect("install dev v6");
 
     let mut loaded = store.load().expect("a dev v6 store opens");
     assert_eq!(loaded.format_version(), STORE_FORMAT_VERSION);
@@ -2079,12 +2079,12 @@ fn a_populated_v6_store_migrates_and_keeps_sheeptsk_json_v6() {
     assert!(loaded.hidden_assignees().contains("dana"));
     store.save(&loaded).expect("first save");
     assert_eq!(
-        fs::read(dir.join("tsk.json.v6")).expect("read version copy"),
+        fs::read(dir.join("sheeptsk.json.v6")).expect("read version copy"),
         v6,
         "the dev original is kept byte-identically"
     );
     let mut live: serde_json::Value =
-        serde_json::from_str(&fs::read_to_string(dir.join("tsk.json")).expect("read live"))
+        serde_json::from_str(&fs::read_to_string(dir.join("sheeptsk.json")).expect("read live"))
             .expect("json");
     assert_eq!(live["format_version"], STORE_FORMAT_VERSION);
     live["format_version"] = 6.into();
@@ -2107,7 +2107,7 @@ fn dev_formats_8_to_18_are_refused_without_a_write() {
             serde_json::from_slice(include_bytes!("fixtures/dev_store_v7.json")).expect("json");
         document["format_version"] = version.into();
         let bytes = serde_json::to_vec_pretty(&document).expect("encode");
-        fs::write(dir.join("tsk.json"), &bytes).expect("install");
+        fs::write(dir.join("sheeptsk.json"), &bytes).expect("install");
         let error = TaskStore::new(&dir)
             .load()
             .expect_err("a dev store is refused");
@@ -2122,15 +2122,15 @@ fn dev_formats_8_to_18_are_refused_without_a_write() {
         let entries: Vec<_> = fs::read_dir(&dir)
             .expect("list")
             .map(|entry| entry.expect("entry").file_name())
-            .filter(|name| name != "tsk.json.lock")
+            .filter(|name| name != "sheeptsk.json.lock")
             .collect();
         assert_eq!(
             entries,
-            vec![std::ffi::OsString::from("tsk.json")],
+            vec![std::ffi::OsString::from("sheeptsk.json")],
             "v{version}"
         );
         assert_eq!(
-            fs::read(dir.join("tsk.json")).expect("live"),
+            fs::read(dir.join("sheeptsk.json")).expect("live"),
             bytes,
             "v{version}"
         );

@@ -202,7 +202,7 @@ test("docs paint keys as keycaps and leave flags as code", async () => {
   ]) {
     assert.ok(isKeyName(key), `${key} is a key`);
   }
-  for (const code of ["--json", "-", "sheeptsk add", "~/.tsk", "T30", "T", "i", "n", "global", "ctrl+", "ctrl+b unblock"]) {
+  for (const code of ["--json", "-", "sheeptsk add", "~/.sheeptsk", "T30", "T", "i", "n", "global", "ctrl+", "ctrl+b unblock"]) {
     assert.ok(!isKeyName(code), `${code} is not a key`);
   }
 });

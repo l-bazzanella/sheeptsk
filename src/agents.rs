@@ -225,7 +225,7 @@ pub const STARTER_CONFIG: &str = r##"# sheeptsk configuration
 # Backups
 # =============================================================================
 
-# Backups copy tsk.json and this file (without `env` values) to a git
+# Backups copy sheeptsk.json and this file (without `env` values) to a git
 # repository, using your own `git` and its credentials. `sheeptsk backup setup`
 # makes a private GitHub repository with `gh`; `sheeptsk backup add <git-url>` adds
 # any other. Both write an entry like the one below. `sheeptsk backup list` shows

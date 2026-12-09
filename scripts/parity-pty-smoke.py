@@ -35,7 +35,7 @@ for width in (40, 78, 109, 110):
         for task in document['tasks']:
             if isinstance(task['scope'], dict):
                 task['scope']['project']['path'] = str(project)
-        (state / 'tsk.json').write_text(json.dumps(document))
+        (state / 'sheeptsk.json').write_text(json.dumps(document))
         # Keep this task-only fixture stable as guide and announcement catalogs grow.
         guide_ids = re.findall(r'catalog_id: "([^"]+)"', (repo / 'src/guides.rs').read_text())
         announcements = tomllib.loads((repo / 'src/announcements/catalog.toml').read_text())
@@ -86,7 +86,7 @@ for width in (40, 78, 109, 110):
             # before it persists, and wide layouts repaint in several chunks. Poll.
             deadline = time.monotonic() + 3
             while True:
-                saved = json.loads((state / 'tsk.json').read_text())
+                saved = json.loads((state / 'sheeptsk.json').read_text())
                 task = next(t for t in saved['tasks'] if t['number'] == number)
                 if ready(task) or time.monotonic() >= deadline:
                     return task

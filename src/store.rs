@@ -1,11 +1,11 @@
 //! Task Store: durable JSON under the plugin state dir.
 //!
 //! Atomic write: unique temp file in the same directory, then rename over the target.
-//! Concurrent writers take an exclusive lock on `tsk.json.lock` and merge by
+//! Concurrent writers take an exclusive lock on `sheeptsk.json.lock` and merge by
 //! task id plus each record's revision, so writers do not drop sibling records.
 //! A store newer than this binary is refused rather than rewritten; older and dev versions open
 //! as the current format.
-//! Each successful replace retains the previous document as `tsk.json.1`.
+//! Each successful replace retains the previous document as `sheeptsk.json.1`.
 
 use std::env;
 use std::fs::{self, File};
@@ -20,11 +20,11 @@ use crate::domain::{DomainState, Task, STORE_FORMAT_VERSION};
 use crate::fsperm;
 
 /// On-disk document name under the state directory.
-const STATE_FILE: &str = "tsk.json";
+const STATE_FILE: &str = "sheeptsk.json";
 /// Previous successful document, retained by hard-link before replace.
-const BACKUP_FILE: &str = "tsk.json.1";
+const BACKUP_FILE: &str = "sheeptsk.json.1";
 /// Inter-process exclusive lock file (sibling of the state document).
-const LOCK_FILE: &str = "tsk.json.lock";
+const LOCK_FILE: &str = "sheeptsk.json.lock";
 /// Held shared by every open board and quick-capture popup for its whole session, so a
 /// restore can refuse while one is open (its next save would write back tasks the restored
 /// document no longer holds).
@@ -32,10 +32,10 @@ const BOARD_LOCK_FILE: &str = "board.lock";
 /// A fresh random token each whole-store restore writes before its swap. A state remembers
 /// the token it loaded with, and a merge-save refuses one loaded before a restore: its
 /// snapshot would write back every task the restored document no longer holds. Absent until
-/// the first restore. A sidecar, not a document field, so `tsk.json` keeps its shape.
-const RESTORE_TOKEN_FILE: &str = "tsk.json.restore-token";
+/// the first restore. A sidecar, not a document field, so `sheeptsk.json` keeps its shape.
+const RESTORE_TOKEN_FILE: &str = "sheeptsk.json.restore-token";
 /// Prefix of the copy a restore keeps of the document it replaced.
-const PRE_RESTORE_PREFIX: &str = "tsk.json.pre-restore-";
+const PRE_RESTORE_PREFIX: &str = "sheeptsk.json.pre-restore-";
 /// Trash file for tasks removed from the live store, rewritten atomically on
 /// each change and bounded by the 30-day purge.
 const TRASH_FILE: &str = "trash.jsonl";
@@ -414,7 +414,7 @@ impl TaskStore {
         &self.path
     }
 
-    /// Live document path (`tsk.json` under the state directory).
+    /// Live document path (`sheeptsk.json` under the state directory).
     pub fn state_file(&self) -> PathBuf {
         self.path.join(STATE_FILE)
     }
@@ -882,7 +882,7 @@ impl TaskStore {
     /// Refuses while a board or quick capture is open, and refuses a document that is not a
     /// store or whose format is newer than this binary reads, before writing anything. An
     /// older format is written as is and migrates on the next open like any older store. The
-    /// replaced document is first copied to `tsk.json.pre-restore-<UTC time>`; that path is
+    /// replaced document is first copied to `sheeptsk.json.pre-restore-<UTC time>`; that path is
     /// returned (`None` when there was no live document).
     ///
     /// The one change to the bytes: task numbering never goes backwards. When the replaced
@@ -1150,7 +1150,7 @@ impl TaskStore {
         }
     }
 
-    /// Unique temp path so concurrent writers never share `.tsk.json.tmp`.
+    /// Unique temp path so concurrent writers never share `.sheeptsk.json.tmp`.
     fn unique_tmp_path(&self) -> PathBuf {
         let pid = std::process::id();
         let nanos = SystemTime::now()
@@ -1277,7 +1277,7 @@ pub fn format_version(document: &[u8]) -> Option<u32> {
         .filter(|version| *version > 0)
 }
 
-/// Restores keep this many `tsk.json.pre-restore-*` copies, deleting older ones.
+/// Restores keep this many `sheeptsk.json.pre-restore-*` copies, deleting older ones.
 pub const PRE_RESTORE_KEPT: usize = 5;
 
 /// Delete all but the newest [`PRE_RESTORE_KEPT`] pre-restore copies. Names sort by their UTC
@@ -1363,7 +1363,7 @@ impl Drop for StoreLockGuard {
 }
 
 /// Refuse to run a verb that would land the store in a working-directory-relative
-/// `.tsk-state`: that is one board per directory, silently. `SHEEPTSK_STATE_DIR` or a non-empty
+/// `.sheeptsk-state`: that is one board per directory, silently. `SHEEPTSK_STATE_DIR` or a non-empty
 /// `HOME` must name the place, or the verb must carry `--state-dir` (either spelling).
 /// Checked once at the binary entry; the resolvers below keep their relative last resort so
 /// nothing ever falls back to a shared world path.
@@ -1393,7 +1393,7 @@ pub fn require_home_or_override(args: &[String]) -> Result<(), String> {
     Err("set SHEEPTSK_STATE_DIR to say where the board lives".to_string())
 }
 
-/// State dir from `SHEEPTSK_STATE_DIR`, else `~/.tsk`.
+/// State dir from `SHEEPTSK_STATE_DIR`, else `~/.sheeptsk`.
 ///
 /// One store everywhere: the herdr plugin pane and a bare terminal run resolve to the same
 /// files, so there is exactly one board regardless of host. Herdr's injected
@@ -1411,7 +1411,7 @@ pub fn default_state_dir() -> PathBuf {
     {
         if let Some(home) = env::var_os("HOME") {
             if !home.is_empty() {
-                return PathBuf::from(home).join(".tsk");
+                return PathBuf::from(home).join(".sheeptsk");
             }
         }
     }
@@ -1419,17 +1419,17 @@ pub fn default_state_dir() -> PathBuf {
     {
         if let Some(local) = env::var_os("LOCALAPPDATA") {
             if !local.is_empty() {
-                return PathBuf::from(local).join("tsk");
+                return PathBuf::from(local).join("sheeptsk");
             }
         }
         if let Some(userprofile) = env::var_os("USERPROFILE") {
             if !userprofile.is_empty() {
-                return PathBuf::from(userprofile).join(".tsk");
+                return PathBuf::from(userprofile).join(".sheeptsk");
             }
         }
     }
     // Last resort: relative per-process dir (still not shared /tmp/sheeptsk-state).
-    PathBuf::from(".tsk-state")
+    PathBuf::from(".sheeptsk-state")
 }
 
 fn peek_format_version(data: &str) -> Result<u32, StoreError> {
@@ -1455,7 +1455,7 @@ fn check_supported(found: u32, supported: u32) -> Result<(), StoreError> {
     }
 }
 
-/// Copy the live document to `tsk.json.v<version>` before the first save that
+/// Copy the live document to `sheeptsk.json.v<version>` before the first save that
 /// replaces a lower or dev format version. Never overwrites an existing copy: the first
 /// backup of a given version is the one that matters.
 fn retain_version_backup(live: &Path, version: u32) -> Result<(), StoreError> {
@@ -1470,11 +1470,11 @@ fn retain_version_backup(live: &Path, version: u32) -> Result<(), StoreError> {
     Ok(())
 }
 
-/// Keep the previous live document under `tsk.json.1` via hard-link so a crash
+/// Keep the previous live document under `sheeptsk.json.1` via hard-link so a crash
 /// between link and rename leaves the backup identical to the still-live file.
 ///
 /// The new link is made under a staging name and renamed over the old backup, so there
-/// is no instant at which `tsk.json.1` is missing: a crash leaves either the old backup
+/// is no instant at which `sheeptsk.json.1` is missing: a crash leaves either the old backup
 /// or the new one, never neither.
 fn retain_last_good(live: &Path) -> Result<(), StoreError> {
     retain_last_good_with(live, fsperm::replace_file)
@@ -2071,7 +2071,7 @@ mod tests {
         // Prefer XDG/HOME style paths when available.
         let fallback_s = fallback.to_string_lossy();
         assert!(
-            fallback_s.ends_with(".tsk") || fallback_s == ".tsk-state",
+            fallback_s.ends_with(".sheeptsk") || fallback_s == ".sheeptsk-state",
             "unexpected fallback: {fallback_s}"
         );
     }
@@ -2257,7 +2257,7 @@ mod tests {
             .expect("create");
         store.save(&first).expect("first save");
         assert!(
-            !dir.join("tsk.json.1").exists(),
+            !dir.join("sheeptsk.json.1").exists(),
             "the first save has no previous document to retain"
         );
 
@@ -2265,7 +2265,7 @@ mod tests {
         store.save(&second).expect("second save");
 
         let backup: serde_json::Value =
-            serde_json::from_str(&fs::read_to_string(dir.join("tsk.json.1")).expect("read backup"))
+            serde_json::from_str(&fs::read_to_string(dir.join("sheeptsk.json.1")).expect("read backup"))
                 .expect("json");
         assert_eq!(backup["tasks"][0]["title"], "first");
         assert!(
@@ -2300,7 +2300,7 @@ mod tests {
             .expect("replace the corrupt live document");
 
         let backup: serde_json::Value =
-            serde_json::from_str(&fs::read_to_string(dir.join("tsk.json.1")).expect("read backup"))
+            serde_json::from_str(&fs::read_to_string(dir.join("sheeptsk.json.1")).expect("read backup"))
                 .expect("backup must stay valid json");
         assert_eq!(backup["tasks"][0]["title"], "keep me");
     }
@@ -2310,7 +2310,7 @@ mod tests {
         let dir = temp_dir("orphan-sweep");
         let _guard = TempDirGuard(dir.clone());
         fs::create_dir_all(&dir).expect("mkdir");
-        let orphan = dir.join(".tsk.json.tmp.1.1");
+        let orphan = dir.join(".sheeptsk.json.tmp.1.1");
         fs::write(&orphan, b"stale").expect("seed orphan");
 
         TaskStore::new(&dir)
@@ -2366,7 +2366,7 @@ mod tests {
     #[test]
     fn last_good_backup_survives_a_failed_replacement() {
         // The property the staging order buys: with remove-then-link, a failure after the
-        // remove left no tsk.json.1 at all. Here the final rename fails and the old backup
+        // remove left no sheeptsk.json.1 at all. Here the final rename fails and the old backup
         // must still be readable, with the staging link cleaned up.
         let dir = temp_dir("last-good-failed-rename");
         let _guard = TempDirGuard(dir.clone());
@@ -2446,8 +2446,8 @@ mod tests {
         let store = TaskStore::new(&dir);
         store.save(&DomainState::new()).expect("save");
         assert!(
-            dir.join("tsk.json").exists(),
-            "the live document is tsk.json"
+            dir.join("sheeptsk.json").exists(),
+            "the live document is sheeptsk.json"
         );
         assert!(
             !dir.join("tasks.json").exists(),
@@ -2463,8 +2463,8 @@ mod tests {
             .save(&DomainState::new())
             .expect("save");
         assert!(
-            dir.join("tsk.json.lock").exists(),
-            "the lock file is tsk.json.lock"
+            dir.join("sheeptsk.json.lock").exists(),
+            "the lock file is sheeptsk.json.lock"
         );
         assert!(
             !dir.join("tasks.json.lock").exists(),
@@ -2530,7 +2530,7 @@ mod tests {
             .expect("create gone");
         store.save(&seed).expect("first save");
 
-        // A trash-eligible delete writes trash.jsonl; the next save hard-links tsk.json.1.
+        // A trash-eligible delete writes trash.jsonl; the next save hard-links sheeptsk.json.1.
         let mut state = store.load().expect("load");
         state.soft_delete(gone).expect("soft delete");
         state.complete(keep).expect("complete keep");
@@ -2569,7 +2569,7 @@ mod tests {
                 fs::set_permissions(dir.join(name), fs::Permissions::from_mode(0o644))
                     .expect("chmod file");
             }
-            for name in [BACKUP_FILE, "tsk.json.v1", TRASH_FILE] {
+            for name in [BACKUP_FILE, "sheeptsk.json.v1", TRASH_FILE] {
                 fs::write(dir.join(name), b"{}").expect("seed file");
                 fs::set_permissions(dir.join(name), fs::Permissions::from_mode(0o644))
                     .expect("chmod file");
@@ -2584,7 +2584,7 @@ mod tests {
             STATE_FILE,
             LOCK_FILE,
             BACKUP_FILE,
-            "tsk.json.v1",
+            "sheeptsk.json.v1",
             TRASH_FILE,
         ] {
             assert_eq!(
@@ -3026,7 +3026,7 @@ mod tests {
         assert_eq!(
             fs::read(dir.join(STATE_FILE)).expect("read live"),
             before,
-            "tsk.json must be unchanged"
+            "sheeptsk.json must be unchanged"
         );
         let live: serde_json::Value =
             serde_json::from_str(&fs::read_to_string(dir.join(STATE_FILE)).expect("read"))
@@ -3502,7 +3502,7 @@ mod tests {
             .save(&state)
             .expect("first save at the current format");
         assert_eq!(
-            fs::read(dir.join("tsk.json.v5")).expect("read version backup"),
+            fs::read(dir.join("sheeptsk.json.v5")).expect("read version backup"),
             original_bytes,
             "the first backup of the pre-migration version is byte-identical"
         );
@@ -3512,9 +3512,9 @@ mod tests {
         assert_eq!(live["format_version"], STORE_FORMAT_VERSION);
         assert_eq!(live["tasks"][0]["title"], "migrate me");
         assert_eq!(
-            fs::read(dir.join("tsk.json.1")).expect("last-good holds the v5 original"),
+            fs::read(dir.join("sheeptsk.json.1")).expect("last-good holds the v5 original"),
             original_bytes,
-            "tsk.json.1 semantics are unchanged"
+            "sheeptsk.json.1 semantics are unchanged"
         );
 
         state
@@ -3530,9 +3530,9 @@ mod tests {
             .save(&state)
             .expect("second save at the current format");
         assert_eq!(
-            fs::read(dir.join("tsk.json.v5")).expect("read version backup"),
+            fs::read(dir.join("sheeptsk.json.v5")).expect("read version backup"),
             original_bytes,
-            "a second save must not touch tsk.json.v5"
+            "a second save must not touch sheeptsk.json.v5"
         );
     }
 
@@ -3547,12 +3547,12 @@ mod tests {
         let original_bytes = serde_json::to_vec_pretty(&original_value).expect("encode v4");
         fs::create_dir_all(&dir).expect("mkdir");
         fs::write(dir.join(STATE_FILE), &original_bytes).expect("seed v4 file");
-        fs::write(dir.join("tsk.json.v4"), b"existing backup").expect("seed existing backup");
+        fs::write(dir.join("sheeptsk.json.v4"), b"existing backup").expect("seed existing backup");
 
         let state = store.load().expect("load");
         store.save(&state).expect("save");
         assert_eq!(
-            fs::read(dir.join("tsk.json.v4")).expect("read backup"),
+            fs::read(dir.join("sheeptsk.json.v4")).expect("read backup"),
             b"existing backup",
             "the first backup of a given version is the one that matters"
         );
@@ -3569,10 +3569,10 @@ mod tests {
                 "undo_stack": []
             });
             write_state_json(&dir, document.clone());
-            fs::write(dir.join("tsk.json.1"), b"bystander").expect("bystander file");
+            fs::write(dir.join("sheeptsk.json.1"), b"bystander").expect("bystander file");
             // Pre-create the lock plumbing so the listing comparison only sees store content:
-            // lock_exclusive creates tsk.json.lock on the first locked load.
-            fs::write(dir.join("tsk.json.lock"), []).expect("pre-create lock file");
+            // lock_exclusive creates sheeptsk.json.lock on the first locked load.
+            fs::write(dir.join("sheeptsk.json.lock"), []).expect("pre-create lock file");
             let before = dir_listing_with_bytes(&dir);
 
             let error = TaskStore::new(&dir)
@@ -3666,13 +3666,13 @@ mod tests {
 
         let loaded = TaskStore::new(&dir)
             .load()
-            .expect("missing tsk.json is a first run");
+            .expect("missing sheeptsk.json is a first run");
         assert!(
             loaded.tasks().is_empty(),
             "leftover tasks.json must not be read"
         );
         assert!(
-            !dir.join("tsk.json").exists(),
+            !dir.join("sheeptsk.json").exists(),
             "load must not promote the leftover file"
         );
         assert_eq!(
@@ -3723,7 +3723,7 @@ mod tests {
             .expect("a live store was kept");
         assert_eq!(
             kept.file_name().and_then(|n| n.to_str()),
-            Some("tsk.json.pre-restore-20261016T072348Z")
+            Some("sheeptsk.json.pre-restore-20261016T072348Z")
         );
         assert_eq!(fs::read(&kept).expect("kept"), replaced);
         // The backup comes back as it was, except numbering continues after the replaced
@@ -4128,10 +4128,10 @@ mod tests {
             assert!(dispatch.get("herdr_workspace_id").is_none(), "{dispatch}");
             if version == STORE_FORMAT_VERSION {
                 // A dispatch dev v7 document already carries the current number.
-                assert!(!dir.join(format!("tsk.json.v{version}")).exists());
+                assert!(!dir.join(format!("sheeptsk.json.v{version}")).exists());
             } else {
                 assert_eq!(
-                    fs::read_to_string(dir.join(format!("tsk.json.v{version}"))).expect("copy"),
+                    fs::read_to_string(dir.join(format!("sheeptsk.json.v{version}"))).expect("copy"),
                     original,
                     "the migrated load keeps the v{version} original"
                 );
@@ -4238,6 +4238,6 @@ mod tests {
         assert_eq!(loaded.format_version(), STORE_FORMAT_VERSION);
         assert!(loaded.hidden_assignees().contains("dana"));
         store.save(&loaded).expect("save");
-        assert_eq!(fs::read(dir.join("tsk.json.v6")).expect("copy"), dev);
+        assert_eq!(fs::read(dir.join("sheeptsk.json.v6")).expect("copy"), dev);
     }
 }

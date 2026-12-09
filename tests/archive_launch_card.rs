@@ -386,7 +386,7 @@ fn card_is_offered_once_per_session_whichever_choice() {
 fn keep_archived_persists_nothing() {
     let (store, mut state, mut model, dir) = setup(true);
     let snapshot = snapshot_for(PROJ);
-    let before = std::fs::read(dir.join("tsk.json")).expect("read store bytes");
+    let before = std::fs::read(dir.join("sheeptsk.json")).expect("read store bytes");
     let mut recovery = SaveRecovery::new();
 
     let intent = map_key(BoardInputMode::LaunchCard, press(KeyCode::Char('n')))
@@ -415,7 +415,7 @@ fn keep_archived_persists_nothing() {
         "keep archived must be a non-persisting outcome"
     );
     assert_eq!(
-        std::fs::read(dir.join("tsk.json")).expect("read store bytes after"),
+        std::fs::read(dir.join("sheeptsk.json")).expect("read store bytes after"),
         before,
         "the store file's bytes are unchanged"
     );

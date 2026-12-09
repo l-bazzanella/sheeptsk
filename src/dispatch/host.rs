@@ -394,7 +394,7 @@ mod tests {
         configure(&root.join("app-worktrees"));
         assert!(worktree_root(&state, &project).is_ok());
         // A state dir inside the project puts its default root there too: refused.
-        let nested = project.join(".tsk");
+        let nested = project.join(".sheeptsk");
         fs::create_dir_all(&nested).expect("nested");
         assert!(worktree_root(&nested, &project).is_err());
 
