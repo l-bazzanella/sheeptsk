@@ -13,7 +13,7 @@ use std::sync::atomic::{AtomicU64, Ordering};
 use std::{fs, io};
 
 #[cfg(unix)]
-const CURL_ENV: &str = "TSK_UPDATE_CURL";
+const CURL_ENV: &str = "SHEEPTSK_UPDATE_CURL";
 #[cfg(unix)]
 const CURL_PATH: &str = "/usr/bin/curl";
 #[cfg(unix)]
@@ -22,9 +22,9 @@ const INSTALLER_URL: &str = "https://gettsk.sh/install.sh";
 const INSTALLER_URL: &str = "https://www.gettsk.sh/install.ps1";
 #[cfg(unix)]
 const SH_PATH: &str = "/bin/sh";
-/// The installer's own pin. `tsk update` always follows the latest stable release; an
+/// The installer's own pin. `sheeptsk update` always follows the latest stable release; an
 /// inherited export must not pin or downgrade it.
-const INSTALLER_VERSION_ENV: &str = "TSK_VERSION";
+const INSTALLER_VERSION_ENV: &str = "SHEEPTSK_VERSION";
 
 /// One curl policy for every Unix fetch the binary makes: HTTPS only (also across
 /// redirects), TLS 1.2 or newer, fail on HTTP errors, quiet, follow redirects, bounded time.
@@ -44,7 +44,7 @@ pub fn hardened_curl(curl: &Path, max_time_secs: u32) -> Command {
     command
 }
 
-/// The curl the Unix release check and `tsk update` share: `TSK_UPDATE_CURL` when set,
+/// The curl the Unix release check and `sheeptsk update` share: `SHEEPTSK_UPDATE_CURL` when set,
 /// else the system binary. Never a bare `curl` looked up on `PATH`.
 #[cfg(unix)]
 pub fn curl_path() -> Result<PathBuf, String> {
@@ -62,7 +62,7 @@ pub enum UpdateOutcome {
 #[cfg(unix)]
 pub fn run() -> Result<UpdateOutcome, String> {
     let executable = std::env::current_exe()
-        .map_err(|error| format!("could not locate the running tsk executable: {error}"))?;
+        .map_err(|error| format!("could not locate the running sheeptsk executable: {error}"))?;
     let curl = curl_path()?;
     run_for(
         &executable,
@@ -73,15 +73,15 @@ pub fn run() -> Result<UpdateOutcome, String> {
 }
 
 /// Update a Windows installer-managed copy through the checksum-verifying PowerShell
-/// installer. The installer stages `tsk.exe` and starts a detached helper that waits for this
+/// installer. The installer stages `sheeptsk.exe` and starts a detached helper that waits for this
 /// process to exit before replacing the running executable.
 #[cfg(windows)]
 pub fn run() -> Result<UpdateOutcome, String> {
     let executable = std::env::current_exe()
-        .map_err(|error| format!("could not locate the running tsk executable: {error}"))?;
+        .map_err(|error| format!("could not locate the running sheeptsk executable: {error}"))?;
     let install_dir = executable
         .parent()
-        .ok_or_else(|| "the running tsk executable has no installation directory".to_string())?;
+        .ok_or_else(|| "the running sheeptsk executable has no installation directory".to_string())?;
     let script = download_https(INSTALLER_URL, 1024 * 1024, 120)?;
     let powershell = windows_powershell_path()?;
     let mut command = windows_installer_command(&powershell);
@@ -98,7 +98,7 @@ fn windows_installer_command(powershell: &std::path::Path) -> Command {
         "-ExecutionPolicy",
         "Bypass",
         "-Command",
-        "$encoded=$env:TSK_INSTALLER_GZIP_BASE64; if (-not $encoded) { throw 'invalid installer payload' }; [byte[]]$bytes=[Convert]::FromBase64String($encoded); $memory=New-Object IO.MemoryStream(,$bytes); $gzip=New-Object IO.Compression.GZipStream($memory,[IO.Compression.CompressionMode]::Decompress); $reader=New-Object IO.StreamReader($gzip); try { $source=$reader.ReadToEnd() } finally { $reader.Dispose(); $gzip.Dispose(); $memory.Dispose() }; Remove-Item Env:TSK_INSTALLER_GZIP_BASE64; & ([ScriptBlock]::Create($source))",
+        "$encoded=$env:SHEEPTSK_INSTALLER_GZIP_BASE64; if (-not $encoded) { throw 'invalid installer payload' }; [byte[]]$bytes=[Convert]::FromBase64String($encoded); $memory=New-Object IO.MemoryStream(,$bytes); $gzip=New-Object IO.Compression.GZipStream($memory,[IO.Compression.CompressionMode]::Decompress); $reader=New-Object IO.StreamReader($gzip); try { $source=$reader.ReadToEnd() } finally { $reader.Dispose(); $gzip.Dispose(); $memory.Dispose() }; Remove-Item Env:SHEEPTSK_INSTALLER_GZIP_BASE64; & ([ScriptBlock]::Create($source))",
     ]);
     command
 }
@@ -112,12 +112,12 @@ fn run_windows_installer(
 ) -> Result<(), String> {
     let payload = encode_installer_payload(script)?;
     let mut child = command
-        .env("TSK_INSTALLER_GZIP_BASE64", payload)
-        .env("TSK_INSTALL_DIR", install_dir)
-        .env("TSK_UPDATE", "1")
-        .env("TSK_UPDATE_PID", update_pid.to_string())
+        .env("SHEEPTSK_INSTALLER_GZIP_BASE64", payload)
+        .env("SHEEPTSK_INSTALL_DIR", install_dir)
+        .env("SHEEPTSK_UPDATE", "1")
+        .env("SHEEPTSK_UPDATE_PID", update_pid.to_string())
         .env(
-            "TSK_CURRENT_VERSION",
+            "SHEEPTSK_CURRENT_VERSION",
             concat!("v", env!("CARGO_PKG_VERSION")),
         )
         .env_remove(INSTALLER_VERSION_ENV)
@@ -181,7 +181,7 @@ fn run_for(
     }
     let install_dir = executable
         .parent()
-        .ok_or_else(|| "the running tsk executable has no installation directory".to_string())?;
+        .ok_or_else(|| "the running sheeptsk executable has no installation directory".to_string())?;
     run_installer(install_dir, curl, shell, scratch)?;
     Ok(UpdateOutcome::Installed)
 }
@@ -190,7 +190,7 @@ fn run_for(
 fn is_homebrew_install(executable: &Path) -> bool {
     let executable = normalized(executable);
     executable.ancestors().any(|path| {
-        path.file_name().is_some_and(|name| name == "tsk")
+        path.file_name().is_some_and(|name| name == "sheeptsk")
             && path
                 .parent()
                 .and_then(Path::file_name)
@@ -234,11 +234,11 @@ fn run_installer(
     let file = script.open_downloaded()?;
     let installer_status = Command::new(shell)
         .stdin(Stdio::from(file))
-        .env("TSK_INSTALL_DIR", install_dir)
-        .env("TSK_UPDATE", "1")
+        .env("SHEEPTSK_INSTALL_DIR", install_dir)
+        .env("SHEEPTSK_UPDATE", "1")
         // The installer cannot know what it is replacing; the running binary can.
         .env(
-            "TSK_CURRENT_VERSION",
+            "SHEEPTSK_CURRENT_VERSION",
             concat!("v", env!("CARGO_PKG_VERSION")),
         )
         .env_remove(INSTALLER_VERSION_ENV)
@@ -301,7 +301,7 @@ pub(crate) fn download_https(url: &str, limit: u64, timeout_secs: u64) -> Result
         .https_only(true)
         .max_redirects(5)
         .timeout_global(Some(Duration::from_secs(timeout_secs)))
-        .user_agent(concat!("tsk/", env!("CARGO_PKG_VERSION")))
+        .user_agent(concat!("sheeptsk/", env!("CARGO_PKG_VERSION")))
         .build();
     let agent = ureq::Agent::new_with_config(config);
     let mut response = agent
@@ -339,7 +339,7 @@ impl InstallerFile {
         static SEQ: AtomicU64 = AtomicU64::new(0);
         for _ in 0..64 {
             let dir = scratch.join(format!(
-                ".tsk-installer.{}.{}",
+                ".sheeptsk-installer.{}.{}",
                 std::process::id(),
                 SEQ.fetch_add(1, Ordering::Relaxed)
             ));
@@ -450,7 +450,7 @@ mod tests {
     #[cfg(unix)]
     fn temp_dir(label: &str) -> PathBuf {
         let dir = std::env::temp_dir().join(format!(
-            "tsk-update-{label}-{}-{}",
+            "sheeptsk-update-{label}-{}-{}",
             std::process::id(),
             SEQ.fetch_add(1, Ordering::Relaxed)
         ));
@@ -470,7 +470,7 @@ mod tests {
     #[ignore = "helper process for windows_installer_handoff_keeps_console_stdin_and_sets_update_environment"]
     fn windows_installer_capture_child() {
         use base64::{engine::general_purpose::STANDARD, Engine as _};
-        let encoded = std::env::var("TSK_INSTALLER_GZIP_BASE64").expect("installer payload");
+        let encoded = std::env::var("SHEEPTSK_INSTALLER_GZIP_BASE64").expect("installer payload");
         let compressed = STANDARD.decode(encoded).expect("base64 payload");
         let mut decoder = flate2::read::GzDecoder::new(compressed.as_slice());
         let mut script = Vec::new();
@@ -482,15 +482,15 @@ mod tests {
             script,
         )
         .expect("write captured script");
-        let version = std::env::var("TSK_VERSION").unwrap_or_else(|_| "unset".to_string());
+        let version = std::env::var("SHEEPTSK_VERSION").unwrap_or_else(|_| "unset".to_string());
         fs::write(
             std::env::var_os("FAKE_ENV").expect("FAKE_ENV"),
             format!(
                 "{}|{}|{}|{}|{}",
-                std::env::var("TSK_INSTALL_DIR").expect("TSK_INSTALL_DIR"),
-                std::env::var("TSK_UPDATE").expect("TSK_UPDATE"),
-                std::env::var("TSK_UPDATE_PID").expect("TSK_UPDATE_PID"),
-                std::env::var("TSK_CURRENT_VERSION").expect("TSK_CURRENT_VERSION"),
+                std::env::var("SHEEPTSK_INSTALL_DIR").expect("SHEEPTSK_INSTALL_DIR"),
+                std::env::var("SHEEPTSK_UPDATE").expect("SHEEPTSK_UPDATE"),
+                std::env::var("SHEEPTSK_UPDATE_PID").expect("SHEEPTSK_UPDATE_PID"),
+                std::env::var("SHEEPTSK_CURRENT_VERSION").expect("SHEEPTSK_CURRENT_VERSION"),
                 version
             ),
         )
@@ -501,7 +501,7 @@ mod tests {
     #[test]
     fn windows_installer_handoff_keeps_console_stdin_and_sets_update_environment() {
         let dir = std::env::temp_dir().join(format!(
-            "tsk-update-windows-{}-{}",
+            "sheeptsk-update-windows-{}-{}",
             std::process::id(),
             SEQ.fetch_add(1, Ordering::Relaxed)
         ));
@@ -524,7 +524,7 @@ mod tests {
         command
             .env("FAKE_SCRIPT", &script_copy)
             .env("FAKE_ENV", &env_log)
-            .env("TSK_VERSION", "v0.0.1");
+            .env("SHEEPTSK_VERSION", "v0.0.1");
 
         run_windows_installer(&mut command, script, &install_dir, 4242).expect("handoff");
 
@@ -546,7 +546,7 @@ mod tests {
     #[test]
     fn windows_powershell_handoff_runs_the_payload_and_leaves_stdin_for_prompts() {
         let dir = std::env::temp_dir().join(format!(
-            "tsk-update-powershell-{}-{}",
+            "sheeptsk-update-powershell-{}-{}",
             std::process::id(),
             SEQ.fetch_add(1, Ordering::Relaxed)
         ));
@@ -561,7 +561,7 @@ mod tests {
                 fs::File::open(&input).expect("open prompt input"),
             ))
             .env("FAKE_SCRIPT", &output);
-        let script = br#"if (Test-Path Env:TSK_INSTALLER_GZIP_BASE64) { throw 'payload leaked' }; [IO.File]::WriteAllText($env:FAKE_SCRIPT, [Console]::In.ReadLine())"#;
+        let script = br#"if (Test-Path Env:SHEEPTSK_INSTALLER_GZIP_BASE64) { throw 'payload leaked' }; [IO.File]::WriteAllText($env:FAKE_SCRIPT, [Console]::In.ReadLine())"#;
 
         run_windows_installer(&mut command, script, &dir.join("installed bin"), 4242)
             .expect("PowerShell handoff");
@@ -585,13 +585,13 @@ mod tests {
     #[test]
     fn homebrew_install_is_identified_without_brew_on_path() {
         assert!(is_homebrew_install(Path::new(
-            "/opt/homebrew/Cellar/tsk/0.7.0/bin/tsk"
+            "/opt/homebrew/Cellar/sheeptsk/0.7.0/bin/sheeptsk"
         )));
         assert!(is_homebrew_install(Path::new(
-            "/home/linuxbrew/.linuxbrew/Cellar/tsk/0.7.0/bin/tsk"
+            "/home/linuxbrew/.linuxbrew/Cellar/sheeptsk/0.7.0/bin/sheeptsk"
         )));
         assert!(!is_homebrew_install(Path::new(
-            "/Users/alex/.local/bin/tsk"
+            "/Users/alex/.local/bin/sheeptsk"
         )));
     }
 
@@ -604,7 +604,7 @@ mod tests {
         );
         assert_eq!(
             configured_curl_path(Some(PathBuf::from("curl"))),
-            Err("TSK_UPDATE_CURL must be an absolute path".into())
+            Err("SHEEPTSK_UPDATE_CURL must be an absolute path".into())
         );
     }
 
@@ -635,7 +635,7 @@ mod tests {
             dir,
             "sh",
             &format!(
-                "#!/bin/sh\n[ $# -eq 0 ] || exit 99\ncat > '{}'\nprintf '%s|%s|%s|%s' \"$TSK_INSTALL_DIR\" \"$TSK_UPDATE\" \"$TSK_CURRENT_VERSION\" \"${{TSK_VERSION-unset}}\" > '{}'\n",
+                "#!/bin/sh\n[ $# -eq 0 ] || exit 99\ncat > '{}'\nprintf '%s|%s|%s|%s' \"$SHEEPTSK_INSTALL_DIR\" \"$SHEEPTSK_UPDATE\" \"$SHEEPTSK_CURRENT_VERSION\" \"${{SHEEPTSK_VERSION-unset}}\" > '{}'\n",
                 script_copy.display(),
                 env_log.display()
             ),
@@ -652,7 +652,7 @@ mod tests {
             .filter(|path| {
                 path.file_name()
                     .and_then(|name| name.to_str())
-                    .is_some_and(|name| name.starts_with(".tsk-installer."))
+                    .is_some_and(|name| name.starts_with(".sheeptsk-installer."))
             })
             .collect()
     }
@@ -663,14 +663,14 @@ mod tests {
         let dir = temp_dir("installer");
         let (curl, argv) = fake_curl(&dir, "installer-payload", 0);
         let (shell, script_copy, env_log) = fake_sh(&dir);
-        let executable = dir.join("custom/bin/tsk");
+        let executable = dir.join("custom/bin/sheeptsk");
         fs::create_dir_all(executable.parent().expect("executable parent"))
             .expect("create custom install directory");
 
         // A stale pin in the caller's shell must never reach the installer.
-        std::env::set_var("TSK_VERSION", "v0.0.1");
+        std::env::set_var("SHEEPTSK_VERSION", "v0.0.1");
         let outcome = run_for(&executable, &curl, &shell, &dir);
-        std::env::remove_var("TSK_VERSION");
+        std::env::remove_var("SHEEPTSK_VERSION");
         assert_eq!(outcome, Ok(UpdateOutcome::Installed));
 
         assert_eq!(
@@ -693,7 +693,7 @@ mod tests {
         // The installer prints "Current version" only from this handoff.
         assert_eq!(fields.next(), Some("1"));
         assert_eq!(fields.next(), Some(concat!("v", env!("CARGO_PKG_VERSION"))));
-        assert_eq!(fields.next(), Some("unset"), "TSK_VERSION must be stripped");
+        assert_eq!(fields.next(), Some("unset"), "SHEEPTSK_VERSION must be stripped");
 
         let argv = fs::read_to_string(&argv).expect("curl argv");
         let args: Vec<&str> = argv.lines().collect();
@@ -713,7 +713,7 @@ mod tests {
         assert_eq!(args[8], "-o");
         assert_eq!(args[10], "https://gettsk.sh/install.sh");
         assert!(
-            args[9].starts_with(&dir.join(".tsk-installer.").display().to_string()),
+            args[9].starts_with(&dir.join(".sheeptsk-installer.").display().to_string()),
             "script lives in a private directory under the scratch dir: {}",
             args[9]
         );
@@ -735,7 +735,7 @@ mod tests {
     #[test]
     fn a_failed_or_empty_download_never_reaches_the_shell() {
         let dir = temp_dir("installer-truncated");
-        let executable = dir.join("custom/bin/tsk");
+        let executable = dir.join("custom/bin/sheeptsk");
         fs::create_dir_all(executable.parent().expect("executable parent"))
             .expect("create custom install directory");
 
@@ -762,7 +762,7 @@ mod tests {
     #[test]
     fn a_script_swapped_for_a_symlink_after_download_is_refused() {
         let dir = temp_dir("installer-swapped");
-        let executable = dir.join("custom/bin/tsk");
+        let executable = dir.join("custom/bin/sheeptsk");
         fs::create_dir_all(executable.parent().expect("executable parent"))
             .expect("create custom install directory");
         let target = dir.join("elsewhere.sh");
@@ -792,13 +792,13 @@ mod tests {
     #[test]
     fn a_missing_curl_names_the_override() {
         let dir = temp_dir("installer-nocurl");
-        let executable = dir.join("custom/bin/tsk");
+        let executable = dir.join("custom/bin/sheeptsk");
         fs::create_dir_all(executable.parent().expect("executable parent"))
             .expect("create custom install directory");
         let (shell, _, _) = fake_sh(&dir);
         let error = run_for(&executable, &dir.join("absent-curl"), &shell, &dir)
             .expect_err("missing curl fails");
-        assert!(error.contains("TSK_UPDATE_CURL"), "{error}");
+        assert!(error.contains("SHEEPTSK_UPDATE_CURL"), "{error}");
         let _ = fs::remove_dir_all(dir);
     }
 

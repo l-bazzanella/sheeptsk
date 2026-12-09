@@ -24,8 +24,8 @@ function codeTheme(name, type, palette) {
   });
 }
 
-const codeDark = codeTheme('tsk-dark', 'dark', { bg: '#171719', ink: '#ebe7dc', ink2: '#aca89e', dim: '#66635c' });
-const codeLight = codeTheme('tsk-light', 'light', { bg: '#faf8f3', ink: '#151517', ink2: '#4d4b46', dim: '#8b887f' });
+const codeDark = codeTheme('sheeptsk-dark', 'dark', { bg: '#171719', ink: '#ebe7dc', ink2: '#aca89e', dim: '#66635c' });
+const codeLight = codeTheme('sheeptsk-light', 'light', { bg: '#faf8f3', ink: '#151517', ink2: '#4d4b46', dim: '#8b887f' });
 
 export default defineConfig({
   site: 'https://gettsk.sh',
@@ -39,18 +39,18 @@ export default defineConfig({
       filter: (page) => !page.endsWith('.md'),
     }),
     starlight({
-      title: 'tsk',
+      title: 'sheeptsk',
       description: 'A task board for you and your agents, in your terminal.',
       favicon: '/icon-dark.svg',
       social: [
         {
           icon: 'github',
           label: 'GitHub',
-          href: 'https://github.com/smarzban/tsk',
+          href: 'https://github.com/l-bazzanella/sheeptsk',
         },
       ],
       editLink: {
-        baseUrl: 'https://github.com/smarzban/tsk/edit/main/site/',
+        baseUrl: 'https://github.com/l-bazzanella/sheeptsk/edit/main/site/',
       },
       lastUpdated: true,
       customCss: ['./src/styles/starlight.css'],
@@ -95,7 +95,7 @@ export default defineConfig({
           ],
         },
         {
-          label: 'Use tsk',
+          label: 'Use sheeptsk',
           items: [
             { label: 'Board', slug: 'docs/board' },
             { label: 'Dispatch', slug: 'docs/dispatch' },
@@ -108,7 +108,7 @@ export default defineConfig({
         {
           label: 'Reference',
           items: [
-            { label: 'tsk for agents', slug: 'docs/agents' },
+            { label: 'sheeptsk for agents', slug: 'docs/agents' },
             { label: 'Coordinator skill', slug: 'docs/coordinator' },
             { label: 'CLI', slug: 'docs/cli' },
             { label: 'Storage', slug: 'docs/storage' },
@@ -120,7 +120,7 @@ export default defineConfig({
           // Paint the saved theme before anything renders. Must run before theme.js,
           // whose fallback would otherwise overwrite the saved choice.
           tag: 'script',
-          content: `(function(){var k='tsk-theme';var t=null;try{t=localStorage.getItem(k)||localStorage.getItem('starlight-theme');}catch(e){}if(t!=='light'&&t!=='dark')t='dark';document.documentElement.dataset.theme=t;document.documentElement.style.colorScheme=t;try{localStorage.setItem(k,t);localStorage.setItem('starlight-theme',t);}catch(e){}})();`,
+          content: `(function(){var k='sheeptsk-theme';var t=null;try{t=localStorage.getItem(k)||localStorage.getItem('starlight-theme');}catch(e){}if(t!=='light'&&t!=='dark')t='dark';document.documentElement.dataset.theme=t;document.documentElement.style.colorScheme=t;try{localStorage.setItem(k,t);localStorage.setItem('starlight-theme',t);}catch(e){}})();`,
         },
         {
           tag: 'script',

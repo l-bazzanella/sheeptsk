@@ -11,15 +11,15 @@ use crossterm::event::{KeyCode, KeyEvent, KeyModifiers};
 use ratatui::backend::{CrosstermBackend, TestBackend};
 use ratatui::layout::Rect;
 use ratatui::{Terminal, TerminalOptions, Viewport};
-use tsk_tui::agents::AgentProfiles;
-use tsk_tui::app::{apply_board_intent_with_save_recovery, BoardSaveContext};
-use tsk_tui::context::InvocationSnapshot;
-use tsk_tui::domain::{DomainState, ProvenanceOrigin, TaskEventKind, TaskScope};
-use tsk_tui::save_recovery::SaveRecovery;
-use tsk_tui::ui::board::{
+use sheeptsk_tui::agents::AgentProfiles;
+use sheeptsk_tui::app::{apply_board_intent_with_save_recovery, BoardSaveContext};
+use sheeptsk_tui::context::InvocationSnapshot;
+use sheeptsk_tui::domain::{DomainState, ProvenanceOrigin, TaskEventKind, TaskScope};
+use sheeptsk_tui::save_recovery::SaveRecovery;
+use sheeptsk_tui::ui::board::{
     apply_intent, board_hit_map, draw_board, BoardInputMode, BoardModel, IntentOutcome,
 };
-use tsk_tui::ui::input::{map_key, BoardIntent};
+use sheeptsk_tui::ui::input::{map_key, BoardIntent};
 
 fn snapshot() -> InvocationSnapshot {
     InvocationSnapshot {
@@ -62,7 +62,7 @@ fn set_agent_profiles(model: &mut BoardModel, names: &[&str]) {
         .expect("clock after epoch")
         .as_nanos();
     let dir = std::env::temp_dir().join(format!(
-        "tsk-quick-add-agents-{nanos}-{}",
+        "sheeptsk-quick-add-agents-{nanos}-{}",
         SEQ.fetch_add(1, Ordering::Relaxed)
     ));
     std::fs::create_dir_all(&dir).expect("create agents dir");
@@ -129,15 +129,15 @@ fn plus_opens_focused_bar_regardless_of_shift_and_legacy_chord_is_unbound() {
 fn expanded_capture_ctrl_a_is_line_start_in_a_field_and_adds_a_step_from_the_page() {
     let ctrl_a = KeyEvent::new(KeyCode::Char('a'), KeyModifiers::CONTROL);
     assert_eq!(
-        tsk_tui::ui::input::map_task_form_key(
-            tsk_tui::ui::capture::CaptureField::Title,
+        sheeptsk_tui::ui::input::map_task_form_key(
+            sheeptsk_tui::ui::capture::CaptureField::Title,
             false,
             ctrl_a,
         ),
         Some(BoardIntent::EditMoveLineStart)
     );
     assert_eq!(
-        tsk_tui::ui::input::map_key(BoardInputMode::CapturePage, ctrl_a),
+        sheeptsk_tui::ui::input::map_key(BoardInputMode::CapturePage, ctrl_a),
         Some(BoardIntent::BeginAddStep)
     );
     let mut domain = DomainState::new();
@@ -476,16 +476,16 @@ fn save_quick_add(domain: &mut DomainState, model: &mut BoardModel, title: &str)
 #[test]
 fn unique_project_basename_resolves_for_expansion_without_a_saved_status_message() {
     let mut domain = DomainState::new();
-    create_project_fixture(&mut domain, "/work/tsk");
+    create_project_fixture(&mut domain, "/work/sheeptsk");
     let mut model = BoardModel::from_domain(&domain, None);
 
     open(&mut domain, &mut model, &snapshot());
-    type_title(&mut domain, &mut model, "expanded task !p tsk");
+    type_title(&mut domain, &mut model, "expanded task !p sheeptsk");
     apply(&mut domain, &mut model, BoardIntent::ExpandQuickAdd, None);
     assert_eq!(
         model.form_scope(),
         Some(&TaskScope::Project {
-            path: "/work/tsk".into()
+            path: "/work/sheeptsk".into()
         })
     );
     assert_eq!(
@@ -496,7 +496,7 @@ fn unique_project_basename_resolves_for_expansion_without_a_saved_status_message
     assert_eq!(
         domain.tasks().last().expect("saved task").scope,
         TaskScope::Project {
-            path: "/work/tsk".into()
+            path: "/work/sheeptsk".into()
         }
     );
     assert_eq!(model.message(), None);
@@ -588,12 +588,12 @@ fn relative_project_path_refuses_without_saving() {
     let mut model = BoardModel::from_domain(&domain, None);
 
     open(&mut domain, &mut model, &snapshot());
-    type_title(&mut domain, &mut model, "explicit task !p elsewhere/tsk");
+    type_title(&mut domain, &mut model, "explicit task !p elsewhere/sheeptsk");
     assert_eq!(
         apply(&mut domain, &mut model, BoardIntent::QuickAddSave, None),
         IntentOutcome::None
     );
-    assert_eq!(model.message(), Some("no directory at elsewhere/tsk"));
+    assert_eq!(model.message(), Some("no directory at elsewhere/sheeptsk"));
     assert!(domain.tasks().is_empty());
 }
 
@@ -756,7 +756,7 @@ fn empty_enter_stays_open_esc_discards_and_tab_expands_the_seeded_task_page() {
     assert_eq!(model.edit_buffer(), "");
     assert_eq!(
         model.form_focus(),
-        Some(tsk_tui::ui::capture::CaptureField::Notes)
+        Some(sheeptsk_tui::ui::capture::CaptureField::Notes)
     );
     assert_eq!(
         model.form_scope(),
@@ -781,7 +781,7 @@ fn expanded_page_stashes_notes_and_scope_across_esc_and_saves_like_quick_add() {
     assert_eq!(model.input_mode(), BoardInputMode::EditNotes);
     assert_eq!(
         model.form_focus(),
-        Some(tsk_tui::ui::capture::CaptureField::Notes)
+        Some(sheeptsk_tui::ui::capture::CaptureField::Notes)
     );
     let page = render_text(&model, 80, 24);
     assert!(page.contains("draft with details"));
@@ -802,8 +802,8 @@ fn expanded_page_stashes_notes_and_scope_across_esc_and_saves_like_quick_add() {
         );
     }
     assert_eq!(
-        tsk_tui::ui::input::map_board_form_key(
-            tsk_tui::ui::capture::CaptureField::Notes,
+        sheeptsk_tui::ui::input::map_board_form_key(
+            sheeptsk_tui::ui::capture::CaptureField::Notes,
             false,
             KeyEvent::new(KeyCode::Tab, KeyModifiers::NONE),
         ),
@@ -820,31 +820,31 @@ fn expanded_page_stashes_notes_and_scope_across_esc_and_saves_like_quick_add() {
     assert_eq!(model.input_mode(), BoardInputMode::EditAssignee);
     assert_eq!(
         model.form_focus(),
-        Some(tsk_tui::ui::capture::CaptureField::Assignee)
+        Some(sheeptsk_tui::ui::capture::CaptureField::Assignee)
     );
     apply(&mut domain, &mut model, BoardIntent::FormFocusNext, None);
     assert_eq!(model.input_mode(), BoardInputMode::SelectBase);
     assert_eq!(
         model.form_focus(),
-        Some(tsk_tui::ui::capture::CaptureField::Base)
+        Some(sheeptsk_tui::ui::capture::CaptureField::Base)
     );
     apply(&mut domain, &mut model, BoardIntent::FormFocusNext, None);
     assert_eq!(model.input_mode(), BoardInputMode::EditDue);
     assert_eq!(
         model.form_focus(),
-        Some(tsk_tui::ui::capture::CaptureField::Due)
+        Some(sheeptsk_tui::ui::capture::CaptureField::Due)
     );
     apply(&mut domain, &mut model, BoardIntent::FormFocusNext, None);
     assert_eq!(model.input_mode(), BoardInputMode::SelectAfter);
     assert_eq!(
         model.form_focus(),
-        Some(tsk_tui::ui::capture::CaptureField::After)
+        Some(sheeptsk_tui::ui::capture::CaptureField::After)
     );
     apply(&mut domain, &mut model, BoardIntent::FormFocusNext, None);
     assert_eq!(model.input_mode(), BoardInputMode::EditThread);
     assert_eq!(
         model.form_focus(),
-        Some(tsk_tui::ui::capture::CaptureField::Thread)
+        Some(sheeptsk_tui::ui::capture::CaptureField::Thread)
     );
     apply(&mut domain, &mut model, BoardIntent::FormFocusNext, None);
     assert_eq!(model.input_mode(), BoardInputMode::EditScope);
@@ -1052,7 +1052,7 @@ fn expanded_quick_add_carries_the_d_token_into_its_due_field_and_saves_it() {
     apply(
         &mut domain,
         &mut model,
-        BoardIntent::FocusFormField(tsk_tui::ui::capture::CaptureField::Due),
+        BoardIntent::FocusFormField(sheeptsk_tui::ui::capture::CaptureField::Due),
         None,
     );
     assert_eq!(model.input_mode(), BoardInputMode::EditDue);
@@ -1076,7 +1076,7 @@ fn a_bad_day_in_the_expanded_drafts_due_field_refuses_the_save_and_keeps_the_dra
     apply(
         &mut domain,
         &mut model,
-        BoardIntent::FocusFormField(tsk_tui::ui::capture::CaptureField::Due),
+        BoardIntent::FocusFormField(sheeptsk_tui::ui::capture::CaptureField::Due),
         None,
     );
     assert_eq!(model.input_mode(), BoardInputMode::EditDue);
@@ -1134,7 +1134,7 @@ fn quick_add_assignee_token_follows_the_name_rule() {
     );
     let task = domain.tasks()[0].clone();
     assert_eq!(task.assignee.as_deref(), Some("dana"));
-    assert_eq!(task.assignee_kind, tsk_tui::domain::AssigneeKind::Person);
+    assert_eq!(task.assignee_kind, sheeptsk_tui::domain::AssigneeKind::Person);
 
     let mut domain = DomainState::new();
     open(&mut domain, &mut model, &snap);
@@ -1145,7 +1145,7 @@ fn quick_add_assignee_token_follows_the_name_rule() {
     );
     assert_eq!(
         domain.tasks()[0].assigned(),
-        Some(tsk_tui::domain::Assignee::you())
+        Some(sheeptsk_tui::domain::Assignee::you())
     );
 }
 
@@ -1411,7 +1411,7 @@ fn render_rows(model: &BoardModel, width: u16, height: u16) -> Vec<String> {
         })
         .expect("draw board");
     let buffer = terminal.backend().buffer();
-    tsk_tui::ui::render::assert_buffer_mono(buffer);
+    sheeptsk_tui::ui::render::assert_buffer_mono(buffer);
     (0..height)
         .map(|y| {
             (0..width)
@@ -1508,7 +1508,7 @@ fn capture_bar_renders_spaced_three_row_block_and_stays_bounded_without_color_sg
         .expect("ANSI draw");
     drop(terminal);
     let output = String::from_utf8(bytes.borrow().clone()).expect("ANSI output");
-    tsk_tui::ui::render::assert_no_color_sgr(&output);
+    sheeptsk_tui::ui::render::assert_no_color_sgr(&output);
 }
 
 #[test]
@@ -1682,19 +1682,19 @@ fn expanded_quick_add_sets_thread_and_steps() {
     assert_eq!(model.input_mode(), BoardInputMode::SelectBase);
     assert_eq!(
         model.form_focus(),
-        Some(tsk_tui::ui::capture::CaptureField::Base)
+        Some(sheeptsk_tui::ui::capture::CaptureField::Base)
     );
     apply(&mut domain, &mut model, BoardIntent::FormFocusNext, None);
     assert_eq!(model.input_mode(), BoardInputMode::EditDue);
     assert_eq!(
         model.form_focus(),
-        Some(tsk_tui::ui::capture::CaptureField::Due)
+        Some(sheeptsk_tui::ui::capture::CaptureField::Due)
     );
     apply(&mut domain, &mut model, BoardIntent::FormFocusNext, None);
     assert_eq!(model.input_mode(), BoardInputMode::SelectAfter);
     assert_eq!(
         model.form_focus(),
-        Some(tsk_tui::ui::capture::CaptureField::After)
+        Some(sheeptsk_tui::ui::capture::CaptureField::After)
     );
     apply(&mut domain, &mut model, BoardIntent::FormFocusNext, None);
     assert_eq!(model.input_mode(), BoardInputMode::EditThread);
@@ -1788,7 +1788,7 @@ fn expanded_quick_add_tabs_through_staged_steps_and_the_add_target() {
 #[test]
 fn wrapped_draft_refusal_paints_on_the_verb_row_and_a_click_there_keeps_the_draft() {
     use ratatui::layout::Position;
-    use tsk_tui::ui::render::QueueHitTarget;
+    use sheeptsk_tui::ui::render::QueueHitTarget;
 
     let mut domain = DomainState::new();
     domain
@@ -1844,7 +1844,7 @@ fn wrapped_draft_refusal_paints_on_the_verb_row_and_a_click_there_keeps_the_draf
         modifiers: KeyModifiers::NONE,
     };
     assert_eq!(
-        tsk_tui::ui::mouse::map_board_mouse(&model, &hits, click),
+        sheeptsk_tui::ui::mouse::map_board_mouse(&model, &hits, click),
         None,
         "a click on the notice is inert"
     );
@@ -1859,7 +1859,7 @@ fn wrapped_draft_refusal_paints_on_the_verb_row_and_a_click_there_keeps_the_draf
 #[test]
 fn quick_add_line_deletes_and_moves_by_word() {
     use crossterm::event::{KeyCode, KeyEvent, KeyModifiers};
-    use tsk_tui::ui::input::map_key;
+    use sheeptsk_tui::ui::input::map_key;
 
     let mut domain = DomainState::new();
     let mut model = BoardModel::from_domain(&domain, Some(PathBuf::from("/repos/invocation")));

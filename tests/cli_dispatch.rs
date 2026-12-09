@@ -5,23 +5,23 @@ use crate::stub;
 use std::fs;
 use std::io::Cursor;
 use std::sync::atomic::{AtomicU64, Ordering};
-use tsk_tui::dispatch::HostKind;
+use sheeptsk_tui::dispatch::HostKind;
 
 use std::path::{Path, PathBuf};
 
-use tsk_tui::cli::parser::TaskAddress;
-use tsk_tui::cli::run_with;
-use tsk_tui::cli::{clean, dispatch};
-use tsk_tui::dispatch::{CleanupInspection, CreatedWorktree, DispatchHost, WorktreeCleanup};
-use tsk_tui::domain::{DomainState, HumanStatus, ProvenanceOrigin, TaskScope};
-use tsk_tui::store::TaskStore;
+use sheeptsk_tui::cli::parser::TaskAddress;
+use sheeptsk_tui::cli::run_with;
+use sheeptsk_tui::cli::{clean, dispatch};
+use sheeptsk_tui::dispatch::{CleanupInspection, CreatedWorktree, DispatchHost, WorktreeCleanup};
+use sheeptsk_tui::domain::{DomainState, HumanStatus, ProvenanceOrigin, TaskScope};
+use sheeptsk_tui::store::TaskStore;
 
 static SEQ: AtomicU64 = AtomicU64::new(0);
 
 /// A real host whose launchers and removal marks land in a fresh temp dir, never the real store.
-fn system_host() -> tsk_tui::dispatch::SystemDispatchHost {
-    tsk_tui::dispatch::SystemDispatchHost::in_state_dir(std::env::temp_dir().join(format!(
-        "tsk-cli-dispatch-host-{}-{}",
+fn system_host() -> sheeptsk_tui::dispatch::SystemDispatchHost {
+    sheeptsk_tui::dispatch::SystemDispatchHost::in_state_dir(std::env::temp_dir().join(format!(
+        "sheeptsk-cli-dispatch-host-{}-{}",
         std::process::id(),
         SEQ.fetch_add(1, Ordering::Relaxed)
     )))
@@ -48,9 +48,9 @@ impl DispatchHost for FakeHost {
         &mut self,
         _project: &Path,
         explicit: Option<&str>,
-    ) -> Result<tsk_tui::git_base::ResolvedBase, String> {
+    ) -> Result<sheeptsk_tui::git_base::ResolvedBase, String> {
         let reference = explicit.unwrap_or("main");
-        Ok(tsk_tui::git_base::ResolvedBase {
+        Ok(sheeptsk_tui::git_base::ResolvedBase {
             full_ref: format!("refs/heads/{reference}"),
             reference: reference.into(),
             commit: None,
@@ -77,7 +77,7 @@ impl DispatchHost for FakeHost {
     fn inspect_cleanup(
         &mut self,
         _project: &Path,
-        _dispatch: &tsk_tui::domain::Dispatch,
+        _dispatch: &sheeptsk_tui::domain::Dispatch,
         _host_kind: HostKind,
     ) -> Result<CleanupInspection, String> {
         self.inspection
@@ -97,7 +97,7 @@ impl DispatchHost for FakeHost {
     fn root_pane(
         &mut self,
         _workspace_id: &str,
-    ) -> Result<String, tsk_tui::dispatch::RootPaneError> {
+    ) -> Result<String, sheeptsk_tui::dispatch::RootPaneError> {
         Ok("pane-1".into())
     }
 
@@ -111,7 +111,7 @@ impl DispatchHost for FakeHost {
     }
 
     fn launcher_path(&self, workspace_id: &str) -> Result<std::path::PathBuf, String> {
-        Ok(format!("/tsk/launchers/dispatch-{workspace_id}.sh").into())
+        Ok(format!("/sheeptsk/launchers/dispatch-{workspace_id}.sh").into())
     }
 
     fn write_launcher(
@@ -123,18 +123,18 @@ impl DispatchHost for FakeHost {
     }
 }
 
-/// Run `tsk` as its own process outside any host: a test in a Herdr pane or a Rex terminal
+/// Run `sheeptsk` as its own process outside any host: a test in a Herdr pane or a Rex terminal
 /// would otherwise talk to that host, and refuse another host's dispatch.
-fn run_outside_any_host<const N: usize>(args: [&str; N]) -> tsk_tui::cli::CliOutput {
-    let output = std::process::Command::new(env!("CARGO_BIN_EXE_tsk"))
+fn run_outside_any_host<const N: usize>(args: [&str; N]) -> sheeptsk_tui::cli::CliOutput {
+    let output = std::process::Command::new(env!("CARGO_BIN_EXE_sheeptsk"))
         .args(&args[1..])
         .env_remove("HERDR_ENV")
         .env_remove("REX_SESSION")
-        .env_remove("TSK_AGENT")
+        .env_remove("SHEEPTSK_AGENT")
         .stdin(std::process::Stdio::null())
         .output()
-        .expect("run tsk");
-    tsk_tui::cli::CliOutput {
+        .expect("run sheeptsk");
+    sheeptsk_tui::cli::CliOutput {
         stdout: String::from_utf8(output.stdout).expect("utf-8 stdout"),
         stderr: String::from_utf8(output.stderr).expect("utf-8 stderr"),
         code: u8::try_from(output.status.code().expect("exit code")).expect("u8 exit"),
@@ -143,24 +143,24 @@ fn run_outside_any_host<const N: usize>(args: [&str; N]) -> tsk_tui::cli::CliOut
 
 #[test]
 fn dispatch_requires_a_task_and_accepts_again() {
-    let missing = run_with(["tsk", "dispatch"], Cursor::new(Vec::<u8>::new()), true);
+    let missing = run_with(["sheeptsk", "dispatch"], Cursor::new(Vec::<u8>::new()), true);
     assert_eq!(missing.code, 2);
     assert!(missing.stderr.contains("task number is required"));
 
     let help = run_with(
-        ["tsk", "dispatch", "--help"],
+        ["sheeptsk", "dispatch", "--help"],
         Cursor::new(Vec::<u8>::new()),
         true,
     );
     assert_eq!(help.code, 0, "{}", help.stderr);
-    assert!(help.stdout.contains("usage: tsk dispatch <task> [--again]"));
+    assert!(help.stdout.contains("usage: sheeptsk dispatch <task> [--again]"));
     assert!(help.stdout.contains("already-dispatched"));
 }
 
 #[test]
 fn successful_cli_dispatch_persists_record_and_started_together() {
     let dir = std::env::temp_dir().join(format!(
-        "tsk-cli-dispatch-success-{}-{}",
+        "sheeptsk-cli-dispatch-success-{}-{}",
         std::process::id(),
         SEQ.fetch_add(1, Ordering::Relaxed)
     ));
@@ -218,12 +218,12 @@ fn successful_cli_dispatch_persists_record_and_started_together() {
     fs::remove_dir_all(dir).expect("cleanup");
 }
 
-/// A restore that lands while `tsk dispatch` launches replaces the store the command loaded.
+/// A restore that lands while `sheeptsk dispatch` launches replaces the store the command loaded.
 /// Its save must refuse rather than write back the task the restore removed.
 #[test]
 fn a_restore_during_a_dispatch_refuses_its_save_and_keeps_the_restored_store() {
     let dir = std::env::temp_dir().join(format!(
-        "tsk-cli-dispatch-restore-{}-{}",
+        "sheeptsk-cli-dispatch-restore-{}-{}",
         std::process::id(),
         SEQ.fetch_add(1, Ordering::Relaxed)
     ));
@@ -297,7 +297,7 @@ fn a_restore_during_a_dispatch_refuses_its_save_and_keeps_the_restored_store() {
 #[test]
 fn cli_dispatch_one_off_base_reaches_core_without_editing_task_base() {
     let dir = std::env::temp_dir().join(format!(
-        "tsk-cli-dispatch-base-{}-{}",
+        "sheeptsk-cli-dispatch-base-{}-{}",
         std::process::id(),
         SEQ.fetch_add(1, Ordering::Relaxed)
     ));
@@ -348,14 +348,14 @@ fn cli_dispatch_one_off_base_reaches_core_without_editing_task_base() {
 #[test]
 fn clean_cli_help_and_success_report_each_removed_resource() {
     let help = run_with(
-        ["tsk", "clean", "--help"],
+        ["sheeptsk", "clean", "--help"],
         Cursor::new(Vec::<u8>::new()),
         true,
     );
     assert_eq!(help.code, 0, "{}", help.stderr);
     assert!(help
         .stdout
-        .contains("usage: tsk clean <task> [--merge] [--json]"));
+        .contains("usage: sheeptsk clean <task> [--merge] [--json]"));
     for code in [
         "unknown-task",
         "not-dispatched",
@@ -374,7 +374,7 @@ fn clean_cli_help_and_success_report_each_removed_resource() {
     }
 
     let dir = std::env::temp_dir().join(format!(
-        "tsk-cli-clean-success-{}-{}",
+        "sheeptsk-cli-clean-success-{}-{}",
         std::process::id(),
         SEQ.fetch_add(1, Ordering::Relaxed)
     ));
@@ -446,7 +446,7 @@ fn clean_cli_help_and_success_report_each_removed_resource() {
 #[test]
 fn clean_cli_refusals_print_stable_codes() {
     let dir = std::env::temp_dir().join(format!(
-        "tsk-cli-clean-refusal-{}-{}",
+        "sheeptsk-cli-clean-refusal-{}-{}",
         std::process::id(),
         SEQ.fetch_add(1, Ordering::Relaxed)
     ));
@@ -464,14 +464,14 @@ fn clean_cli_refusals_print_stable_codes() {
         .expect("task");
     store.save(&state).expect("save");
     let output = run_with(
-        ["tsk", "clean", "T1", "--state-dir", dir.to_str().unwrap()],
+        ["sheeptsk", "clean", "T1", "--state-dir", dir.to_str().unwrap()],
         Cursor::new(Vec::<u8>::new()),
         true,
     );
     assert_eq!(output.code, 1);
     assert_eq!(
         output.stderr,
-        "tsk clean: not-dispatched: task has no dispatch to clean\n"
+        "sheeptsk clean: not-dispatched: task has no dispatch to clean\n"
     );
     fs::remove_dir_all(dir).expect("cleanup");
 }
@@ -479,7 +479,7 @@ fn clean_cli_refusals_print_stable_codes() {
 #[test]
 fn dispatch_refusals_print_stable_codes_and_persist_nothing() {
     let dir = std::env::temp_dir().join(format!(
-        "tsk-cli-dispatch-{}-{}",
+        "sheeptsk-cli-dispatch-{}-{}",
         std::process::id(),
         SEQ.fetch_add(1, Ordering::Relaxed)
     ));
@@ -502,7 +502,7 @@ fn dispatch_refusals_print_stable_codes_and_persist_nothing() {
 
     let output = run_with(
         [
-            "tsk",
+            "sheeptsk",
             "dispatch",
             "T1",
             "--state-dir",
@@ -514,13 +514,13 @@ fn dispatch_refusals_print_stable_codes_and_persist_nothing() {
     assert_eq!(output.code, 1);
     assert_eq!(
         output.stderr,
-        "tsk dispatch: no-assignee: no agent assigned, use tsk edit T<n> --assignee <name>\n"
+        "sheeptsk dispatch: no-assignee: no agent assigned, use sheeptsk edit T<n> --assignee <name>\n"
     );
     assert_eq!(fs::read(dir.join("tsk.json")).expect("after"), before);
 
     let unknown = run_with(
         [
-            "tsk",
+            "sheeptsk",
             "dispatch",
             "T9",
             "--state-dir",
@@ -530,14 +530,14 @@ fn dispatch_refusals_print_stable_codes_and_persist_nothing() {
         true,
     );
     assert_eq!(unknown.code, 1);
-    assert!(unknown.stderr.starts_with("tsk dispatch: unknown-task:"));
+    assert!(unknown.stderr.starts_with("sheeptsk dispatch: unknown-task:"));
     fs::remove_dir_all(dir).expect("cleanup");
 }
 
 #[test]
 fn show_prompt_prints_the_layered_launch_for_any_status_and_writes_nothing() {
     let dir = std::env::temp_dir().join(format!(
-        "tsk-cli-dispatch-show-{}-{}",
+        "sheeptsk-cli-dispatch-show-{}-{}",
         std::process::id(),
         SEQ.fetch_add(1, Ordering::Relaxed)
     ));
@@ -571,7 +571,7 @@ fn show_prompt_prints_the_layered_launch_for_any_status_and_writes_nothing() {
         ],
     );
     git(&origin, &["branch", "release"]);
-    git(&origin, &["branch", "tsk/t1-ship-it"]);
+    git(&origin, &["branch", "sheeptsk/t1-ship-it"]);
     git(
         &repos,
         &["clone", "-q", origin.to_str().expect("utf-8"), "app"],
@@ -615,7 +615,7 @@ fn show_prompt_prints_the_layered_launch_for_any_status_and_writes_nothing() {
 
     let output = run_with(
         [
-            "tsk",
+            "sheeptsk",
             "dispatch",
             "T1",
             "--show-prompt",
@@ -630,7 +630,7 @@ fn show_prompt_prints_the_layered_launch_for_any_status_and_writes_nothing() {
     assert!(
         stdout.starts_with(
             "T1 for @implementer, nothing launched\ncommand: runner --flag\n\
-             env: API_TOKEN, TSK_AGENT (values not shown)\n\
+             env: API_TOKEN, SHEEPTSK_AGENT (values not shown)\n\
              not dispatched yet: worktree and branch are what a dispatch would pick\n\
              prompt:\nYou were dispatched to T1 (Ship it) in worktree "
         ),
@@ -638,16 +638,16 @@ fn show_prompt_prints_the_layered_launch_for_any_status_and_writes_nothing() {
     );
     // The default base, and the next free branch name: origin already has the first one.
     // The worktree goes under the state dir's `worktrees/<repo>`.
-    let default_worktree = dir.join("worktrees").join("app").join("tsk-t1-ship-it-2");
+    let default_worktree = dir.join("worktrees").join("app").join("sheeptsk-t1-ship-it-2");
     assert!(
         stdout.contains(&format!(
-            "in worktree {} on branch tsk/t1-ship-it-2, based on main.\n",
+            "in worktree {} on branch sheeptsk/t1-ship-it-2, based on main.\n",
             default_worktree.display()
         )),
         "{stdout}"
     );
     assert!(
-        stdout.contains("`tsk status 1 review --on coordinator --done"),
+        stdout.contains("`sheeptsk status 1 review --on coordinator --done"),
         "{stdout}"
     );
     assert!(
@@ -661,7 +661,7 @@ fn show_prompt_prints_the_layered_launch_for_any_status_and_writes_nothing() {
     // `--base` resolves like a dispatch: a remote branch reads by its short name.
     let based = run_with(
         [
-            "tsk",
+            "sheeptsk",
             "dispatch",
             "T1",
             "--show-prompt",
@@ -677,7 +677,7 @@ fn show_prompt_prints_the_layered_launch_for_any_status_and_writes_nothing() {
     assert!(
         based
             .stdout
-            .contains("on branch tsk/t1-ship-it-2, based on release.\n"),
+            .contains("on branch sheeptsk/t1-ship-it-2, based on release.\n"),
         "{}",
         based.stdout
     );
@@ -688,7 +688,7 @@ fn show_prompt_prints_the_layered_launch_for_any_status_and_writes_nothing() {
     );
     let unknown = run_with(
         [
-            "tsk",
+            "sheeptsk",
             "dispatch",
             "T1",
             "--show-prompt",
@@ -702,7 +702,7 @@ fn show_prompt_prints_the_layered_launch_for_any_status_and_writes_nothing() {
     );
     assert_eq!(unknown.code, 1);
     assert!(
-        unknown.stderr.starts_with("tsk dispatch: unknown-base:"),
+        unknown.stderr.starts_with("sheeptsk dispatch: unknown-base:"),
         "{}",
         unknown.stderr
     );
@@ -713,7 +713,7 @@ fn show_prompt_prints_the_layered_launch_for_any_status_and_writes_nothing() {
     assert_eq!(fs::read(dir.join("tsk.json")).expect("after"), before);
 
     let again = run_with(
-        ["tsk", "dispatch", "T1", "--show-prompt", "--again"],
+        ["sheeptsk", "dispatch", "T1", "--show-prompt", "--again"],
         Cursor::new(Vec::<u8>::new()),
         true,
     );
@@ -735,7 +735,7 @@ fn show_prompt_prints_the_layered_launch_for_any_status_and_writes_nothing() {
         .expect("config");
         run_with(
             [
-                "tsk",
+                "sheeptsk",
                 "dispatch",
                 "T1",
                 "--show-prompt",
@@ -752,7 +752,7 @@ fn show_prompt_prints_the_layered_launch_for_any_status_and_writes_nothing() {
     assert!(
         moved.stdout.contains(&format!(
             "in worktree {} on branch",
-            elsewhere.join("app").join("tsk-t1-ship-it-2").display()
+            elsewhere.join("app").join("sheeptsk-t1-ship-it-2").display()
         )),
         "{}",
         moved.stdout
@@ -761,7 +761,7 @@ fn show_prompt_prints_the_layered_launch_for_any_status_and_writes_nothing() {
     let inside = preview(&clone.join("worktrees"));
     assert_eq!(inside.code, 1, "{}", inside.stdout);
     assert!(
-        inside.stderr.starts_with("tsk dispatch: agent-config:")
+        inside.stderr.starts_with("sheeptsk dispatch: agent-config:")
             && inside.stderr.contains("puts worktrees inside the project"),
         "{}",
         inside.stderr
@@ -771,15 +771,15 @@ fn show_prompt_prints_the_layered_launch_for_any_status_and_writes_nothing() {
 }
 
 /// The Windows launcher hands a hostile prompt and the profile's env to a real program
-/// (`tsk.exe`, which stores the prompt as a task's notes) through Windows PowerShell 5.1
+/// (`sheeptsk.exe`, which stores the prompt as a task's notes) through Windows PowerShell 5.1
 /// exactly: quotes, `$`, `%`, cmd metacharacters, a newline, backslashes, non-ASCII.
 #[cfg(windows)]
 #[test]
 fn windows_launcher_delivers_argv_and_env_verbatim_through_powershell() {
-    use tsk_tui::agents::{AgentProfile, RenderContext};
+    use sheeptsk_tui::agents::{AgentProfile, RenderContext};
 
     let dir = std::env::temp_dir().join(format!(
-        "tsk-cli-launcher-{}-{}",
+        "sheeptsk-cli-launcher-{}-{}",
         std::process::id(),
         SEQ.fetch_add(1, Ordering::Relaxed)
     ));
@@ -789,7 +789,7 @@ fn windows_launcher_delivers_argv_and_env_verbatim_through_powershell() {
                   ^ & | < > `tick` C:\\path with space\\ caf\u{e9} \u{6771}\u{4eac} end\\";
     let profile = AgentProfile {
         command: vec![
-            env!("CARGO_BIN_EXE_tsk").into(),
+            env!("CARGO_BIN_EXE_sheeptsk").into(),
             "add".into(),
             "--desk".into(),
             "-t".into(),
@@ -799,7 +799,7 @@ fn windows_launcher_delivers_argv_and_env_verbatim_through_powershell() {
         prompt: Some(prompt.into()),
         prompt_append: None,
         env: [(
-            "TSK_STATE_DIR".to_string(),
+            "SHEEPTSK_STATE_DIR".to_string(),
             state.to_string_lossy().into_owned(),
         )]
         .into(),
@@ -811,7 +811,7 @@ fn windows_launcher_delivers_argv_and_env_verbatim_through_powershell() {
             notes: "",
             steps: "",
             worktree: "C:\\w",
-            branch: "tsk/t1",
+            branch: "sheeptsk/t1",
             base: "main",
         },
         None,
@@ -843,17 +843,17 @@ fn windows_launcher_delivers_argv_and_env_verbatim_through_powershell() {
 fn run_windows_launcher(
     dir: &Path,
     bin: &Path,
-    profile: &tsk_tui::agents::AgentProfile,
+    profile: &sheeptsk_tui::agents::AgentProfile,
     title: &str,
 ) -> std::process::Output {
     let rendered = profile.render(
-        &tsk_tui::agents::RenderContext {
+        &sheeptsk_tui::agents::RenderContext {
             number: 1,
             title,
             notes: "",
             steps: "",
             worktree: "C:\\w",
-            branch: "tsk/t1",
+            branch: "sheeptsk/t1",
             base: "main",
         },
         None,
@@ -879,14 +879,14 @@ fn run_windows_launcher(
 
 /// npm installs an agent as `agent.ps1` and `agent.cmd` shims that forward their arguments to a
 /// native program. The launcher picks the PowerShell shim, and a hostile multiline prompt, an
-/// empty argument, and trailing backslashes reach the native program (`tsk.exe`) intact.
+/// empty argument, and trailing backslashes reach the native program (`sheeptsk.exe`) intact.
 #[cfg(windows)]
 #[test]
 fn windows_launcher_hands_arguments_through_an_npm_powershell_shim_intact() {
-    use tsk_tui::agents::AgentProfile;
+    use sheeptsk_tui::agents::AgentProfile;
 
     let dir = std::env::temp_dir().join(format!(
-        "tsk-cli-shim-{}-{}",
+        "sheeptsk-cli-shim-{}-{}",
         std::process::id(),
         SEQ.fetch_add(1, Ordering::Relaxed)
     ));
@@ -898,7 +898,7 @@ fn windows_launcher_hands_arguments_through_an_npm_powershell_shim_intact() {
         bin.join("agent.ps1"),
         format!(
             "#!/usr/bin/env pwsh\r\n& \"{}\" $args\r\nexit $LASTEXITCODE\r\n",
-            env!("CARGO_BIN_EXE_tsk")
+            env!("CARGO_BIN_EXE_sheeptsk")
         ),
     )
     .expect("ps1 shim");
@@ -908,7 +908,7 @@ fn windows_launcher_hands_arguments_through_an_npm_powershell_shim_intact() {
     )
     .expect("cmd shim");
     let env = [(
-        "TSK_STATE_DIR".to_string(),
+        "SHEEPTSK_STATE_DIR".to_string(),
         state.to_string_lossy().into_owned(),
     )];
     let prompt = "say \"hi there\" & echo x | y\nnext line $HOME %PATH% `t` end\\";
@@ -950,10 +950,10 @@ fn windows_launcher_hands_arguments_through_an_npm_powershell_shim_intact() {
 #[cfg(windows)]
 #[test]
 fn windows_launcher_refuses_a_batch_only_program_before_cmd_sees_task_text() {
-    use tsk_tui::agents::AgentProfile;
+    use sheeptsk_tui::agents::AgentProfile;
 
     let dir = std::env::temp_dir().join(format!(
-        "tsk-cli-batch-{}-{}",
+        "sheeptsk-cli-batch-{}-{}",
         std::process::id(),
         SEQ.fetch_add(1, Ordering::Relaxed)
     ));
@@ -977,7 +977,7 @@ fn windows_launcher_refuses_a_batch_only_program_before_cmd_sees_task_text() {
     assert_eq!(output.status.code(), Some(1), "{output:?}");
     let stderr = String::from_utf8_lossy(&output.stderr);
     assert!(
-        stderr.contains("tsk: not starting batchonly: it resolves only to the batch file"),
+        stderr.contains("sheeptsk: not starting batchonly: it resolves only to the batch file"),
         "{stderr}"
     );
     assert!(!ran.exists(), "the batch file never starts");
@@ -988,7 +988,7 @@ fn windows_launcher_refuses_a_batch_only_program_before_cmd_sees_task_text() {
 /// Where Windows cleanup's in-use check moves a checkout for a moment.
 fn checked_aside(worktree: &Path) -> PathBuf {
     let mut aside = worktree.as_os_str().to_owned();
-    aside.push(".tsk-cleanup-check");
+    aside.push(".sheeptsk-cleanup-check");
     PathBuf::from(aside)
 }
 
@@ -1001,14 +1001,14 @@ fn cleanup_restores_a_checkout_left_aside_and_still_refuses_its_uncommitted_work
     fs::rename(&repo.worktree, checked_aside(&repo.worktree)).unwrap();
     let (mut state, id) = repo.state("base", None);
 
-    let refused = tsk_tui::dispatch::clean_with_host(
+    let refused = sheeptsk_tui::dispatch::clean_with_host(
         &mut state,
         id,
         HostKind::Standalone,
         &mut system_host(),
     )
     .expect_err("dirty work is never cleaned");
-    assert_eq!(refused, tsk_tui::dispatch::CleanupError::DirtyWorktree);
+    assert_eq!(refused, sheeptsk_tui::dispatch::CleanupError::DirtyWorktree);
     assert_eq!(
         fs::read_to_string(repo.worktree.join("work.txt")).unwrap(),
         "uncommitted"
@@ -1033,12 +1033,12 @@ fn cleanup_restores_a_clean_checkout_left_aside_and_keeps_its_unmerged_branch() 
     );
     assert_eq!(
         result.branch_reason,
-        Some(tsk_tui::dispatch::BranchRetentionReason::NotMerged)
+        Some(sheeptsk_tui::dispatch::BranchRetentionReason::NotMerged)
     );
     assert!(!repo.worktree.exists() && !checked_aside(&repo.worktree).exists());
     assert_eq!(
-        repo.git(&["branch", "--list", "tsk/t1-clean"]),
-        "tsk/t1-clean"
+        repo.git(&["branch", "--list", "sheeptsk/t1-clean"]),
+        "sheeptsk/t1-clean"
     );
     fs::remove_dir_all(&repo.root).unwrap();
 }
@@ -1051,12 +1051,12 @@ fn removal_mark(repo: &CleanupRepo) -> PathBuf {
         .join("dispatch-w1.removing")
 }
 
-/// A Windows removal git never finished (a board quit ended tsk, or git stopped midway) left
+/// A Windows removal git never finished (a board quit ended sheeptsk, or git stopped midway) left
 /// committed files deleted in a still-registered worktree. The next cleanup reports a partial
 /// removal, never "uncommitted changes", and its non-destructive advice converges.
 #[test]
 fn an_unfinished_removal_reads_as_partly_removed_not_as_uncommitted_work() {
-    use tsk_tui::dispatch::{CleanupError, DispatchHost, SystemDispatchHost};
+    use sheeptsk_tui::dispatch::{CleanupError, DispatchHost, SystemDispatchHost};
 
     let repo = CleanupRepo::new();
     repo.commit_files(&[("tracked.txt", "x")]);
@@ -1066,13 +1066,13 @@ fn an_unfinished_removal_reads_as_partly_removed_not_as_uncommitted_work() {
     // Without a started removal, a deleted tracked file is uncommitted work.
     fs::remove_file(repo.worktree.join("tracked.txt")).unwrap();
     assert_eq!(
-        tsk_tui::dispatch::clean_with_host(&mut state, id, HostKind::Standalone, &mut host),
+        sheeptsk_tui::dispatch::clean_with_host(&mut state, id, HostKind::Standalone, &mut host),
         Err(CleanupError::DirtyWorktree)
     );
 
     host.mark_removal("w1", true);
     let refused =
-        tsk_tui::dispatch::clean_with_host(&mut state, id, HostKind::Standalone, &mut host)
+        sheeptsk_tui::dispatch::clean_with_host(&mut state, id, HostKind::Standalone, &mut host)
             .expect_err("partly removed");
     assert_eq!(refused.code(), "partly-removed");
     assert!(
@@ -1084,7 +1084,7 @@ fn an_unfinished_removal_reads_as_partly_removed_not_as_uncommitted_work() {
     // Restoring as told lets the next cleanup run normally and converge.
     repo.in_worktree(&["restore", "."]);
     let result =
-        tsk_tui::dispatch::clean_with_host(&mut state, id, HostKind::Standalone, &mut host)
+        sheeptsk_tui::dispatch::clean_with_host(&mut state, id, HostKind::Standalone, &mut host)
             .expect("cleaned");
     assert_eq!(result.worktree, WorktreeCleanup::Removed);
     assert!(state.get(id).unwrap().dispatch.as_ref().unwrap().cleaned);
@@ -1097,7 +1097,7 @@ fn an_unfinished_removal_reads_as_partly_removed_not_as_uncommitted_work() {
 /// dispatch live, and the mark cleared so it never vouches for later changes.
 #[test]
 fn a_marked_removal_never_reads_real_work_as_partly_removed() {
-    use tsk_tui::dispatch::{CleanupError, DispatchHost, SystemDispatchHost};
+    use sheeptsk_tui::dispatch::{CleanupError, DispatchHost, SystemDispatchHost};
 
     type Change = fn(&CleanupRepo);
     /// Each file afterwards: its content, or `None` when it is gone.
@@ -1136,7 +1136,7 @@ fn a_marked_removal_never_reads_real_work_as_partly_removed() {
         change(&repo);
 
         assert_eq!(
-            tsk_tui::dispatch::clean_with_host(&mut state, id, HostKind::Standalone, &mut host),
+            sheeptsk_tui::dispatch::clean_with_host(&mut state, id, HostKind::Standalone, &mut host),
             Err(CleanupError::DirtyWorktree),
             "{label}"
         );
@@ -1157,7 +1157,7 @@ fn a_marked_removal_never_reads_real_work_as_partly_removed() {
 /// nothing: a deletion made afterwards is the user's work.
 #[test]
 fn a_stale_removal_mark_never_vouches_for_a_later_deletion() {
-    use tsk_tui::dispatch::{CleanupError, SystemDispatchHost};
+    use sheeptsk_tui::dispatch::{CleanupError, SystemDispatchHost};
 
     let repo = CleanupRepo::new();
     repo.commit_files(&[("tracked.txt", "x")]);
@@ -1168,7 +1168,7 @@ fn a_stale_removal_mark_never_vouches_for_a_later_deletion() {
 
     let mut host = SystemDispatchHost::in_state_dir(repo.root.join("state"));
     assert_eq!(
-        tsk_tui::dispatch::clean_with_host(&mut state, id, HostKind::Standalone, &mut host),
+        sheeptsk_tui::dispatch::clean_with_host(&mut state, id, HostKind::Standalone, &mut host),
         Err(CleanupError::DirtyWorktree)
     );
     assert!(!state.get(id).unwrap().dispatch.as_ref().unwrap().cleaned);
@@ -1179,7 +1179,7 @@ fn a_stale_removal_mark_never_vouches_for_a_later_deletion() {
 /// The real host behind a Windows cleanup whose agent writes one more file as its workspace
 /// closes, after the inspection found the worktree clean.
 struct AgentWritesOnClose {
-    inner: tsk_tui::dispatch::SystemDispatchHost,
+    inner: sheeptsk_tui::dispatch::SystemDispatchHost,
     worktree: PathBuf,
 }
 
@@ -1199,19 +1199,19 @@ impl DispatchHost for AgentWritesOnClose {
     fn root_pane(
         &mut self,
         workspace_id: &str,
-    ) -> Result<String, tsk_tui::dispatch::RootPaneError> {
+    ) -> Result<String, sheeptsk_tui::dispatch::RootPaneError> {
         self.inner.root_pane(workspace_id)
     }
     fn run_in_pane(&mut self, pane_id: &str, command: &str) -> Result<(), String> {
         self.inner.run_in_pane(pane_id, command)
     }
-    fn platform(&self) -> tsk_tui::dispatch::HostPlatform {
-        tsk_tui::dispatch::HostPlatform::Windows
+    fn platform(&self) -> sheeptsk_tui::dispatch::HostPlatform {
+        sheeptsk_tui::dispatch::HostPlatform::Windows
     }
     fn inspect_cleanup(
         &mut self,
         project: &Path,
-        dispatch: &tsk_tui::domain::Dispatch,
+        dispatch: &sheeptsk_tui::domain::Dispatch,
         _: HostKind,
     ) -> Result<CleanupInspection, String> {
         let inspection = self
@@ -1248,7 +1248,7 @@ impl DispatchHost for AgentWritesOnClose {
         &mut self,
         project: &Path,
         worktree: &Path,
-    ) -> Result<tsk_tui::dispatch::RemovalState, String> {
+    ) -> Result<sheeptsk_tui::dispatch::RemovalState, String> {
         self.inner.removal_state(project, worktree)
     }
     fn interrupted_removal(
@@ -1256,7 +1256,7 @@ impl DispatchHost for AgentWritesOnClose {
         project: &Path,
         worktree: &Path,
         workspace_id: &str,
-    ) -> Result<Option<tsk_tui::dispatch::RemovalState>, String> {
+    ) -> Result<Option<sheeptsk_tui::dispatch::RemovalState>, String> {
         self.inner
             .interrupted_removal(project, worktree, workspace_id)
     }
@@ -1268,12 +1268,12 @@ fn work_written_after_the_inspection_is_refused_as_uncommitted_and_kept() {
     repo.commit_files(&[("tracked.txt", "x")]);
     let (mut state, id) = repo.state("base", None);
     let mut host = AgentWritesOnClose {
-        inner: tsk_tui::dispatch::SystemDispatchHost::in_state_dir(repo.root.join("state")),
+        inner: sheeptsk_tui::dispatch::SystemDispatchHost::in_state_dir(repo.root.join("state")),
         worktree: repo.worktree.clone(),
     };
     assert_eq!(
-        tsk_tui::dispatch::clean_with_host(&mut state, id, HostKind::Herdr, &mut host),
-        Err(tsk_tui::dispatch::CleanupError::DirtyWorktree)
+        sheeptsk_tui::dispatch::clean_with_host(&mut state, id, HostKind::Herdr, &mut host),
+        Err(sheeptsk_tui::dispatch::CleanupError::DirtyWorktree)
     );
     assert_eq!(
         fs::read_to_string(repo.worktree.join("agent-notes.txt")).unwrap(),
@@ -1296,9 +1296,9 @@ struct CleanupRepo {
 
 impl CleanupRepo {
     fn new() -> Self {
-        tsk_tui::git_base::stretch_default_deadlines_for_tests();
+        sheeptsk_tui::git_base::stretch_default_deadlines_for_tests();
         let root = std::env::temp_dir().join(format!(
-            "tsk-cli-clean-git-{}-{}",
+            "sheeptsk-cli-clean-git-{}-{}",
             std::process::id(),
             SEQ.fetch_add(1, Ordering::Relaxed)
         ));
@@ -1328,7 +1328,7 @@ impl CleanupRepo {
             "add",
             "-q",
             "-b",
-            "tsk/t1-clean",
+            "sheeptsk/t1-clean",
             repo.worktree.to_str().unwrap(),
             "base",
         ]);
@@ -1365,10 +1365,10 @@ impl CleanupRepo {
         state
             .record_dispatch(
                 id,
-                tsk_tui::domain::Dispatch {
+                sheeptsk_tui::domain::Dispatch {
                     argv: vec!["agent".into()],
                     worktree: self.worktree.to_string_lossy().into(),
-                    branch: "tsk/t1-clean".into(),
+                    branch: "sheeptsk/t1-clean".into(),
                     base: Some(base.into()),
                     base_ref: Some(format!(
                         "refs/{}/{}",
@@ -1377,7 +1377,7 @@ impl CleanupRepo {
                     )),
                     base_commit: None,
                     base_remote: remote.map(str::to_string),
-                    host: tsk_tui::domain::AgentHost::Herdr,
+                    host: sheeptsk_tui::domain::AgentHost::Herdr,
                     session: "w1".into(),
                     at: std::time::SystemTime::now(),
                     cleaned: false,
@@ -1445,9 +1445,9 @@ impl CleanupRepo {
         ]);
     }
 
-    fn clean(&self, base: &str, remote: Option<&str>) -> tsk_tui::dispatch::CleanupResult {
+    fn clean(&self, base: &str, remote: Option<&str>) -> sheeptsk_tui::dispatch::CleanupResult {
         let (mut state, id) = self.state(base, remote);
-        tsk_tui::dispatch::clean_with_host(&mut state, id, HostKind::Standalone, &mut system_host())
+        sheeptsk_tui::dispatch::clean_with_host(&mut state, id, HostKind::Standalone, &mut system_host())
             .expect("clean worktree even when base vanished")
     }
 }
@@ -1464,9 +1464,9 @@ fn cleanup_removes_clean_worktree_when_local_base_vanished() {
     repo.git(&["branch", "-D", "base"]);
     let result = repo.clean("base", None);
     assert_eq!(result.worktree, WorktreeCleanup::Removed);
-    assert_eq!(result.branch, tsk_tui::dispatch::BranchCleanup::Kept);
+    assert_eq!(result.branch, sheeptsk_tui::dispatch::BranchCleanup::Kept);
     assert!(!repo.worktree.exists());
-    let output = tsk_tui::cli::presenter::cleaned(result, false);
+    let output = sheeptsk_tui::cli::presenter::cleaned(result, false);
     assert!(
         output.stdout.contains("base no longer available"),
         "{}",
@@ -1492,8 +1492,8 @@ fn cleanup_removes_clean_worktree_when_fetch_prunes_base() {
     // Keep a cached tracking ref until cleanup's fetch prunes it.
     repo.git(&["update-ref", "refs/remotes/origin/base", "base"]);
     let result = repo.clean("origin/base", Some("origin"));
-    assert_eq!(result.branch, tsk_tui::dispatch::BranchCleanup::Kept);
-    let output = tsk_tui::cli::presenter::cleaned(result, true);
+    assert_eq!(result.branch, sheeptsk_tui::dispatch::BranchCleanup::Kept);
+    let output = sheeptsk_tui::cli::presenter::cleaned(result, true);
     let value: serde_json::Value = serde_json::from_str(&output.stdout).unwrap();
     assert!(value["branch"]["reason"]
         .as_str()
@@ -1514,13 +1514,13 @@ fn cleanup_offline_keeps_the_branch_and_says_why_in_human_and_json() {
         // only the clean worktree goes.
         assert_eq!(result.worktree, WorktreeCleanup::Removed);
         assert!(!repo.worktree.exists());
-        assert_eq!(result.branch, tsk_tui::dispatch::BranchCleanup::Kept);
+        assert_eq!(result.branch, sheeptsk_tui::dispatch::BranchCleanup::Kept);
         assert_eq!(
             result.branch_reason,
-            Some(tsk_tui::dispatch::BranchRetentionReason::RemoteUnreachable)
+            Some(sheeptsk_tui::dispatch::BranchRetentionReason::RemoteUnreachable)
         );
-        assert!(!repo.git(&["branch", "--list", "tsk/t1-clean"]).is_empty());
-        let human = tsk_tui::cli::presenter::cleaned(result.clone(), false);
+        assert!(!repo.git(&["branch", "--list", "sheeptsk/t1-clean"]).is_empty());
+        let human = sheeptsk_tui::cli::presenter::cleaned(result.clone(), false);
         assert!(
             human
                 .stdout
@@ -1533,7 +1533,7 @@ fn cleanup_offline_keeps_the_branch_and_says_why_in_human_and_json() {
             "{}",
             human.stdout
         );
-        let json = tsk_tui::cli::presenter::cleaned(result, true);
+        let json = sheeptsk_tui::cli::presenter::cleaned(result, true);
         let value: serde_json::Value = serde_json::from_str(&json.stdout).unwrap();
         assert_eq!(value["branch"]["outcome"], "kept");
         assert_eq!(
@@ -1555,7 +1555,7 @@ fn status_done_clean_keeps_the_branch_when_the_remote_is_unreachable() {
     let dir = repo.root.join("state");
     TaskStore::new(dir.clone()).save(&state).unwrap();
     let output = run_outside_any_host([
-        "tsk",
+        "sheeptsk",
         "status",
         "T1",
         "done",
@@ -1572,7 +1572,7 @@ fn status_done_clean_keeps_the_branch_when_the_remote_is_unreachable() {
         output.stdout
     );
     assert!(!repo.worktree.exists());
-    assert!(!repo.git(&["branch", "--list", "tsk/t1-clean"]).is_empty());
+    assert!(!repo.git(&["branch", "--list", "sheeptsk/t1-clean"]).is_empty());
 }
 
 #[test]
@@ -1580,13 +1580,13 @@ fn status_done_clean_on_an_already_cleaned_dispatch_succeeds_with_nothing_to_cle
     let repo = CleanupRepo::new();
     let (mut state, id) = repo.state("base", None);
     state
-        .record_dispatch_cleaned(id, tsk_tui::domain::CleanupOutcome::Removed)
+        .record_dispatch_cleaned(id, sheeptsk_tui::domain::CleanupOutcome::Removed)
         .unwrap();
     let dir = repo.root.join("state");
     TaskStore::new(dir.clone()).save(&state).unwrap();
     let output = run_with(
         [
-            "tsk",
+            "sheeptsk",
             "status",
             "T1",
             "done",
@@ -1602,14 +1602,14 @@ fn status_done_clean_on_an_already_cleaned_dispatch_succeeds_with_nothing_to_cle
     assert_eq!(output.stderr, "");
     // The explicit verb still refuses: there the user asked for cleanup specifically.
     let explicit = run_with(
-        ["tsk", "clean", "T1", "--state-dir", dir.to_str().unwrap()],
+        ["sheeptsk", "clean", "T1", "--state-dir", dir.to_str().unwrap()],
         Cursor::new(Vec::<u8>::new()),
         true,
     );
     assert_eq!(explicit.code, 1);
     assert_eq!(
         explicit.stderr,
-        "tsk clean: already-cleaned: dispatch is already cleaned\n"
+        "sheeptsk clean: already-cleaned: dispatch is already cleaned\n"
     );
 }
 
@@ -1621,7 +1621,7 @@ fn status_done_clean_still_refuses_a_dirty_worktree_after_done_persists() {
     TaskStore::new(dir.clone()).save(&state).unwrap();
     fs::write(repo.worktree.join("wip.txt"), "unsaved").unwrap();
     let output = run_outside_any_host([
-        "tsk",
+        "sheeptsk",
         "status",
         "T1",
         "done",
@@ -1631,13 +1631,13 @@ fn status_done_clean_still_refuses_a_dirty_worktree_after_done_persists() {
     ]);
     assert_eq!(output.code, 1);
     assert!(
-        output.stderr.starts_with("tsk status: dirty-worktree:"),
+        output.stderr.starts_with("sheeptsk status: dirty-worktree:"),
         "{}",
         output.stderr
     );
     assert!(repo.worktree.exists());
     let task = TaskStore::new(&dir).load().unwrap().tasks()[0].clone();
-    assert_eq!(task.status, tsk_tui::domain::HumanStatus::Done);
+    assert_eq!(task.status, sheeptsk_tui::domain::HumanStatus::Done);
 }
 
 #[test]
@@ -1652,14 +1652,14 @@ fn cleanup_inside_the_fetch_window_trusts_the_fresh_refs() {
     assert!(status.success());
     repo.git(&["remote", "add", "origin", remote.to_str().unwrap()]);
     repo.git(&["push", "-q", "origin", "main"]);
-    tsk_tui::git_base::fetch_remote(&repo.project, "origin").unwrap();
+    sheeptsk_tui::git_base::fetch_remote(&repo.project, "origin").unwrap();
     // The remote vanishes after a successful fetch: inside the window cleanup never fetches,
     // so the fresh refs confirm the merge and the branch goes.
     fs::remove_dir_all(&remote).unwrap();
     let result = repo.clean("origin/main", Some("origin"));
     assert_eq!(result.warning, None);
-    assert_eq!(result.branch, tsk_tui::dispatch::BranchCleanup::Removed);
-    assert!(repo.git(&["branch", "--list", "tsk/t1-clean"]).is_empty());
+    assert_eq!(result.branch, sheeptsk_tui::dispatch::BranchCleanup::Removed);
+    assert!(repo.git(&["branch", "--list", "sheeptsk/t1-clean"]).is_empty());
 }
 
 #[test]
@@ -1674,24 +1674,24 @@ fn cleanup_with_a_local_only_base_deletes_a_merged_branch_offline() {
     ]);
     let result = repo.clean("base", None);
     assert_eq!(result.warning, None);
-    assert_eq!(result.branch, tsk_tui::dispatch::BranchCleanup::Removed);
+    assert_eq!(result.branch, sheeptsk_tui::dispatch::BranchCleanup::Removed);
     assert!(!repo.worktree.exists());
 }
 
 #[test]
 fn cleanup_checked_out_merged_branch_has_truthful_reason() {
     let repo = CleanupRepo::new();
-    repo.git(&["checkout", "-q", "tsk/t1-clean", "--ignore-other-worktrees"]);
+    repo.git(&["checkout", "-q", "sheeptsk/t1-clean", "--ignore-other-worktrees"]);
     let result = repo.clean("base", None);
-    assert_eq!(result.branch, tsk_tui::dispatch::BranchCleanup::Kept);
-    let human = tsk_tui::cli::presenter::cleaned(result.clone(), false);
+    assert_eq!(result.branch, sheeptsk_tui::dispatch::BranchCleanup::Kept);
+    let human = sheeptsk_tui::cli::presenter::cleaned(result.clone(), false);
     assert!(
         human.stdout.contains("checked out in another worktree"),
         "{}",
         human.stdout
     );
     assert!(!human.stdout.contains("squash-merged?"));
-    let json = tsk_tui::cli::presenter::cleaned(result, true);
+    let json = sheeptsk_tui::cli::presenter::cleaned(result, true);
     assert!(!json.stdout.contains("squash-merged?"));
 }
 
@@ -1725,7 +1725,7 @@ fn cleanup_keeps_exact_local_namespace_after_adding_same_named_remote() {
             .unwrap();
         assert!(output.status.success());
         if merged {
-            repo.git(&["update-ref", "refs/heads/integration/main", "tsk/t1-clean"]);
+            repo.git(&["update-ref", "refs/heads/integration/main", "sheeptsk/t1-clean"]);
         }
         let remote = repo.root.join("integration.git");
         assert!(std::process::Command::new("git")
@@ -1742,10 +1742,10 @@ fn cleanup_keeps_exact_local_namespace_after_adding_same_named_remote() {
             if merged {
                 "base:main"
             } else {
-                "tsk/t1-clean:main"
+                "sheeptsk/t1-clean:main"
             },
         ]);
-        let result = tsk_tui::dispatch::clean_with_host(
+        let result = sheeptsk_tui::dispatch::clean_with_host(
             &mut state,
             id,
             HostKind::Standalone,
@@ -1755,9 +1755,9 @@ fn cleanup_keeps_exact_local_namespace_after_adding_same_named_remote() {
         assert_eq!(
             result.branch,
             if merged {
-                tsk_tui::dispatch::BranchCleanup::Removed
+                sheeptsk_tui::dispatch::BranchCleanup::Removed
             } else {
-                tsk_tui::dispatch::BranchCleanup::Kept
+                sheeptsk_tui::dispatch::BranchCleanup::Kept
             }
         );
         assert_eq!(
@@ -1765,7 +1765,7 @@ fn cleanup_keeps_exact_local_namespace_after_adding_same_named_remote() {
             if merged {
                 None
             } else {
-                Some(tsk_tui::dispatch::BranchRetentionReason::NotMerged)
+                Some(sheeptsk_tui::dispatch::BranchRetentionReason::NotMerged)
             }
         );
         assert_eq!(
@@ -1773,7 +1773,7 @@ fn cleanup_keeps_exact_local_namespace_after_adding_same_named_remote() {
             "an exact local record must not fetch a newly added remote"
         );
         if !merged {
-            repo.git(&["show-ref", "--verify", "refs/heads/tsk/t1-clean"]);
+            repo.git(&["show-ref", "--verify", "refs/heads/sheeptsk/t1-clean"]);
         }
     }
 }
@@ -1793,7 +1793,7 @@ impl DispatchHost for AdvancingCleanupHost {
     ) -> Result<CreatedWorktree, String> {
         unreachable!()
     }
-    fn root_pane(&mut self, _: &str) -> Result<String, tsk_tui::dispatch::RootPaneError> {
+    fn root_pane(&mut self, _: &str) -> Result<String, sheeptsk_tui::dispatch::RootPaneError> {
         unreachable!()
     }
     fn run_in_pane(&mut self, _: &str, _: &str) -> Result<(), String> {
@@ -1802,7 +1802,7 @@ impl DispatchHost for AdvancingCleanupHost {
     fn inspect_cleanup(
         &mut self,
         project: &Path,
-        record: &tsk_tui::domain::Dispatch,
+        record: &sheeptsk_tui::domain::Dispatch,
         host_kind: HostKind,
     ) -> Result<CleanupInspection, String> {
         system_host().inspect_cleanup(project, record, host_kind)
@@ -1820,7 +1820,7 @@ impl DispatchHost for AdvancingCleanupHost {
                 "commit-tree",
                 "HEAD^{tree}",
                 "-p",
-                "refs/heads/tsk/t1-clean",
+                "refs/heads/sheeptsk/t1-clean",
                 "-m",
                 "advanced after inspection",
             ])
@@ -1831,7 +1831,7 @@ impl DispatchHost for AdvancingCleanupHost {
         let output = std::process::Command::new("git")
             .arg("-C")
             .arg(project)
-            .args(["update-ref", "refs/heads/tsk/t1-clean", tip.trim()])
+            .args(["update-ref", "refs/heads/sheeptsk/t1-clean", tip.trim()])
             .output()
             .unwrap();
         assert!(output.status.success());
@@ -1842,7 +1842,7 @@ impl DispatchHost for AdvancingCleanupHost {
         project: &Path,
         branch: &str,
         base: &str,
-    ) -> Result<tsk_tui::dispatch::BranchDeletion, String> {
+    ) -> Result<sheeptsk_tui::dispatch::BranchDeletion, String> {
         system_host().delete_merged_branch(project, branch, base)
     }
 }
@@ -1851,20 +1851,20 @@ impl DispatchHost for AdvancingCleanupHost {
 fn cleanup_advanced_merged_branch_has_truthful_reason() {
     let repo = CleanupRepo::new();
     let (mut state, id) = repo.state("base", None);
-    let result = tsk_tui::dispatch::clean_with_host(
+    let result = sheeptsk_tui::dispatch::clean_with_host(
         &mut state,
         id,
         HostKind::Standalone,
         &mut AdvancingCleanupHost,
     )
     .unwrap();
-    assert_eq!(result.branch, tsk_tui::dispatch::BranchCleanup::Kept);
+    assert_eq!(result.branch, sheeptsk_tui::dispatch::BranchCleanup::Kept);
     assert_eq!(
         result.branch_reason,
-        Some(tsk_tui::dispatch::BranchRetentionReason::LatestTipNotMerged)
+        Some(sheeptsk_tui::dispatch::BranchRetentionReason::LatestTipNotMerged)
     );
     for json in [true, false] {
-        let output = tsk_tui::cli::presenter::cleaned(result.clone(), json);
+        let output = sheeptsk_tui::cli::presenter::cleaned(result.clone(), json);
         assert!(
             output.stdout.contains("changed since inspection"),
             "{}",
@@ -1872,7 +1872,7 @@ fn cleanup_advanced_merged_branch_has_truthful_reason() {
         );
         assert!(!output.stdout.contains("squash-merged?"));
     }
-    repo.git(&["show-ref", "--verify", "refs/heads/tsk/t1-clean"]);
+    repo.git(&["show-ref", "--verify", "refs/heads/sheeptsk/t1-clean"]);
 }
 
 // Cleanup's status and ancestry reads use a dedicated ~10s deadline (`cleanup_query` in
@@ -1891,7 +1891,7 @@ fn cleanup_git_status_is_bounded_even_when_fsmonitor_stalls() {
     repo.git(&["config", "core.fsmonitor", hook.to_str().unwrap()]);
     let (mut state, id) = repo.state("base", None);
     let start = std::time::Instant::now();
-    let result = tsk_tui::dispatch::clean_with_host(
+    let result = sheeptsk_tui::dispatch::clean_with_host(
         &mut state,
         id,
         HostKind::Standalone,
@@ -1913,7 +1913,7 @@ fn cleanup_git_status_is_bounded_even_when_fsmonitor_stalls() {
         repo.worktree.exists(),
         "a refused cleanup must not remove the worktree"
     );
-    repo.git(&["show-ref", "--verify", "refs/heads/tsk/t1-clean"]);
+    repo.git(&["show-ref", "--verify", "refs/heads/sheeptsk/t1-clean"]);
     assert!(
         !state.get(id).unwrap().dispatch.as_ref().unwrap().cleaned,
         "a refused cleanup must not mark the dispatch cleaned"
@@ -1924,7 +1924,7 @@ fn cleanup_git_status_is_bounded_even_when_fsmonitor_stalls() {
 #[test]
 fn cleanup_status_tolerates_a_slow_but_finishing_filesystem_watcher() {
     // Pin the shipped 250ms default so a cleanup query that slipped back onto it fails here.
-    tsk_tui::git_base::exact_local_deadline_on_this_thread();
+    sheeptsk_tui::git_base::exact_local_deadline_on_this_thread();
     let repo = CleanupRepo::new();
     let hook = repo.root.join("slow-fsmonitor-ok");
     // Longer than git_base's 250ms metadata default, well under cleanup's ~10s deadline.
@@ -1957,7 +1957,7 @@ fn ancestry_probe_child(name: &str, sleep_secs: u64) -> bool {
 
 #[cfg(unix)]
 fn cleanup_query_probe_child(name: &str, sleep_secs: u64, pattern: &str) -> bool {
-    if std::env::var("TSK_CLEANUP_ANCESTRY_CHILD").ok().as_deref() == Some(name) {
+    if std::env::var("SHEEPTSK_CLEANUP_ANCESTRY_CHILD").ok().as_deref() == Some(name) {
         return false;
     }
     let output = std::process::Command::new("sh")
@@ -1967,7 +1967,7 @@ fn cleanup_query_probe_child(name: &str, sleep_secs: u64, pattern: &str) -> bool
     assert!(output.status.success());
     let real_git = String::from_utf8(output.stdout).unwrap();
     let dir = std::env::temp_dir().join(format!(
-        "tsk-slow-ancestry-{}-{}",
+        "sheeptsk-slow-ancestry-{}-{}",
         std::process::id(),
         SEQ.fetch_add(1, Ordering::Relaxed)
     ));
@@ -1976,7 +1976,7 @@ fn cleanup_query_probe_child(name: &str, sleep_secs: u64, pattern: &str) -> bool
     stub::write_stub(&script, format!("#!/bin/sh\ncase \"$3:$4\" in {pattern}) sleep {sleep_secs};; esac\nexec \"{}\" \"$@\"\n", real_git.trim()), 0o700);
     let output = std::process::Command::new(std::env::current_exe().unwrap())
         .args(["--exact", name, "--nocapture"])
-        .env("TSK_CLEANUP_ANCESTRY_CHILD", name)
+        .env("SHEEPTSK_CLEANUP_ANCESTRY_CHILD", name)
         .env(
             "PATH",
             format!(
@@ -2012,7 +2012,7 @@ fn delete_merged_branch_retains_branch_when_late_ancestry_check_times_out() {
         .expect("remove worktree ahead of the late ancestry check");
     let start = std::time::Instant::now();
     let result =
-        { system_host().delete_merged_branch(&repo.project, "tsk/t1-clean", "refs/heads/base") };
+        { system_host().delete_merged_branch(&repo.project, "sheeptsk/t1-clean", "refs/heads/base") };
     let elapsed = start.elapsed();
     assert!(
         elapsed >= std::time::Duration::from_secs(9)
@@ -2021,13 +2021,13 @@ fn delete_merged_branch_retains_branch_when_late_ancestry_check_times_out() {
     );
     assert_eq!(
         result,
-        Ok(tsk_tui::dispatch::BranchDeletion::Kept(
-            tsk_tui::dispatch::BranchRetentionReason::AncestryCheckTimedOut
+        Ok(sheeptsk_tui::dispatch::BranchDeletion::Kept(
+            sheeptsk_tui::dispatch::BranchRetentionReason::AncestryCheckTimedOut
         )),
         "a late ancestry timeout must retain the branch with an honest reason, not NotMerged"
     );
     // Branch retained: it must still exist after the timed-out check.
-    repo.git(&["show-ref", "--verify", "refs/heads/tsk/t1-clean"]);
+    repo.git(&["show-ref", "--verify", "refs/heads/sheeptsk/t1-clean"]);
 }
 
 #[cfg(unix)]
@@ -2040,18 +2040,18 @@ fn delete_merged_branch_tolerates_a_slow_but_finishing_ancestry_check() {
         return;
     }
     // Pin the shipped 250ms default so a cleanup query that slipped back onto it fails here.
-    tsk_tui::git_base::exact_local_deadline_on_this_thread();
+    sheeptsk_tui::git_base::exact_local_deadline_on_this_thread();
     let repo = CleanupRepo::new();
     system_host()
         .remove_git_worktree(&repo.project, &repo.worktree)
         .expect("remove worktree ahead of the ancestry check");
     let start = std::time::Instant::now();
     let result =
-        { system_host().delete_merged_branch(&repo.project, "tsk/t1-clean", "refs/heads/base") };
+        { system_host().delete_merged_branch(&repo.project, "sheeptsk/t1-clean", "refs/heads/base") };
     let elapsed = start.elapsed();
     assert_eq!(
         result,
-        Ok(tsk_tui::dispatch::BranchDeletion::Removed),
+        Ok(sheeptsk_tui::dispatch::BranchDeletion::Removed),
         "an ancestry check slower than 250ms must still complete and delete a merged branch: {result:?}"
     );
     assert!(
@@ -2074,7 +2074,7 @@ fn cleanup_inspection_tolerates_a_slow_but_finishing_ancestry_check() {
         return;
     }
     // Pin the shipped 250ms default so a cleanup query that slipped back onto it fails here.
-    tsk_tui::git_base::exact_local_deadline_on_this_thread();
+    sheeptsk_tui::git_base::exact_local_deadline_on_this_thread();
     let repo = CleanupRepo::new();
     let (state, id) = repo.state("base", None);
     let start = std::time::Instant::now();
@@ -2100,18 +2100,18 @@ fn cleanup_tolerates_slow_worktree_listings_at_both_safety_checks() {
         return;
     }
     // Pin the shipped 250ms default so a cleanup query that slipped back onto it fails here.
-    tsk_tui::git_base::exact_local_deadline_on_this_thread();
+    sheeptsk_tui::git_base::exact_local_deadline_on_this_thread();
     let repo = CleanupRepo::new();
     let (mut state, id) = repo.state("base", None);
     let start = std::time::Instant::now();
-    let result = tsk_tui::dispatch::clean_with_host(
+    let result = sheeptsk_tui::dispatch::clean_with_host(
         &mut state,
         id,
         HostKind::Standalone,
         &mut system_host(),
     )
     .unwrap();
-    assert_eq!(result.branch, tsk_tui::dispatch::BranchCleanup::Removed);
+    assert_eq!(result.branch, sheeptsk_tui::dispatch::BranchCleanup::Removed);
     assert!(!repo.worktree.exists());
     assert!(
         start.elapsed() >= std::time::Duration::from_secs(2),
@@ -2134,28 +2134,28 @@ fn timed_out_final_worktree_listing_keeps_the_branch_with_a_clear_reason() {
         .remove_git_worktree(&repo.project, &repo.worktree)
         .unwrap();
     let result = system_host()
-        .delete_merged_branch(&repo.project, "tsk/t1-clean", "refs/heads/base")
+        .delete_merged_branch(&repo.project, "sheeptsk/t1-clean", "refs/heads/base")
         .unwrap();
-    let tsk_tui::dispatch::BranchDeletion::Kept(reason) = result else {
+    let sheeptsk_tui::dispatch::BranchDeletion::Kept(reason) = result else {
         panic!("timed-out listing must not delete the branch");
     };
     assert_eq!(
         reason,
-        tsk_tui::dispatch::BranchRetentionReason::WorktreeListingTimedOut
+        sheeptsk_tui::dispatch::BranchRetentionReason::WorktreeListingTimedOut
     );
     assert!(reason
         .message(Some("base"), None)
         .contains("worktree listing timed out; branch retained"));
-    repo.git(&["show-ref", "--verify", "refs/heads/tsk/t1-clean"]);
+    repo.git(&["show-ref", "--verify", "refs/heads/sheeptsk/t1-clean"]);
 }
 
-/// `tsk dispatch` hands naming to a detached `tsk --name-agent` helper, which keeps asking
+/// `sheeptsk dispatch` hands naming to a detached `sheeptsk --name-agent` helper, which keeps asking
 /// Herdr through slow detection after the caller has moved on, then exits.
 #[cfg(unix)]
 #[test]
 fn the_detached_naming_helper_names_a_slow_agent_on_its_own() {
     let dir = std::env::temp_dir().join(format!(
-        "tsk-cli-name-agent-{}-{}",
+        "sheeptsk-cli-name-agent-{}-{}",
         std::process::id(),
         SEQ.fetch_add(1, Ordering::Relaxed)
     ));
@@ -2171,12 +2171,12 @@ fn the_detached_naming_helper_names_a_slow_agent_on_its_own() {
         ),
         0o700,
     );
-    let naming = tsk_tui::dispatch::AgentNaming {
+    let naming = sheeptsk_tui::dispatch::AgentNaming {
         pane_id: "p1".into(),
         name: "t12-claude".into(),
     };
     let mut command =
-        tsk_tui::dispatch::agent_naming_command(Path::new(env!("CARGO_BIN_EXE_tsk")), &naming);
+        sheeptsk_tui::dispatch::agent_naming_command(Path::new(env!("CARGO_BIN_EXE_sheeptsk")), &naming);
     let path = format!(
         "{}:{}",
         bin.display(),
@@ -2210,7 +2210,7 @@ fn the_detached_naming_helper_names_a_slow_agent_on_its_own() {
 #[test]
 fn the_naming_helper_exits_within_its_window_when_herdr_hangs() {
     let dir = std::env::temp_dir().join(format!(
-        "tsk-cli-name-agent-hang-{}-{}",
+        "sheeptsk-cli-name-agent-hang-{}-{}",
         std::process::id(),
         SEQ.fetch_add(1, Ordering::Relaxed)
     ));
@@ -2225,12 +2225,12 @@ fn the_naming_helper_exits_within_its_window_when_herdr_hangs() {
         ),
         0o700,
     );
-    let naming = tsk_tui::dispatch::AgentNaming {
+    let naming = sheeptsk_tui::dispatch::AgentNaming {
         pane_id: "p1".into(),
         name: "t12-claude".into(),
     };
     let mut command =
-        tsk_tui::dispatch::agent_naming_command(Path::new(env!("CARGO_BIN_EXE_tsk")), &naming);
+        sheeptsk_tui::dispatch::agent_naming_command(Path::new(env!("CARGO_BIN_EXE_sheeptsk")), &naming);
     let path = format!(
         "{}:{}",
         bin.display(),
@@ -2317,10 +2317,10 @@ fn stub_gh_with(
 }
 
 #[cfg(unix)]
-fn clean_with_gh(repo: &CleanupRepo, gh: &Path) -> tsk_tui::dispatch::CleanupResult {
+fn clean_with_gh(repo: &CleanupRepo, gh: &Path) -> sheeptsk_tui::dispatch::CleanupResult {
     let (mut state, id) = repo.state("base", None);
     let mut host = system_host().with_gh(gh);
-    tsk_tui::dispatch::clean_with_host(&mut state, id, HostKind::Standalone, &mut host)
+    sheeptsk_tui::dispatch::clean_with_host(&mut state, id, HostKind::Standalone, &mut host)
         .expect("cleaned")
 }
 
@@ -2329,18 +2329,18 @@ fn clean_with_gh(repo: &CleanupRepo, gh: &Path) -> tsk_tui::dispatch::CleanupRes
 fn a_squash_merged_branch_is_deleted_when_gh_confirms_its_exact_tip() {
     let repo = CleanupRepo::new();
     repo.commit_files(&[("feature.txt", "work\n")]);
-    let tip = repo.git(&["rev-parse", "tsk/t1-clean"]);
+    let tip = repo.git(&["rev-parse", "sheeptsk/t1-clean"]);
     let (gh, log) = stub_gh(&repo, "MERGED", &tip, 0);
     let result = clean_with_gh(&repo, &gh);
-    assert_eq!(result.branch, tsk_tui::dispatch::BranchCleanup::Removed);
+    assert_eq!(result.branch, sheeptsk_tui::dispatch::BranchCleanup::Removed);
     assert_eq!(result.branch_reason, None);
     assert_eq!(
-        repo.git(&["branch", "--list", "tsk/t1-clean"]),
+        repo.git(&["branch", "--list", "sheeptsk/t1-clean"]),
         "",
         "the squash-merged branch is gone"
     );
     let calls = fs::read_to_string(log).unwrap();
-    assert!(calls.starts_with("pr view tsk/t1-clean --json"), "{calls}");
+    assert!(calls.starts_with("pr view sheeptsk/t1-clean --json"), "{calls}");
 }
 
 #[cfg(unix)]
@@ -2348,12 +2348,12 @@ fn a_squash_merged_branch_is_deleted_when_gh_confirms_its_exact_tip() {
 fn a_merged_pr_whose_head_is_not_the_branch_tip_keeps_the_branch() {
     let repo = CleanupRepo::new();
     repo.commit_files(&[("feature.txt", "work\n")]);
-    let merged = repo.git(&["rev-parse", "tsk/t1-clean"]);
+    let merged = repo.git(&["rev-parse", "sheeptsk/t1-clean"]);
     repo.commit_files(&[("later.txt", "after the merge\n")]);
     let (gh, _) = stub_gh(&repo, "MERGED", &merged, 0);
     let result = clean_with_gh(&repo, &gh);
-    assert_eq!(result.branch, tsk_tui::dispatch::BranchCleanup::Kept);
-    let output = tsk_tui::cli::presenter::cleaned(result, false);
+    assert_eq!(result.branch, sheeptsk_tui::dispatch::BranchCleanup::Kept);
+    let output = sheeptsk_tui::cli::presenter::cleaned(result, false);
     assert!(
         output
             .stdout
@@ -2361,7 +2361,7 @@ fn a_merged_pr_whose_head_is_not_the_branch_tip_keeps_the_branch() {
         "{}",
         output.stdout
     );
-    assert_ne!(repo.git(&["branch", "--list", "tsk/t1-clean"]), "");
+    assert_ne!(repo.git(&["branch", "--list", "sheeptsk/t1-clean"]), "");
 }
 
 #[cfg(unix)]
@@ -2369,14 +2369,14 @@ fn a_merged_pr_whose_head_is_not_the_branch_tip_keeps_the_branch() {
 fn an_open_pr_keeps_an_unmerged_branch_with_todays_reason() {
     let repo = CleanupRepo::new();
     repo.commit_files(&[("feature.txt", "work\n")]);
-    let tip = repo.git(&["rev-parse", "tsk/t1-clean"]);
+    let tip = repo.git(&["rev-parse", "sheeptsk/t1-clean"]);
     let (gh, _) = stub_gh(&repo, "OPEN", &tip, 0);
     let result = clean_with_gh(&repo, &gh);
     assert_eq!(
         result.branch_reason,
-        Some(tsk_tui::dispatch::BranchRetentionReason::NotMerged)
+        Some(sheeptsk_tui::dispatch::BranchRetentionReason::NotMerged)
     );
-    assert_ne!(repo.git(&["branch", "--list", "tsk/t1-clean"]), "");
+    assert_ne!(repo.git(&["branch", "--list", "sheeptsk/t1-clean"]), "");
 }
 
 #[cfg(unix)]
@@ -2384,7 +2384,7 @@ fn an_open_pr_keeps_an_unmerged_branch_with_todays_reason() {
 fn merge_runs_gh_pr_merge_with_the_configured_method_and_refuses_without_changing_anything() {
     let repo = CleanupRepo::new();
     repo.commit_files(&[("feature.txt", "work\n")]);
-    let tip = repo.git(&["rev-parse", "tsk/t1-clean"]);
+    let tip = repo.git(&["rev-parse", "sheeptsk/t1-clean"]);
     let (state, _) = repo.state("base", None);
     let state_dir = repo.root.join("state");
     let store = TaskStore::new(&state_dir);
@@ -2423,7 +2423,7 @@ fn merge_runs_gh_pr_merge_with_the_configured_method_and_refuses_without_changin
     let calls = fs::read_to_string(&log).unwrap();
     assert!(
         calls.contains(&format!(
-            "pr merge tsk/t1-clean --squash --match-head-commit {tip}"
+            "pr merge sheeptsk/t1-clean --squash --match-head-commit {tip}"
         )),
         "{calls}"
     );
@@ -2468,7 +2468,7 @@ fn merge_repo(repo: &CleanupRepo) -> (PathBuf, String) {
         .unwrap();
     assert!(status.success());
     repo.git(&["remote", "add", "origin", remote.to_str().unwrap()]);
-    repo.git(&["push", "-q", "origin", "base", "tsk/t1-clean"]);
+    repo.git(&["push", "-q", "origin", "base", "sheeptsk/t1-clean"]);
     repo.git(&["fetch", "-q", "origin"]);
     let (state, _) = repo.state("origin/base", Some("origin"));
     let state_dir = repo.root.join("state");
@@ -2478,11 +2478,11 @@ fn merge_repo(repo: &CleanupRepo) -> (PathBuf, String) {
         "[merge]\nmethod = \"squash\"\n",
     )
     .unwrap();
-    (state_dir, repo.git(&["rev-parse", "tsk/t1-clean"]))
+    (state_dir, repo.git(&["rev-parse", "sheeptsk/t1-clean"]))
 }
 
 #[cfg(unix)]
-fn task_on_disk(state_dir: &Path) -> tsk_tui::domain::Task {
+fn task_on_disk(state_dir: &Path) -> sheeptsk_tui::domain::Task {
     TaskStore::new(state_dir).load().unwrap().tasks()[0].clone()
 }
 
@@ -2499,7 +2499,7 @@ fn clean_merge_json_merges_then_saves_done_then_cleans_and_reports_the_merge() {
         snapshot.display()
     );
     let (gh, log) = stub_gh_with(&repo, "OPEN", &tip, 0, false, &on_merge);
-    let output = tsk_tui::cli::merge_done_clean_with_host(
+    let output = sheeptsk_tui::cli::merge_done_clean_with_host(
         TaskAddress::Number(1),
         state_dir.clone(),
         "clean",
@@ -2534,7 +2534,7 @@ fn clean_merge_json_merges_then_saves_done_then_cleans_and_reports_the_merge() {
     let calls = calls.lines().collect::<Vec<_>>();
     assert!(calls[0].starts_with("pr view"), "{calls:?}");
     assert!(
-        calls[1].starts_with("pr merge tsk/t1-clean --squash"),
+        calls[1].starts_with("pr merge sheeptsk/t1-clean --squash"),
         "{calls:?}"
     );
     assert!(
@@ -2550,7 +2550,7 @@ fn status_done_merge_prints_the_merge_the_status_and_the_cleanup() {
     let repo = CleanupRepo::new();
     let (state_dir, tip) = merge_repo(&repo);
     let (gh, _) = stub_gh(&repo, "OPEN", &tip, 0);
-    let output = tsk_tui::cli::merge_done_clean_with_host(
+    let output = sheeptsk_tui::cli::merge_done_clean_with_host(
         TaskAddress::Number(1),
         state_dir.clone(),
         "status",
@@ -2562,7 +2562,7 @@ fn status_done_merge_prints_the_merge_the_status_and_the_cleanup() {
     let lines = output.stdout.lines().collect::<Vec<_>>();
     assert_eq!(
         lines[0],
-        "merged T1 pull request #7 (squash) · remote branch origin/tsk/t1-clean left in place"
+        "merged T1 pull request #7 (squash) · remote branch origin/sheeptsk/t1-clean left in place"
     );
     assert_eq!(lines[1], "status T1 done cleanup");
     assert!(lines[2].starts_with("cleaned T1:"), "{lines:?}");
@@ -2577,7 +2577,7 @@ fn a_merge_whose_done_save_fails_exits_3_reports_the_merge_and_cleans_nothing() 
     // The store goes read-only once GitHub merged: the done save after it fails.
     let on_merge = format!("chmod 555 '{}'", state_dir.display());
     let (gh, _) = stub_gh_with(&repo, "OPEN", &tip, 0, false, &on_merge);
-    let output = tsk_tui::cli::merge_done_clean_with_host(
+    let output = sheeptsk_tui::cli::merge_done_clean_with_host(
         TaskAddress::Number(1),
         state_dir.clone(),
         "clean",
@@ -2594,7 +2594,7 @@ fn a_merge_whose_done_save_fails_exits_3_reports_the_merge_and_cleans_nothing() 
     assert_eq!(value["error"]["stage"], "done");
     assert_eq!(value["error"]["code"], "store-error");
     assert!(
-        output.stderr.starts_with("tsk clean: "),
+        output.stderr.starts_with("sheeptsk clean: "),
         "{}",
         output.stderr
     );
@@ -2608,7 +2608,7 @@ fn a_merge_gh_only_queued_refuses_and_leaves_the_task() {
     let repo = CleanupRepo::new();
     let (state_dir, tip) = merge_repo(&repo);
     let (gh, _) = stub_gh_with(&repo, "OPEN", &tip, 0, true, "");
-    let output = tsk_tui::cli::merge_done_clean_with_host(
+    let output = sheeptsk_tui::cli::merge_done_clean_with_host(
         TaskAddress::Number(1),
         state_dir.clone(),
         "status",
@@ -2619,7 +2619,7 @@ fn a_merge_gh_only_queued_refuses_and_leaves_the_task() {
     assert_eq!(output.code, 1);
     assert_eq!(
         output.stderr,
-        "tsk status: merge-failed: queued or not merged yet: open\n"
+        "sheeptsk status: merge-failed: queued or not merged yet: open\n"
     );
     assert_ne!(task_on_disk(&state_dir).status, HumanStatus::Done);
     assert!(repo.worktree.exists());
@@ -2630,17 +2630,17 @@ fn a_merge_gh_only_queued_refuses_and_leaves_the_task() {
 fn a_squash_merged_branch_checked_out_elsewhere_is_kept() {
     let repo = CleanupRepo::new();
     repo.commit_files(&[("feature.txt", "work\n")]);
-    let tip = repo.git(&["rev-parse", "tsk/t1-clean"]);
-    repo.git(&["checkout", "-q", "--ignore-other-worktrees", "tsk/t1-clean"]);
+    let tip = repo.git(&["rev-parse", "sheeptsk/t1-clean"]);
+    repo.git(&["checkout", "-q", "--ignore-other-worktrees", "sheeptsk/t1-clean"]);
     let (gh, _) = stub_gh(&repo, "MERGED", &tip, 0);
     let result = clean_with_gh(&repo, &gh);
-    assert_eq!(result.branch, tsk_tui::dispatch::BranchCleanup::Kept);
+    assert_eq!(result.branch, sheeptsk_tui::dispatch::BranchCleanup::Kept);
     assert_eq!(
         result.branch_reason,
-        Some(tsk_tui::dispatch::BranchRetentionReason::CheckedOutElsewhere)
+        Some(sheeptsk_tui::dispatch::BranchRetentionReason::CheckedOutElsewhere)
     );
     assert_eq!(
-        repo.git(&["rev-parse", "tsk/t1-clean"]),
+        repo.git(&["rev-parse", "sheeptsk/t1-clean"]),
         tip,
         "the ref stays"
     );
@@ -2654,7 +2654,7 @@ fn a_merge_whose_cleanup_is_refused_still_reports_the_merge_and_the_done_in_json
     // Work lands in the worktree while gh merges: the cleanup after it refuses.
     let on_merge = format!("echo late > '{}'", repo.worktree.join("late.txt").display());
     let (gh, _) = stub_gh_with(&repo, "OPEN", &tip, 0, false, &on_merge);
-    let output = tsk_tui::cli::merge_done_clean_with_host(
+    let output = sheeptsk_tui::cli::merge_done_clean_with_host(
         TaskAddress::Number(1),
         state_dir.clone(),
         "clean",

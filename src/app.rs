@@ -41,7 +41,7 @@ use crate::ui::text_select::{
 };
 
 /// Env var set by open-capture launcher for the quick-capture popup session.
-pub const MODE_ENV: &str = "TSK_MODE";
+pub const MODE_ENV: &str = "SHEEPTSK_MODE";
 
 /// One binary, two modes (Board default; Capture is quick capture: the board session
 /// seeded onto the expanded quick-add page).
@@ -76,7 +76,7 @@ pub fn resolve_mode_from<S: AsRef<str>>(
     AppMode::Board
 }
 
-/// Resolve the TUI mode from `TSK_MODE` and remaining argv (after argv0).
+/// Resolve the TUI mode from `SHEEPTSK_MODE` and remaining argv (after argv0).
 pub fn resolve_mode<S: AsRef<str>>(args: impl IntoIterator<Item = S>) -> AppMode {
     resolve_mode_from(env::var(MODE_ENV).ok().as_deref(), args)
 }
@@ -293,7 +293,7 @@ pub fn load_board_model() -> Result<BoardModel, Box<dyn Error>> {
 
 /// Binary entry used by `main`. Default mode is the Tasks board.
 ///
-/// Pass `capture` argv (or `TSK_MODE=capture`) for the quick-capture popup: the board
+/// Pass `capture` argv (or `SHEEPTSK_MODE=capture`) for the quick-capture popup: the board
 /// session seeded onto the expanded quick-add page (exits after save or cancel).
 pub fn run(args: impl IntoIterator<Item = impl AsRef<str>>) -> Result<(), Box<dyn Error>> {
     let args: Vec<String> = args
@@ -363,7 +363,7 @@ fn run_board() -> Result<(), Box<dyn Error>> {
     run_board_loop(store, domain, model, false)
 }
 
-/// Held for the whole session, taken before the first load, so `tsk restore` refuses while
+/// Held for the whole session, taken before the first load, so `sheeptsk restore` refuses while
 /// this process could still write back tasks the restored store no longer holds. Best effort:
 /// a store that cannot take the lock still opens.
 fn hold_board_presence(state_dir: &Path) -> Option<crate::store::BoardPresence> {
@@ -5222,7 +5222,7 @@ mod idle_store_revalidation_tests {
             .unwrap()
             .as_nanos();
         let seq = SEQ.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
-        let dir = std::env::temp_dir().join(format!("tsk-idle-revalidate-{label}-{nanos}-{seq}"));
+        let dir = std::env::temp_dir().join(format!("sheeptsk-idle-revalidate-{label}-{nanos}-{seq}"));
         fs::create_dir_all(&dir).unwrap();
         dir
     }
@@ -6680,8 +6680,8 @@ mod tests {
             inspected: None,
             task_id: task,
             number: 1,
-            worktree: "/tmp/tsk-t1-preview".into(),
-            branch: "tsk/t1-preview".into(),
+            worktree: "/tmp/sheeptsk-t1-preview".into(),
+            branch: "sheeptsk/t1-preview".into(),
             base: "main".into(),
             dirty: false,
             dirty_files: Vec::new(),
@@ -7076,7 +7076,7 @@ mod tests {
             .expect("draw");
         let painted = terminal.backend().0.buffer().clone();
 
-        // The host drops the screen behind tsk's back.
+        // The host drops the screen behind sheeptsk's back.
         ratatui::backend::Backend::clear(&mut terminal.backend_mut().0).expect("host clear");
         terminal
             .draw(|frame| drop(draw_board(frame, &model)))
@@ -8533,24 +8533,24 @@ mod tests {
 
     #[test]
     fn default_mode_is_board() {
-        assert_eq!(resolve_mode_from(None, ["tsk"]), AppMode::Board);
+        assert_eq!(resolve_mode_from(None, ["sheeptsk"]), AppMode::Board);
         assert_eq!(
-            resolve_mode_from(None, ["tsk", "--something"]),
+            resolve_mode_from(None, ["sheeptsk", "--something"]),
             AppMode::Board
         );
         // Non-capture env values do not select Capture.
-        assert_eq!(resolve_mode_from(Some("board"), ["tsk"]), AppMode::Board);
+        assert_eq!(resolve_mode_from(Some("board"), ["sheeptsk"]), AppMode::Board);
     }
 
     #[test]
     fn capture_arg_selects_capture_mode() {
         assert_eq!(
-            resolve_mode_from(None, ["tsk", "capture"]),
+            resolve_mode_from(None, ["sheeptsk", "capture"]),
             AppMode::Capture
         );
         // Arg still wins when env is absent or non-capture.
         assert_eq!(
-            resolve_mode_from(Some("board"), ["tsk", "capture"]),
+            resolve_mode_from(Some("board"), ["sheeptsk", "capture"]),
             AppMode::Capture
         );
     }
@@ -8558,11 +8558,11 @@ mod tests {
     #[test]
     fn capture_env_selects_capture_mode() {
         assert_eq!(
-            resolve_mode_from(Some("capture"), ["tsk"]),
+            resolve_mode_from(Some("capture"), ["sheeptsk"]),
             AppMode::Capture
         );
         assert_eq!(
-            resolve_mode_from(Some("CAPTURE"), ["tsk", "--something"]),
+            resolve_mode_from(Some("CAPTURE"), ["sheeptsk", "--something"]),
             AppMode::Capture
         );
     }
@@ -9059,7 +9059,7 @@ mod tests {
                 .unwrap()
                 .as_nanos();
             let seq = TEMP_DIR_SEQ.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
-            let dir = env::temp_dir().join(format!("tsk-{label}-{nanos}-{seq}"));
+            let dir = env::temp_dir().join(format!("sheeptsk-{label}-{nanos}-{seq}"));
             std::fs::create_dir_all(&dir).unwrap();
             let store = TaskStore::new(&dir);
             TempStore { dir, store }
@@ -10630,9 +10630,9 @@ mod tests {
     fn quick_add_project_token_matches_a_project_basename_case_insensitively() {
         let snapshot = InvocationSnapshot {
             default_scope: TaskScope::Project {
-                path: "/repos/tsk-board".into(),
+                path: "/repos/sheeptsk-board".into(),
             },
-            this_repo: Some(PathBuf::from("/repos/tsk-board")),
+            this_repo: Some(PathBuf::from("/repos/sheeptsk-board")),
             title_prefill: None,
             provenance: ProvenanceOrigin::Capture,
         };
@@ -10649,7 +10649,7 @@ mod tests {
         apply_intent(
             &mut domain,
             &mut model,
-            BoardIntent::QuickAddInsertText("Case insensitive scope !p TSK-Board".into()),
+            BoardIntent::QuickAddInsertText("Case insensitive scope !p SHEEPTSK-Board".into()),
             Some(&snapshot),
         )
         .expect("type title and scope token");
@@ -10666,7 +10666,7 @@ mod tests {
         assert_eq!(
             task.scope,
             TaskScope::Project {
-                path: "/repos/tsk-board".into()
+                path: "/repos/sheeptsk-board".into()
             }
         );
     }
@@ -12439,7 +12439,7 @@ mod tests {
             .unwrap()
             .as_nanos();
         let seq = TEMP_DIR_SEQ.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
-        let dir = env::temp_dir().join(format!("tsk-{tag}-{nanos}-{seq}"));
+        let dir = env::temp_dir().join(format!("sheeptsk-{tag}-{nanos}-{seq}"));
         fs::create_dir_all(&dir).unwrap();
         dir
     }
@@ -12663,7 +12663,7 @@ mod quick_assign_tests {
                 .expect("clock")
                 .as_nanos();
             let seq = SEQ.fetch_add(1, Ordering::Relaxed);
-            let dir = std::env::temp_dir().join(format!("tsk-quick-assign-{label}-{nanos}-{seq}"));
+            let dir = std::env::temp_dir().join(format!("sheeptsk-quick-assign-{label}-{nanos}-{seq}"));
             std::fs::create_dir_all(&dir).expect("state dir");
             let content = profiles
                 .iter()
@@ -12835,7 +12835,7 @@ mod quick_assign_tests {
                 return Err(format!("herdr refused {branch}"));
             }
             Ok(CreatedWorktree {
-                path: "/tmp/tsk-quick-assign-worktree".into(),
+                path: "/tmp/sheeptsk-quick-assign-worktree".into(),
                 branch: branch.into(),
                 workspace_id: "w1".into(),
                 root_pane_id: "w1:p1".into(),
@@ -12885,7 +12885,7 @@ mod quick_assign_tests {
         ) -> Result<(), crate::dispatch::PromptError> {
             // What an agent acting on this prompt would read from the board right now.
             let number: Option<u64> = text
-                .strip_prefix("[tsk T")
+                .strip_prefix("[sheeptsk T")
                 .and_then(|rest| rest.split(' ').next())
                 .and_then(|digits| digits.trim_end_matches(']').parse().ok());
             let disk = self.store.load().expect("load at prompt");
@@ -12951,7 +12951,7 @@ mod quick_assign_tests {
             "w0:p1".into(),
             crate::dispatch::agent_name(number, "builder"),
         );
-        format!("[tsk T{number} unblocked]")
+        format!("[sheeptsk T{number} unblocked]")
     }
 
     fn handle(
@@ -13011,8 +13011,8 @@ mod quick_assign_tests {
                 id,
                 crate::domain::Dispatch {
                     argv: vec!["true".into()],
-                    worktree: "/tmp/tsk-start-earlier".into(),
-                    branch: "tsk/earlier".into(),
+                    worktree: "/tmp/sheeptsk-start-earlier".into(),
+                    branch: "sheeptsk/earlier".into(),
                     base: Some("main".into()),
                     base_ref: None,
                     base_commit: None,
@@ -13071,7 +13071,7 @@ mod quick_assign_tests {
             host.prompts,
             [(
                 "w0:p1".to_string(),
-                "[tsk T1 unblocked] 1. sqlite?\n2. postgres".to_string()
+                "[sheeptsk T1 unblocked] 1. sqlite?\n2. postgres".to_string()
             )]
         );
         assert_eq!(
@@ -13108,7 +13108,7 @@ mod quick_assign_tests {
                     host.prompts,
                     [(
                         "w0:p1".to_string(),
-                        "[tsk T1 unblocked] use postgres".to_string()
+                        "[sheeptsk T1 unblocked] use postgres".to_string()
                     )]
                 );
                 assert_eq!(model.message(), Some("ready · reply sent to @builder"));
@@ -13199,7 +13199,7 @@ mod quick_assign_tests {
             host.prompts,
             [(
                 "w0:p1".to_string(),
-                "[tsk T1 unblocked] use postgres".to_string()
+                "[sheeptsk T1 unblocked] use postgres".to_string()
             )]
         );
     }
@@ -13354,7 +13354,7 @@ mod quick_assign_tests {
             host.prompts,
             [(
                 "w0:p1".to_string(),
-                "[tsk T1 sent back] 1. first\n2. second\n3. third\nFailed checks: no flicker"
+                "[sheeptsk T1 sent back] 1. first\n2. second\n3. third\nFailed checks: no flicker"
                     .to_string()
             )]
         );
@@ -13406,7 +13406,7 @@ mod quick_assign_tests {
                 host.prompts,
                 [(
                     "w0:p1".to_string(),
-                    "[tsk T1 unblocked] 1. use postgres\n2. add an index".to_string()
+                    "[sheeptsk T1 unblocked] 1. use postgres\n2. add an index".to_string()
                 )],
                 "{word}"
             );
@@ -13441,7 +13441,7 @@ mod quick_assign_tests {
             host.prompts,
             [(
                 "w0:p1".to_string(),
-                "[tsk T1 sent back] 1. fix the peak\n2. and the dip\nFailed checks: no flicker"
+                "[sheeptsk T1 sent back] 1. fix the peak\n2. and the dip\nFailed checks: no flicker"
                     .to_string()
             )]
         );
@@ -13527,12 +13527,12 @@ mod quick_assign_tests {
             [
                 (
                     "w5:p1".to_string(),
-                    "[tsk T1 sent back] 1. fix the peak\n2. and the dip\nFailed checks: no flicker"
+                    "[sheeptsk T1 sent back] 1. fix the peak\n2. and the dip\nFailed checks: no flicker"
                         .to_string()
                 ),
                 (
                     "w6:p1".to_string(),
-                    "[tsk T2 unblocked] use postgres".to_string()
+                    "[sheeptsk T2 unblocked] use postgres".to_string()
                 ),
             ]
         );
@@ -13595,7 +13595,7 @@ mod quick_assign_tests {
             host.prompts,
             [(
                 "w5:p1".to_string(),
-                "[tsk T1 sent back] fix the peak Failed checks: no flicker".to_string()
+                "[sheeptsk T1 sent back] fix the peak Failed checks: no flicker".to_string()
             )]
         );
         let message = model.message().expect("status row");
@@ -13650,7 +13650,7 @@ mod quick_assign_tests {
             host.prompts,
             [(
                 "w0:p1".to_string(),
-                "[tsk T1 unblocked] use postgres".to_string()
+                "[sheeptsk T1 unblocked] use postgres".to_string()
             )]
         );
         assert_eq!(model.message(), Some("started · reply sent to @builder"));
@@ -15150,7 +15150,7 @@ mod quick_assign_tests {
             host.prompts,
             [(
                 "w0:p1".to_string(),
-                "[tsk T1 sent back] 1. earlier note\n2. fix the flicker\n\
+                "[sheeptsk T1 sent back] 1. earlier note\n2. fix the flicker\n\
                  Failed checks: no flicker; docs build"
                     .to_string()
             )]
@@ -15576,12 +15576,12 @@ mod quick_assign_tests {
             .all(|id| saved.get(*id).expect("task").block.is_none()));
     }
 
-    /// The agent-visible `tsk list <n> --json` row of task `id`.
+    /// The agent-visible `sheeptsk list <n> --json` row of task `id`.
     fn agent_json(temp: &Temp, domain: &DomainState, id: uuid::Uuid) -> serde_json::Value {
         let number = domain.get(id).and_then(|task| task.number).expect("number");
         let output = crate::cli::run_with(
             [
-                "tsk".to_string(),
+                "sheeptsk".to_string(),
                 "list".into(),
                 number.to_string(),
                 "--json".into(),
@@ -15832,7 +15832,7 @@ mod quick_assign_tests {
                 crate::domain::Dispatch {
                     argv: vec!["true".into()],
                     worktree: worktree.to_string_lossy().into_owned(),
-                    branch: "tsk/earlier".into(),
+                    branch: "sheeptsk/earlier".into(),
                     base: Some("main".into()),
                     base_ref: None,
                     base_commit: None,
@@ -16262,7 +16262,7 @@ mod quick_assign_tests {
     /// Another agent in the recorded pane, an unnamed one (naming failed), or a pane that
     /// changes hands between the check and the send: nothing is sent, and the start stays.
     #[test]
-    fn a_reply_never_reaches_an_agent_tsk_did_not_dispatch() {
+    fn a_reply_never_reaches_an_agent_sheeptsk_did_not_dispatch() {
         let not_in_pane =
             "started · reply not sent: @builder is not in its pane; reply kept on the task";
         for case in ["other", "unnamed", "swapped"] {
@@ -16951,7 +16951,7 @@ mod quick_assign_tests {
                     host.prompts,
                     [(
                         "w5:p1".to_string(),
-                        "[tsk T1 sent back] fix the peak Failed checks: no flicker".to_string()
+                        "[sheeptsk T1 sent back] fix the peak Failed checks: no flicker".to_string()
                     )]
                 );
             } else {
@@ -17475,8 +17475,8 @@ mod quick_assign_tests {
             .and_then(|task| task.dispatch.clone())
             .expect("record");
         assert_eq!(record.session, "w2");
-        assert_eq!(record.worktree, "/tmp/tsk-start-earlier");
-        assert_eq!(record.branch, "tsk/earlier");
+        assert_eq!(record.worktree, "/tmp/sheeptsk-start-earlier");
+        assert_eq!(record.branch, "sheeptsk/earlier");
         assert_eq!(
             saved.get(ids[0]).expect("task").status,
             HumanStatus::Started
@@ -18638,8 +18638,8 @@ mod quick_assign_tests {
         fn earlier_dispatch() -> Dispatch {
             Dispatch {
                 argv: vec!["true".into()],
-                worktree: "/tmp/tsk-bulk-dispatch-earlier".into(),
-                branch: "tsk/earlier".into(),
+                worktree: "/tmp/sheeptsk-bulk-dispatch-earlier".into(),
+                branch: "sheeptsk/earlier".into(),
                 base: Some("main".into()),
                 base_ref: None,
                 base_commit: None,
@@ -19788,7 +19788,7 @@ mod quick_assign_tests {
             for id in &ids {
                 assert_eq!(
                     saved(&temp, *id).dispatch.expect("record").worktree,
-                    "/tmp/tsk-bulk-dispatch-earlier",
+                    "/tmp/sheeptsk-bulk-dispatch-earlier",
                     "the earlier record stays"
                 );
             }
@@ -22262,7 +22262,7 @@ mod queued_cleanup_tests {
     fn setup(label: &str) -> (std::path::PathBuf, TaskStore, DomainState, uuid::Uuid) {
         static SEQ: AtomicUsize = AtomicUsize::new(0);
         let dir = std::env::temp_dir().join(format!(
-            "tsk-queued-cleanup-{label}-{}-{}",
+            "sheeptsk-queued-cleanup-{label}-{}-{}",
             std::process::id(),
             SEQ.fetch_add(1, Ordering::Relaxed)
         ));
@@ -22286,8 +22286,8 @@ mod queued_cleanup_tests {
                 id,
                 Dispatch {
                     argv: vec!["agent".into()],
-                    worktree: "/tmp/tsk-queued".into(),
-                    branch: "tsk/t1-queued".into(),
+                    worktree: "/tmp/sheeptsk-queued".into(),
+                    branch: "sheeptsk/t1-queued".into(),
                     base: Some("origin/main".into()),
                     base_commit: None,
                     base_remote: Some("origin".into()),
@@ -23463,8 +23463,8 @@ mod bulk_cleanup_tests {
     fn dispatched(label: &str) -> Dispatch {
         Dispatch {
             argv: vec!["agent".into()],
-            worktree: format!("/tmp/tsk-bulk-{label}"),
-            branch: format!("tsk/{label}"),
+            worktree: format!("/tmp/sheeptsk-bulk-{label}"),
+            branch: format!("sheeptsk/{label}"),
             base: Some("origin/main".into()),
             base_commit: None,
             base_remote: Some("origin".into()),
@@ -23480,7 +23480,7 @@ mod bulk_cleanup_tests {
     fn marked_board(label: &str) -> Board {
         static SEQ: AtomicUsize = AtomicUsize::new(0);
         let dir = std::env::temp_dir().join(format!(
-            "tsk-bulk-cleanup-{label}-{}-{}",
+            "sheeptsk-bulk-cleanup-{label}-{}-{}",
             std::process::id(),
             SEQ.fetch_add(1, Ordering::Relaxed)
         ));
@@ -23540,7 +23540,7 @@ mod bulk_cleanup_tests {
 
     fn host() -> BulkHost {
         BulkHost {
-            dirty: HashSet::from(["/tmp/tsk-bulk-dirty".to_string()]),
+            dirty: HashSet::from(["/tmp/sheeptsk-bulk-dirty".to_string()]),
             ..BulkHost::default()
         }
     }
@@ -23669,7 +23669,7 @@ mod bulk_cleanup_tests {
             "uncommitted work is not even marked done"
         );
         assert_eq!(host.removed, vec!["w-clean".to_string()]);
-        assert_eq!(host.deleted, vec!["tsk/clean".to_string()]);
+        assert_eq!(host.deleted, vec!["sheeptsk/clean".to_string()]);
         assert!(cleaned(&board, 0));
         assert!(!cleaned(&board, 1), "a dirty worktree is never cleaned");
         assert!(board.model.marked_ids().is_empty());
@@ -23814,8 +23814,8 @@ mod bulk_cleanup_tests {
         let mut board = marked_board("missing");
         let mut host = host();
         host.missing = HashSet::from([
-            "/tmp/tsk-bulk-clean".to_string(),
-            "/tmp/tsk-bulk-dirty".to_string(),
+            "/tmp/sheeptsk-bulk-clean".to_string(),
+            "/tmp/sheeptsk-bulk-dirty".to_string(),
         ]);
         press(&mut board, BoardIntent::Complete, &mut host);
         assert!(board.model.cleanup_prompt().is_none());
@@ -23867,7 +23867,7 @@ mod bulk_cleanup_tests {
         let mut board = marked_board("gone-single");
         cursor_on_clean(&mut board);
         let mut host = host();
-        host.missing = HashSet::from(["/tmp/tsk-bulk-clean".to_string()]);
+        host.missing = HashSet::from(["/tmp/sheeptsk-bulk-clean".to_string()]);
         press(&mut board, BoardIntent::Complete, &mut host);
         assert!(board.model.cleanup_prompt().is_none());
         assert_eq!(host.closed, vec!["w-clean".to_string()]);
@@ -23889,7 +23889,7 @@ mod bulk_cleanup_tests {
         let mut board = marked_board("gone-closed");
         cursor_on_clean(&mut board);
         let mut closed = host();
-        closed.missing = HashSet::from(["/tmp/tsk-bulk-clean".to_string()]);
+        closed.missing = HashSet::from(["/tmp/sheeptsk-bulk-clean".to_string()]);
         closed.gone_workspaces = HashSet::from(["w-clean".to_string()]);
         press(&mut board, BoardIntent::Complete, &mut closed);
         assert!(closed.closed.is_empty());
@@ -23901,7 +23901,7 @@ mod bulk_cleanup_tests {
         let mut board = marked_board("gone-refused");
         cursor_on_clean(&mut board);
         let mut refusing = host();
-        refusing.missing = HashSet::from(["/tmp/tsk-bulk-clean".to_string()]);
+        refusing.missing = HashSet::from(["/tmp/sheeptsk-bulk-clean".to_string()]);
         refusing.close_error = Some("herdr is not running".into());
         press(&mut board, BoardIntent::Complete, &mut refusing);
         assert_eq!(
@@ -23941,7 +23941,7 @@ mod bulk_cleanup_tests {
             host.land_all(true);
             tick(&mut board, &mut host);
             // Deleted by hand while the card was open.
-            host.missing = HashSet::from(["/tmp/tsk-bulk-clean".to_string()]);
+            host.missing = HashSet::from(["/tmp/sheeptsk-bulk-clean".to_string()]);
             host.close_error = close_error.map(str::to_string);
             press(&mut board, BoardIntent::ConfirmCleanup, &mut host);
             tick(&mut board, &mut host);
@@ -23976,7 +23976,7 @@ mod bulk_cleanup_tests {
             let mut board = marked_board("gone-card");
             // T2 is clean here, so the card offers `y`.
             let mut host = BulkHost {
-                missing: HashSet::from(["/tmp/tsk-bulk-clean".to_string()]),
+                missing: HashSet::from(["/tmp/sheeptsk-bulk-clean".to_string()]),
                 ..BulkHost::default()
             };
             press(&mut board, BoardIntent::Complete, &mut host);
@@ -24021,7 +24021,7 @@ mod bulk_cleanup_tests {
     fn a_missing_worktree_relaunched_while_the_card_is_open_is_not_marked_cleaned() {
         let mut board = marked_board("relaunched");
         let mut host = host();
-        host.missing = HashSet::from(["/tmp/tsk-bulk-clean".to_string()]);
+        host.missing = HashSet::from(["/tmp/sheeptsk-bulk-clean".to_string()]);
         press(&mut board, BoardIntent::Complete, &mut host);
         let bulk = board.model.cleanup_prompt().unwrap().bulk.clone().unwrap();
         assert_eq!(bulk.missing.len(), 1, "T1 opens as already gone");
@@ -24817,12 +24817,12 @@ mod merge_cleanup_tests {
         }
     }
 
-    /// Started tasks, each dispatched on `tsk/<title>` from `origin/main` unless titled
+    /// Started tasks, each dispatched on `sheeptsk/<title>` from `origin/main` unless titled
     /// `plain`; `[merge] method = "squash"`. With more than one task, all are marked.
     fn board(label: &str, titles: &[&str]) -> Board {
         static SEQ: AtomicUsize = AtomicUsize::new(0);
         let dir = std::env::temp_dir().join(format!(
-            "tsk-merge-cleanup-{label}-{}-{}",
+            "sheeptsk-merge-cleanup-{label}-{}-{}",
             std::process::id(),
             SEQ.fetch_add(1, Ordering::Relaxed)
         ));
@@ -24850,8 +24850,8 @@ mod merge_cleanup_tests {
                         id,
                         Dispatch {
                             argv: vec!["agent".into()],
-                            worktree: format!("/tmp/tsk-merge-{title}"),
-                            branch: format!("tsk/{title}"),
+                            worktree: format!("/tmp/sheeptsk-merge-{title}"),
+                            branch: format!("sheeptsk/{title}"),
                             base: Some("origin/main".into()),
                             base_commit: None,
                             base_remote: Some("origin".into()),
@@ -24999,10 +24999,10 @@ mod merge_cleanup_tests {
             let mut board = board("offer", &["task"]);
             let mut host = MergeHost::default();
             if let Some(base) = pr_base {
-                host.open_pr("tsk/task", base);
+                host.open_pr("sheeptsk/task", base);
             }
             if dirty {
-                host.dirty.insert("tsk/task".into());
+                host.dirty.insert("sheeptsk/task".into());
             }
             press(&mut board, BoardIntent::Complete, &mut host);
             let prompt = board.model.cleanup_prompt().expect("card");
@@ -25031,12 +25031,12 @@ mod merge_cleanup_tests {
     fn m_merges_with_the_configured_method_then_completes_and_cleans_like_y() {
         let mut board = board("merge", &["task"]);
         let mut host = MergeHost::default();
-        host.open_pr("tsk/task", "main");
+        host.open_pr("sheeptsk/task", "main");
         press(&mut board, BoardIntent::Complete, &mut host);
         press(&mut board, BoardIntent::MergeCleanup, &mut host);
         assert_eq!(
             host.merges,
-            [("tsk/task".to_string(), MergeMethod::Squash, tip("tsk/task"))]
+            [("sheeptsk/task".to_string(), MergeMethod::Squash, tip("sheeptsk/task"))]
         );
         assert_eq!(
             status(&board, 0),
@@ -25053,7 +25053,7 @@ mod merge_cleanup_tests {
         assert_eq!(host.removed, ["w-task"], "the worktree went as on y");
         assert_eq!(
             host.deleted_at_tip,
-            [tip("tsk/task")],
+            [tip("sheeptsk/task")],
             "the squash-merged branch went at its exact tip"
         );
         assert!(
@@ -25074,9 +25074,9 @@ mod merge_cleanup_tests {
     fn a_refused_merge_changes_nothing_and_the_card_says_why() {
         let mut board = board("refused", &["task"]);
         let mut host = MergeHost::default();
-        host.open_pr("tsk/task", "main");
+        host.open_pr("sheeptsk/task", "main");
         host.refuse.insert(
-            "tsk/task".into(),
+            "sheeptsk/task".into(),
             "Pull request is not mergeable: the base branch policy prohibits the merge.".into(),
         );
         press(&mut board, BoardIntent::Complete, &mut host);
@@ -25108,7 +25108,7 @@ mod merge_cleanup_tests {
             hold: true,
             ..MergeHost::default()
         };
-        host.open_pr("tsk/task", "main");
+        host.open_pr("sheeptsk/task", "main");
         press(&mut board, BoardIntent::Complete, &mut host);
         press(&mut board, BoardIntent::MergeCleanup, &mut host);
         for intent in [
@@ -25139,7 +25139,7 @@ mod merge_cleanup_tests {
                 hold: true,
                 ..MergeHost::default()
             };
-            host.open_pr("tsk/task", "main");
+            host.open_pr("sheeptsk/task", "main");
             press(&mut board, BoardIntent::Complete, &mut host);
             assert_eq!(
                 key(&board, KeyCode::Char('m'), false),
@@ -25190,7 +25190,7 @@ mod merge_cleanup_tests {
             hold: true,
             ..MergeHost::default()
         };
-        host.open_pr("tsk/task", "main");
+        host.open_pr("sheeptsk/task", "main");
         apply_intent(
             &mut board.domain,
             &mut board.model,
@@ -25251,7 +25251,7 @@ mod merge_cleanup_tests {
             queue: true,
             ..MergeHost::default()
         };
-        host.open_pr("tsk/task", "main");
+        host.open_pr("sheeptsk/task", "main");
         press(&mut board, BoardIntent::Complete, &mut host);
         press(&mut board, BoardIntent::MergeCleanup, &mut host);
         tick(&mut board, &mut host);
@@ -25268,8 +25268,8 @@ mod merge_cleanup_tests {
     fn a_pr_merged_into_another_branch_reads_so_and_keeps_the_branch() {
         let mut board = board("elsewhere", &["task"]);
         let mut host = MergeHost::default();
-        host.open_pr("tsk/task", "dev");
-        host.prs.get_mut("tsk/task").unwrap().state = PrState::Merged;
+        host.open_pr("sheeptsk/task", "dev");
+        host.prs.get_mut("sheeptsk/task").unwrap().state = PrState::Merged;
         press(&mut board, BoardIntent::Complete, &mut host);
         let row = &board.model.cleanup_prompt().unwrap().rows[0];
         assert_eq!(
@@ -25286,14 +25286,14 @@ mod merge_cleanup_tests {
     fn bulk_m_never_merges_a_branch_checked_out_in_another_worktree() {
         let mut board = board("bulk-elsewhere", &["one", "two"]);
         let mut host = MergeHost::default();
-        host.open_pr("tsk/one", "main");
-        host.open_pr("tsk/two", "main");
+        host.open_pr("sheeptsk/one", "main");
+        host.open_pr("sheeptsk/two", "main");
         press(&mut board, BoardIntent::Complete, &mut host);
         let prompt = board.model.cleanup_prompt_mut().unwrap();
         prompt
             .rows
             .iter_mut()
-            .find(|row| row.branch == "tsk/two")
+            .find(|row| row.branch == "sheeptsk/two")
             .unwrap()
             .checked_out_elsewhere = true;
         let merge = prompt
@@ -25321,7 +25321,7 @@ mod merge_cleanup_tests {
             .collect::<Vec<_>>();
         assert_eq!(
             attempted,
-            ["tsk/one"],
+            ["sheeptsk/one"],
             "the card said the other's branch is kept"
         );
         tick(&mut board, &mut host);
@@ -25329,7 +25329,7 @@ mod merge_cleanup_tests {
         assert_eq!(on_disk(&board, 1), HumanStatus::Done, "tidied as y would");
         assert_eq!(host.removed.len(), 2);
         assert!(
-            !host.deleted_at_tip.contains(&tip("tsk/two")),
+            !host.deleted_at_tip.contains(&tip("sheeptsk/two")),
             "{:?}",
             host.deleted_at_tip
         );
@@ -25339,10 +25339,10 @@ mod merge_cleanup_tests {
     fn bulk_m_that_merges_nothing_keeps_the_marks_and_says_why_on_close() {
         let mut board = board("bulk-none", &["one", "dirty"]);
         let mut host = MergeHost::default();
-        host.open_pr("tsk/one", "main");
-        host.dirty.insert("tsk/dirty".into());
+        host.open_pr("sheeptsk/one", "main");
+        host.dirty.insert("sheeptsk/dirty".into());
         host.refuse
-            .insert("tsk/one".into(), "merge conflicts".into());
+            .insert("sheeptsk/one".into(), "merge conflicts".into());
         press(&mut board, BoardIntent::Complete, &mut host);
         press(&mut board, BoardIntent::MergeCleanup, &mut host);
         tick(&mut board, &mut host);
@@ -25370,9 +25370,9 @@ mod merge_cleanup_tests {
         // No merge lands and no row was already merged: the rest still go on.
         let mut board = board("bulk-fail-only", &["one", "nopr", "plain"]);
         let mut host = MergeHost::default();
-        host.open_pr("tsk/one", "main");
+        host.open_pr("sheeptsk/one", "main");
         host.refuse
-            .insert("tsk/one".into(), "merge conflicts".into());
+            .insert("sheeptsk/one".into(), "merge conflicts".into());
         press(&mut board, BoardIntent::Complete, &mut host);
         press(&mut board, BoardIntent::MergeCleanup, &mut host);
         tick(&mut board, &mut host);
@@ -25412,8 +25412,8 @@ mod merge_cleanup_tests {
             remote_left: true,
             ..MergeHost::default()
         };
-        host.open_pr("tsk/one", "main");
-        host.open_pr("tsk/two", "main");
+        host.open_pr("sheeptsk/one", "main");
+        host.open_pr("sheeptsk/two", "main");
         press(&mut board, BoardIntent::Complete, &mut host);
         // The job merges in card order: make the first candidate the one GitHub refuses.
         let order = board
@@ -25490,7 +25490,7 @@ mod merge_cleanup_tests {
         let mut board = board("config", &["task"]);
         std::fs::write(board.dir.join("config.toml"), "[merge]\nmethod = \"ff\"\n").unwrap();
         let mut host = MergeHost::default();
-        host.open_pr("tsk/task", "main");
+        host.open_pr("sheeptsk/task", "main");
         press(&mut board, BoardIntent::Complete, &mut host);
         press(&mut board, BoardIntent::MergeCleanup, &mut host);
         assert!(host.merges.is_empty());
@@ -25511,7 +25511,7 @@ mod merge_cleanup_tests {
     fn enter_runs_the_selected_option_but_not_right_after_the_card_opens() {
         let mut board = board("enter", &["task"]);
         let mut host = MergeHost::default();
-        host.open_pr("tsk/task", "main");
+        host.open_pr("sheeptsk/task", "main");
         press(&mut board, BoardIntent::Complete, &mut host);
         assert_eq!(
             key(&board, crossterm::event::KeyCode::Enter, false),
@@ -25544,7 +25544,7 @@ mod merge_cleanup_tests {
         let mut board = board("enter-hidden", &titles);
         let mut host = MergeHost::default();
         for title in &titles {
-            host.open_pr(&format!("tsk/{title}"), "main");
+            host.open_pr(&format!("sheeptsk/{title}"), "main");
         }
         press(&mut board, BoardIntent::Complete, &mut host);
         settle_card(&mut board);
@@ -25570,7 +25570,7 @@ mod merge_cleanup_tests {
     fn enter_on_the_likely_option_merges() {
         let mut board = board("enter-merge", &["task"]);
         let mut host = MergeHost::default();
-        host.open_pr("tsk/task", "main");
+        host.open_pr("sheeptsk/task", "main");
         press(&mut board, BoardIntent::Complete, &mut host);
         settle_card(&mut board);
         press(&mut board, BoardIntent::CleanupRunSelected, &mut host);
@@ -25581,7 +25581,7 @@ mod merge_cleanup_tests {
     fn a_double_click_runs_its_option_and_one_across_two_lines_runs_neither() {
         let mut board = board("click", &["task"]);
         let mut host = MergeHost::default();
-        host.open_pr("tsk/task", "main");
+        host.open_pr("sheeptsk/task", "main");
         press(&mut board, BoardIntent::Complete, &mut host);
         // `m` then `y`: two lines, each click only selects.
         press(&mut board, BoardIntent::CleanupClickOption(0), &mut host);
@@ -25610,12 +25610,12 @@ mod merge_cleanup_tests {
         let mut board = board("unoffered", &["task"]);
         let mut host = MergeHost::default();
         host.prs.insert(
-            "tsk/task".into(),
+            "sheeptsk/task".into(),
             PullRequest {
                 number: 9,
                 url: String::new(),
                 state: PrState::Merged,
-                head_oid: tip("tsk/task"),
+                head_oid: tip("sheeptsk/task"),
                 base: "main".into(),
             },
         );
@@ -25630,19 +25630,19 @@ mod merge_cleanup_tests {
     /// (uncommitted, with an open PR).
     fn four_kinds(label: &str, host: &mut MergeHost) -> Board {
         let board = board(label, &["open", "merged", "nopr", "dirty"]);
-        host.open_pr("tsk/open", "main");
-        host.open_pr("tsk/dirty", "main");
+        host.open_pr("sheeptsk/open", "main");
+        host.open_pr("sheeptsk/dirty", "main");
         host.prs.insert(
-            "tsk/merged".into(),
+            "sheeptsk/merged".into(),
             PullRequest {
                 number: 8,
                 url: String::new(),
                 state: PrState::Merged,
-                head_oid: tip("tsk/merged"),
+                head_oid: tip("sheeptsk/merged"),
                 base: "main".into(),
             },
         );
-        host.dirty.insert("tsk/dirty".into());
+        host.dirty.insert("sheeptsk/dirty".into());
         board
     }
 
@@ -25660,7 +25660,7 @@ mod merge_cleanup_tests {
                 .iter()
                 .map(|(branch, ..)| branch.as_str())
                 .collect::<Vec<_>>(),
-            ["tsk/open"],
+            ["sheeptsk/open"],
             "only the clean open PR merges"
         );
         tick(&mut board, &mut host);
@@ -25686,7 +25686,7 @@ mod merge_cleanup_tests {
         deleted.sort();
         assert_eq!(
             deleted,
-            [tip("tsk/merged"), tip("tsk/open")],
+            [tip("sheeptsk/merged"), tip("sheeptsk/open")],
             "both merged branches deleted at their tips, the unmerged one kept"
         );
         let painted = screen(&board.model);
@@ -25722,17 +25722,17 @@ mod merge_cleanup_tests {
             ],
         );
         host.prs.insert(
-            "tsk/closed".into(),
+            "sheeptsk/closed".into(),
             PullRequest {
                 number: 9,
                 url: String::new(),
                 state: PrState::Closed,
-                head_oid: tip("tsk/closed"),
+                head_oid: tip("sheeptsk/closed"),
                 base: "main".into(),
             },
         );
-        host.gone.insert("tsk/gone".into());
-        host.uninspectable.insert("tsk/broken".into());
+        host.gone.insert("sheeptsk/gone".into());
+        host.uninspectable.insert("sheeptsk/broken".into());
         press(&mut board, BoardIntent::Complete, &mut host);
         let prompt = board.model.cleanup_prompt().unwrap();
         // The card lists rows in board order, which tasks created in the same instant may
@@ -25785,7 +25785,7 @@ mod merge_cleanup_tests {
         );
         let mut deleted = host.deleted_at_tip.clone();
         deleted.sort();
-        assert_eq!(deleted, [tip("tsk/merged"), tip("tsk/open")]);
+        assert_eq!(deleted, [tip("sheeptsk/merged"), tip("sheeptsk/open")]);
         let gone = board.domain.get(board.ids[6]).unwrap().dispatch.clone();
         assert!(gone.is_some_and(|record| record.cleaned), "gone converged");
         assert!(matches!(
@@ -25808,7 +25808,7 @@ mod merge_cleanup_tests {
         let mut host = MergeHost::default();
         let mut board = four_kinds("bulk-fail", &mut host);
         host.refuse
-            .insert("tsk/open".into(), "merge conflicts".into());
+            .insert("sheeptsk/open".into(), "merge conflicts".into());
         press(&mut board, BoardIntent::Complete, &mut host);
         press(&mut board, BoardIntent::MergeCleanup, &mut host);
         tick(&mut board, &mut host);
@@ -25855,7 +25855,7 @@ mod merge_cleanup_tests {
         ] {
             let mut host = host;
             let mut board = board("remote", &["task"]);
-            host.open_pr("tsk/task", "main");
+            host.open_pr("sheeptsk/task", "main");
             press(&mut board, BoardIntent::Complete, &mut host);
             press(&mut board, BoardIntent::MergeCleanup, &mut host);
             tick(&mut board, &mut host);

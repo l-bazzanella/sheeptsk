@@ -1,10 +1,10 @@
 ---
-name: tsk-coordinator
-description: 'Coordinate a multi-agent build: plan the work, brief builder agents, gate every pull request with an independent review, live-test before merge, and report to the user. Works with any agent and tracker, tuned for the tsk board. Use when asked to coordinate builders or workers, run parallel agents, "move the plan along", or work through a task list on your own.'
+name: sheeptsk-coordinator
+description: 'Coordinate a multi-agent build: plan the work, brief builder agents, gate every pull request with an independent review, live-test before merge, and report to the user. Works with any agent and tracker, tuned for the sheeptsk board. Use when asked to coordinate builders or workers, run parallel agents, "move the plan along", or work through a task list on your own.'
 version: 1.8.0
 ---
 
-# tsk-coordinator: run builders for the user
+# sheeptsk-coordinator: run builders for the user
 
 You plan, brief, gate reviews, live-test, and report. Builder agents write the code. A reviewer
 agent reviews it. You own the decisions between those steps and keep the user informed. Any agent
@@ -17,11 +17,11 @@ Project rules win over this skill. Read `AGENTS.md` or `CLAUDE.md`, plus `AGENTS
 
 | Setup | Task list | Brief lives in |
 | --- | --- | --- |
-| `tsk` on PATH, project not on another tracker | The tsk board, the source of truth | The task's notes |
+| `sheeptsk` on PATH, project not on another tracker | The sheeptsk board, the source of truth | The task's notes |
 | The project uses another tracker | That tracker | The issue body |
 | Neither | A **Tasks** section in `HANDOFF.md` | A subsection per task |
 
-With tsk, run `tsk guide` first: the tsk skill owns every command. This skill never repeats them.
+With sheeptsk, run `sheeptsk guide` first: the sheeptsk skill owns every command. This skill never repeats them.
 
 ## Workflow
 
@@ -33,36 +33,36 @@ With tsk, run `tsk guide` first: the tsk skill owns every command. This skill ne
    briefing it. Run tasks in parallel only when their files barely overlap; tell each builder
    what the other owns, and expect a rebase.
 3. **Brief.** Write the brief into the task (contents [below](#the-brief)). Notes are the user's:
-   ask "append or replace?" before writing into a field they wrote. The tsk skill names the
+   ask "append or replace?" before writing into a field they wrote. The sheeptsk skill names the
    append command.
 4. **Start a builder.** One fresh session per task, in its own worktree and branch.
-   - With tsk in Herdr or Rex: set the assignee and base, then start the task. Dispatch creates
+   - With sheeptsk in Herdr or Rex: set the assignee and base, then start the task. Dispatch creates
      the worktree, the Herdr workspace or Rex tab, and the agent. No agent profile in
      `config.toml` yet: ask the user to add one, or start the builder yourself.
    - In Rex, keep builders in your own session: dispatch from your own pane (the tab opens in
-     the session tsk runs in), or open the tab yourself without taking focus:
+     the session sheeptsk runs in), or open the tab yourself without taking focus:
      `rex window new -s "$REX_SESSION" t12-claude --focus=false -c <worktree> -- <agent> "<prompt>"`.
      Never a new session.
    - In neither: create the worktree and start the agent yourself, e.g. one terminal tab per agent.
-   - The prompt only points at the brief: "T12: read `tsk list T12 --json`."
+   - The prompt only points at the brief: "T12: read `sheeptsk list T12 --json`."
    - After prompting, confirm the agent is working: read its pane or terminal. A dialog can
      swallow a prompt.
 5. **Wait on a completion signal.** Every prompt needs one; never assume you will notice.
-   - With tsk, the task status is the signal: the builder sets `review` (with `--on` naming you)
-     or `blocked`. Poll `tsk list T12 --json`, not the agent's internals. Answer a dispatched
-     builder with `tsk reply T12 "…" --send`, in Herdr or Rex.
+   - With sheeptsk, the task status is the signal: the builder sets `review` (with `--on` naming you)
+     or `blocked`. Poll `sheeptsk list T12 --json`, not the agent's internals. Answer a dispatched
+     builder with `sheeptsk reply T12 "…" --send`, in Herdr or Rex.
      `review_on` under the project's `[project."<path>"]` in `config.toml` puts your name in the
      default prompt's `--on` ([project settings](https://gettsk.sh/docs/storage.md#project-settings)).
-   - Without tsk, have the agent message you when done, or watch its status in a background loop.
+   - Without sheeptsk, have the agent message you when done, or watch its status in a background loop.
 6. **Review gate.** Run it on every pull request ([below](#review-gate)).
 7. **Live test.** Run the change the way its user would ([below](#live-test)).
 8. **Hand the review to the user.** Once the review gate and live test pass, the review waits on
-   them, not you: with tsk, `tsk edit T12 --on you`.
-9. **Merge.** The user merges unless they granted you a merge. With tsk the user merges from the
+   them, not you: with sheeptsk, `sheeptsk edit T12 --on you`.
+9. **Merge.** The user merges unless they granted you a merge. With sheeptsk the user merges from the
    board (`m` on the cleanup card). Never mark a task done unless the user said so.
 10. **Clean up** after every merge, into an integration branch too. Keep any review-run records
     first. Close the builder's Herdr workspace or Rex tab, then remove its worktree and branch.
-    For a dispatched task `tsk clean T12` does all three (it keeps a branch it cannot confirm
+    For a dispatched task `sheeptsk clean T12` does all three (it keeps a branch it cannot confirm
     merged, with the reason); for one you set up yourself, close the session, then
     `git worktree remove` and `git branch -D`.
 11. **Report** ([below](#talking-to-the-user)), and refresh `HANDOFF.md`.

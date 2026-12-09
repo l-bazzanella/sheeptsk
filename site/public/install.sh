@@ -1,10 +1,10 @@
 #!/bin/sh
-# Install a published tsk release, never a build of main. No sudo or task-data changes.
+# Install a published sheeptsk release, never a build of main. No sudo or task-data changes.
 set -eu
 
-fail() { printf 'tsk install: %s\n' "$*" >&2; exit 1; }
+fail() { printf 'sheeptsk install: %s\n' "$*" >&2; exit 1; }
 if [ "$#" -eq 1 ] && [ "$1" = --help ]; then
-    printf '%s\n' 'Usage: sh install.sh' 'TSK_VERSION=vX.Y.Z pins a public release tag (default: latest stable release).' 'TSK_INSTALL_DIR=/absolute/path overrides ~/.local/bin.'
+    printf '%s\n' 'Usage: sh install.sh' 'SHEEPTSK_VERSION=vX.Y.Z pins a public release tag (default: latest stable release).' 'SHEEPTSK_INSTALL_DIR=/absolute/path overrides ~/.local/bin.'
     exit 0
 fi
 [ "$#" -eq 0 ] || fail 'unexpected arguments; use --help'
@@ -27,8 +27,8 @@ case "$(uname -s)/$(uname -m)" in
     *) fail 'supported platforms: macOS and Linux, ARM64 or x86-64' ;;
 esac
 
-repo=https://github.com/smarzban/tsk
-version=${TSK_VERSION:-}
+repo=https://github.com/l-bazzanella/sheeptsk
+version=${SHEEPTSK_VERSION:-}
 if [ -z "$version" ]; then
     latest=$(curl --proto '=https' --proto-redir '=https' --tlsv1.2 -fsSL -o /dev/null -w '%{url_effective}' "$repo/releases/latest") || fail 'could not resolve latest stable release'
     case "$latest" in
@@ -36,24 +36,24 @@ if [ -z "$version" ]; then
         *) fail 'unexpected latest-release redirect' ;;
     esac
 fi
-printf '%s\n' "$version" | grep -Eq '^v[0-9]+\.[0-9]+\.[0-9]+$' || fail 'TSK_VERSION must be a public release tag such as v1.2.3'
+printf '%s\n' "$version" | grep -Eq '^v[0-9]+\.[0-9]+\.[0-9]+$' || fail 'SHEEPTSK_VERSION must be a public release tag such as v1.2.3'
 
-install_dir=${TSK_INSTALL_DIR:-${HOME:?HOME is required}/.local/bin}
-case "$install_dir" in /*) ;; *) fail 'TSK_INSTALL_DIR must be an absolute path' ;; esac
+install_dir=${SHEEPTSK_INSTALL_DIR:-${HOME:?HOME is required}/.local/bin}
+case "$install_dir" in /*) ;; *) fail 'SHEEPTSK_INSTALL_DIR must be an absolute path' ;; esac
 case "$install_dir" in
     *:*|*'
 '*) fail 'installation directory cannot contain a colon or newline (PATH separators)' ;;
 esac
-[ ! -L "$install_dir/tsk" ] || fail 'destination is a symlink; use its package manager or a different TSK_INSTALL_DIR'
-[ ! -d "$install_dir/tsk" ] || fail 'destination is a directory'
-work=$(mktemp -d "${TMPDIR:-/tmp}/tsk-install.XXXXXX")
+[ ! -L "$install_dir/sheeptsk" ] || fail 'destination is a symlink; use its package manager or a different SHEEPTSK_INSTALL_DIR'
+[ ! -d "$install_dir/sheeptsk" ] || fail 'destination is a directory'
+work=$(mktemp -d "${TMPDIR:-/tmp}/sheeptsk-install.XXXXXX")
 staged=
 cleanup() { rm -rf "$work"; if [ -n "$staged" ]; then rm -f "$staged"; fi; }
 trap cleanup EXIT
 trap 'exit 1' HUP INT TERM
-archive="tsk-$version-$target.tar.gz"
+archive="sheeptsk-$version-$target.tar.gz"
 base="$repo/releases/download/$version"
-printf 'Downloading tsk %s for %s...\n' "$version" "$target"
+printf 'Downloading sheeptsk %s for %s...\n' "$version" "$target"
 curl --proto '=https' --proto-redir '=https' --tlsv1.2 -fsSL -o "$work/$archive" "$base/$archive" || fail "could not download $archive"
 curl --proto '=https' --proto-redir '=https' --tlsv1.2 -fsSL -o "$work/SHA256SUMS" "$base/SHA256SUMS" || fail 'could not download checksums'
 expected=$(awk -v name="$archive" '$2 == name {print $1}' "$work/SHA256SUMS")
@@ -62,28 +62,28 @@ printf '%s\n' "$expected" | grep -Eq '^[0-9a-f]{64}$' || fail 'missing or malfor
 actual=$(checksum "$work/$archive")
 [ "$actual" = "$expected" ] || fail 'checksum mismatch; existing installation unchanged'
 printf 'Verifying checksum... ok\n\n'
-# `tsk update` names the copy it is replacing; a first install has nothing to compare.
+# `sheeptsk update` names the copy it is replacing; a first install has nothing to compare.
 # An update never moves backwards: `releases/latest` can lag a copy built from a newer tag.
-if [ -n "${TSK_UPDATE:-}" ] && [ -n "${TSK_CURRENT_VERSION:-}" ]; then
-    printf 'Current version %s\n' "$TSK_CURRENT_VERSION"
-    if printf '%s\n' "$TSK_CURRENT_VERSION" | grep -Eq '^v[0-9]+\.[0-9]+\.[0-9]+$'; then
-        newest=$(printf '%s\n%s\n' "${TSK_CURRENT_VERSION#v}" "${version#v}" | sort -t. -k1,1n -k2,2n -k3,3n | tail -n 1)
-        if [ "$newest" = "${TSK_CURRENT_VERSION#v}" ] && [ "${version#v}" != "${TSK_CURRENT_VERSION#v}" ]; then
-            fail "latest stable release is $version, older than the installed $TSK_CURRENT_VERSION; nothing changed"
+if [ -n "${SHEEPTSK_UPDATE:-}" ] && [ -n "${SHEEPTSK_CURRENT_VERSION:-}" ]; then
+    printf 'Current version %s\n' "$SHEEPTSK_CURRENT_VERSION"
+    if printf '%s\n' "$SHEEPTSK_CURRENT_VERSION" | grep -Eq '^v[0-9]+\.[0-9]+\.[0-9]+$'; then
+        newest=$(printf '%s\n%s\n' "${SHEEPTSK_CURRENT_VERSION#v}" "${version#v}" | sort -t. -k1,1n -k2,2n -k3,3n | tail -n 1)
+        if [ "$newest" = "${SHEEPTSK_CURRENT_VERSION#v}" ] && [ "${version#v}" != "${SHEEPTSK_CURRENT_VERSION#v}" ]; then
+            fail "latest stable release is $version, older than the installed $SHEEPTSK_CURRENT_VERSION; nothing changed"
         fi
     fi
 fi
-printf 'Installing tsk %s...\n\n' "$version"
+printf 'Installing sheeptsk %s...\n\n' "$version"
 # Extract only the executable to stdout, never archive paths into the filesystem.
-tar -xOzf "$work/$archive" tsk > "$work/tsk" || fail 'release archive does not contain tsk'
-[ -s "$work/tsk" ] || fail 'release executable is empty'
+tar -xOzf "$work/$archive" sheeptsk > "$work/sheeptsk" || fail 'release archive does not contain sheeptsk'
+[ -s "$work/sheeptsk" ] || fail 'release executable is empty'
 mkdir -p "$install_dir"
 staged=$(mktemp "$install_dir/.tsk.XXXXXX")
-cat "$work/tsk" > "$staged"
+cat "$work/sheeptsk" > "$staged"
 chmod 755 "$staged"
-mv -f "$staged" "$install_dir/tsk"
+mv -f "$staged" "$install_dir/sheeptsk"
 staged=
-printf 'Installed:\n\n    tsk %s to %s/tsk\n' "$version" "$install_dir"
+printf 'Installed:\n\n    sheeptsk %s to %s/sheeptsk\n' "$version" "$install_dir"
 
 # Only append to safe regular startup files, never source/evaluate user config.
 # Bash reads .bashrc for interactive shells and the first available login file.
@@ -97,7 +97,7 @@ append_path_to() {
         if grep -F -x "$path_line" "$rc" >/dev/null; then return 0; fi
     fi
     mkdir -p "${rc%/*}" || return 1
-    (umask 077; printf '\n# tsk PATH\n%s\n' "$path_line" >> "$rc") || return 1
+    (umask 077; printf '\n# sheeptsk PATH\n%s\n' "$path_line" >> "$rc") || return 1
     printf 'Configured PATH in %s\n' "$rc"
 }
 add_path_to() {
@@ -153,32 +153,32 @@ esac
 # herdr_wrap selects the install-completed closing lines (not mid-stream coaching):
 #   board         — Herdr absent
 #   board_prefix  — setup ran successfully (prefix+t is available)
-#   board_setup   — declined, CI/no-TTY skip, or setup failed (nudge tsk setup herdr)
+#   board_setup   — declined, CI/no-TTY skip, or setup failed (nudge sheeptsk setup herdr)
 herdr_wrap=board
 # rex_wrap mirrors herdr_wrap for Rex (macOS app or Linux server, `rex` on PATH):
 #   none       — Rex absent
 #   keys       — first setup bound the board to $rex_board_key
 #   refreshed  — setup ran but bound no board key, or the update path refreshed a bound
 #                setup (the user's own keys stay): no key in the closing line
-#   rex_setup  — declined, CI/no-TTY skip, or setup failed (nudge tsk setup rex)
+#   rex_setup  — declined, CI/no-TTY skip, or setup failed (nudge sheeptsk setup rex)
 rex_wrap=none
 rex_state=
 rex_board_key=
-# skills_wrap: empty | nudge — close with an `Agent skills:  tsk setup` row when agents were
+# skills_wrap: empty | nudge — close with an `Agent skills:  sheeptsk setup` row when agents were
 # detected but the batch ask was declined, skipped (CI/no-TTY), or agents --yes failed.
 skills_wrap=
-tsk_bin=$install_dir/tsk
+sheeptsk_bin=$install_dir/sheeptsk
 # An overridden destination can be a shared directory. Do not execute a newly
-# published path there: the user can run `tsk setup` after choosing the directory.
-# `tsk update` also passes TSK_INSTALL_DIR, but only to overwrite the copy it runs from:
+# published path there: the user can run `sheeptsk setup` after choosing the directory.
+# `sheeptsk update` also passes SHEEPTSK_INSTALL_DIR, but only to overwrite the copy it runs from:
 # that directory is already trusted, so the update path keeps post-install setup and
 # refreshes what is installed instead of nudging.
 update_mode=
-if [ -n "${TSK_UPDATE:-}" ]; then
+if [ -n "${SHEEPTSK_UPDATE:-}" ]; then
     update_mode=1
 fi
 post_install_setup=1
-if [ -n "${TSK_INSTALL_DIR:-}" ] && [ -z "$update_mode" ]; then
+if [ -n "${SHEEPTSK_INSTALL_DIR:-}" ] && [ -z "$update_mode" ]; then
     post_install_setup=0
 fi
 
@@ -186,13 +186,13 @@ fi
 # refreshed without asking, so its manifest and launchers follow the new binary. An
 # unbound Herdr falls through to the first-install ask.
 refresh_herdr() {
-    [ "$("$tsk_bin" setup herdr --check 2>/dev/null)" = bound ] || return 1
-    if setup_error=$("$tsk_bin" setup herdr </dev/null 2>&1 >/dev/null); then
+    [ "$("$sheeptsk_bin" setup herdr --check 2>/dev/null)" = bound ] || return 1
+    if setup_error=$("$sheeptsk_bin" setup herdr </dev/null 2>&1 >/dev/null); then
         # The user's own keys stay; the closing line must not claim prefix+t.
         printf '\nHerdr plugin refreshed.\n'
         herdr_wrap=board
     else
-        printf '\ntsk setup herdr failed; install succeeded.\n' >&2
+        printf '\nsheeptsk setup herdr failed; install succeeded.\n' >&2
         [ -z "$setup_error" ] || printf '%s\n' "$setup_error" | sed 's/^/    /' >&2
         herdr_wrap=board_setup
     fi
@@ -202,7 +202,7 @@ refresh_herdr() {
 maybe_setup_herdr() {
     command -v herdr >/dev/null 2>&1 || return 0
     [ "$post_install_setup" = 1 ] || { herdr_wrap=board_setup; return 0; }
-    [ -x "$tsk_bin" ] || return 0
+    [ -x "$sheeptsk_bin" ] || return 0
     if [ -n "$update_mode" ] && refresh_herdr; then
         return 0
     fi
@@ -227,15 +227,15 @@ maybe_setup_herdr() {
     fi
     case $answer in
         y|Y|yes|YES)
-            printf '\nRunning tsk setup herdr...\n\n'
+            printf '\nRunning sheeptsk setup herdr...\n\n'
             setup_status=0
             if [ -n "$setup_stdin" ]; then
-                "$tsk_bin" setup herdr <"$setup_stdin" || setup_status=$?
+                "$sheeptsk_bin" setup herdr <"$setup_stdin" || setup_status=$?
             else
-                "$tsk_bin" setup herdr || setup_status=$?
+                "$sheeptsk_bin" setup herdr || setup_status=$?
             fi
             if [ "$setup_status" -ne 0 ]; then
-                printf '\ntsk setup herdr failed; install succeeded.\n' >&2
+                printf '\nsheeptsk setup herdr failed; install succeeded.\n' >&2
                 herdr_wrap=board_setup
             else
                 herdr_wrap=board_prefix
@@ -247,15 +247,15 @@ maybe_setup_herdr() {
     esac
 }
 
-# Update path: a Rex config that already loads tsk's managed file is refreshed without
+# Update path: a Rex config that already loads sheeptsk's managed file is refreshed without
 # asking, so the file follows the new binary and keeps the user's keys.
 refresh_rex() {
     [ "$rex_state" = bound ] || return 1
-    if setup_error=$("$tsk_bin" setup rex </dev/null 2>&1 >/dev/null); then
+    if setup_error=$("$sheeptsk_bin" setup rex </dev/null 2>&1 >/dev/null); then
         printf '\nRex keys refreshed.\n'
         rex_wrap=refreshed
     else
-        printf '\ntsk setup rex failed; install succeeded.\n' >&2
+        printf '\nsheeptsk setup rex failed; install succeeded.\n' >&2
         [ -z "$setup_error" ] || printf '%s\n' "$setup_error" | sed 's/^/    /' >&2
         rex_wrap=rex_setup
     fi
@@ -265,10 +265,10 @@ refresh_rex() {
 maybe_setup_rex() {
     command -v rex >/dev/null 2>&1 || return 0
     [ "$post_install_setup" = 1 ] || { rex_wrap=rex_setup; return 0; }
-    [ -x "$tsk_bin" ] || return 0
-    # A binary from before `tsk setup rex` prints nothing here: leave Rex out entirely
+    [ -x "$sheeptsk_bin" ] || return 0
+    # A binary from before `sheeptsk setup rex` prints nothing here: leave Rex out entirely
     # rather than run or recommend a verb it does not have.
-    rex_state=$("$tsk_bin" setup rex --check 2>/dev/null) || rex_state=
+    rex_state=$("$sheeptsk_bin" setup rex --check 2>/dev/null) || rex_state=
     case $rex_state in
         bound|unbound) ;;
         *) return 0 ;;
@@ -284,11 +284,11 @@ maybe_setup_rex() {
     setup_stdin=
     if [ -t 0 ]; then
         printf '\n' >&2
-        printf 'Rex detected. Add the tsk board (alt+t) and quick capture (alt+a) keys to Rex now? [y/N] ' >&2
+        printf 'Rex detected. Add the sheeptsk board (alt+t) and quick capture (alt+a) keys to Rex now? [y/N] ' >&2
         read -r answer || true
     elif sh -c 'exec <>/dev/tty' 2>/dev/null; then
         printf '\n' >&2
-        printf 'Rex detected. Add the tsk board (alt+t) and quick capture (alt+a) keys to Rex now? [y/N] ' >&2
+        printf 'Rex detected. Add the sheeptsk board (alt+t) and quick capture (alt+a) keys to Rex now? [y/N] ' >&2
         read -r answer </dev/tty || true
         setup_stdin=/dev/tty
     else
@@ -297,16 +297,16 @@ maybe_setup_rex() {
     fi
     case $answer in
         y|Y|yes|YES)
-            printf '\nRunning tsk setup rex...\n\n'
+            printf '\nRunning sheeptsk setup rex...\n\n'
             setup_status=0
             if [ -n "$setup_stdin" ]; then
-                setup_out=$("$tsk_bin" setup rex <"$setup_stdin") || setup_status=$?
+                setup_out=$("$sheeptsk_bin" setup rex <"$setup_stdin") || setup_status=$?
             else
-                setup_out=$("$tsk_bin" setup rex) || setup_status=$?
+                setup_out=$("$sheeptsk_bin" setup rex) || setup_status=$?
             fi
             [ -z "$setup_out" ] || printf '%s\n' "$setup_out"
             if [ "$setup_status" -ne 0 ]; then
-                printf '\ntsk setup rex failed; install succeeded.\n' >&2
+                printf '\nsheeptsk setup rex failed; install succeeded.\n' >&2
                 rex_wrap=rex_setup
             else
                 # The closing line names the board key setup actually bound: a declined
@@ -332,14 +332,14 @@ maybe_setup_rex() {
 # Returns 3 when the installed binary predates the probe (no `embedded` line): the caller
 # keeps the plain nudge rather than staying silent about a skill it could not inspect.
 refresh_agent_skills() {
-    states=$("$tsk_bin" setup --skill-states 2>/dev/null) || states=
+    states=$("$sheeptsk_bin" setup --skill-states 2>/dev/null) || states=
     embedded=$(printf '%s\n' "$states" | awk -F'\t' '$1 == "embedded" {print $2; exit}')
     [ -n "$embedded" ] || return 3
     outdated=$(printf '%s\n' "$states" | awk -F'\t' '$2 == "outdated" {printf "%s%s", sep, $1; sep=" "}')
     outdated_list=$(printf '%s\n' "$states" | awk -F'\t' '$2 == "outdated" {printf "%s%s (%s)", sep, $1, ($3 == "-" ? "unknown version" : "v" $3); sep=", "}')
     missing=$(printf '%s\n' "$states" | awk -F'\t' '$2 == "missing" {printf "%s%s", sep, $1; sep=" "}')
     installed=$(printf '%s\n' "$states" | awk -F'\t' '$2 == "current" || $2 == "outdated" {printf "%s%s", sep, $1; sep=" "}')
-    printf '%s\n' "$states" | awk -F'\t' '$2 == "blocked-symlink" {printf "tsk skill for %s not refreshed: %s is a symlink\n", $1, $4}' >&2
+    printf '%s\n' "$states" | awk -F'\t' '$2 == "blocked-symlink" {printf "sheeptsk skill for %s not refreshed: %s is a symlink\n", $1, $4}' >&2
     [ -n "$outdated$missing$installed" ] || return 1
 
     if [ -n "$outdated" ]; then
@@ -347,11 +347,11 @@ refresh_agent_skills() {
         if [ -z "${CI:-}" ]; then
             if [ -t 0 ]; then
                 printf '\n' >&2
-                printf 'tsk skill installed for %s; update to v%s? [Y/n] ' "$outdated_list" "$embedded" >&2
+                printf 'sheeptsk skill installed for %s; update to v%s? [Y/n] ' "$outdated_list" "$embedded" >&2
                 read -r answer || true
             elif sh -c 'exec <>/dev/tty' 2>/dev/null; then
                 printf '\n' >&2
-                printf 'tsk skill installed for %s; update to v%s? [Y/n] ' "$outdated_list" "$embedded" >&2
+                printf 'sheeptsk skill installed for %s; update to v%s? [Y/n] ' "$outdated_list" "$embedded" >&2
                 read -r answer </dev/tty || true
             fi
         fi
@@ -362,16 +362,16 @@ refresh_agent_skills() {
             *)
                 updated=
                 for id in $outdated; do
-                    if setup_error=$("$tsk_bin" setup "$id" </dev/null 2>&1 >/dev/null); then
+                    if setup_error=$("$sheeptsk_bin" setup "$id" </dev/null 2>&1 >/dev/null); then
                         updated="$updated${updated:+ }$id"
                     else
-                        printf '\ntsk setup %s failed; install succeeded.\n' "$id" >&2
+                        printf '\nsheeptsk setup %s failed; install succeeded.\n' "$id" >&2
                         [ -z "$setup_error" ] || printf '%s\n' "$setup_error" | sed 's/^/    /' >&2
                         skills_wrap=nudge
                     fi
                 done
                 if [ -n "$updated" ]; then
-                    printf '\nUpdated the tsk skill for %s.\n' "$(printf '%s' "$updated" | sed 's/ /, /g')"
+                    printf '\nUpdated the sheeptsk skill for %s.\n' "$(printf '%s' "$updated" | sed 's/ /, /g')"
                 fi
                 ;;
         esac
@@ -388,7 +388,7 @@ refresh_agent_skills() {
 
 maybe_setup_agent_skills() {
     [ "$post_install_setup" = 1 ] || return 0
-    [ -x "$tsk_bin" ] || return 0
+    [ -x "$sheeptsk_bin" ] || return 0
     detected_ids=
     legacy_detection=1
     if [ -n "$update_mode" ]; then
@@ -402,7 +402,7 @@ maybe_setup_agent_skills() {
         esac
     fi
     if [ -n "$legacy_detection" ]; then
-        detected_ids=$("$tsk_bin" setup --detected-ids 2>/dev/null) || detected_ids=
+        detected_ids=$("$sheeptsk_bin" setup --detected-ids 2>/dev/null) || detected_ids=
         detected_ids=$(printf '%s' "$detected_ids" | tr -s '[:space:]' ' ' | sed 's/^ *//;s/ *$//')
     fi
     [ -n "$detected_ids" ] || return 0
@@ -417,11 +417,11 @@ maybe_setup_agent_skills() {
     id_list=$(printf '%s' "$detected_ids" | sed 's/ /, /g')
     if [ -t 0 ]; then
         printf '\n' >&2
-        printf 'Agents detected: %s. Install the tsk skill for them? [y/N] ' "$id_list" >&2
+        printf 'Agents detected: %s. Install the sheeptsk skill for them? [y/N] ' "$id_list" >&2
         read -r answer || true
     elif sh -c 'exec <>/dev/tty' 2>/dev/null; then
         printf '\n' >&2
-        printf 'Agents detected: %s. Install the tsk skill for them? [y/N] ' "$id_list" >&2
+        printf 'Agents detected: %s. Install the sheeptsk skill for them? [y/N] ' "$id_list" >&2
         read -r answer </dev/tty || true
         setup_stdin=/dev/tty
     else
@@ -430,15 +430,15 @@ maybe_setup_agent_skills() {
     fi
     case $answer in
         y|Y|yes|YES)
-            printf '\nRunning tsk setup agents...\n\n'
+            printf '\nRunning sheeptsk setup agents...\n\n'
             setup_status=0
             if [ -n "$setup_stdin" ]; then
-                "$tsk_bin" setup agents --yes <"$setup_stdin" || setup_status=$?
+                "$sheeptsk_bin" setup agents --yes <"$setup_stdin" || setup_status=$?
             else
-                "$tsk_bin" setup agents --yes || setup_status=$?
+                "$sheeptsk_bin" setup agents --yes || setup_status=$?
             fi
             if [ "$setup_status" -ne 0 ]; then
-                printf '\ntsk setup agents --yes failed; install succeeded.\n' >&2
+                printf '\nsheeptsk setup agents --yes failed; install succeeded.\n' >&2
                 skills_wrap=nudge
             fi
             ;;
@@ -452,7 +452,7 @@ maybe_setup_herdr
 maybe_setup_rex
 maybe_setup_agent_skills
 
-printf '\nDone. Run tsk in a project directory to open the board'
+printf '\nDone. Run sheeptsk in a project directory to open the board'
 if [ "$herdr_wrap" = board_prefix ]; then
     printf ', or press prefix+t in Herdr.\n'
 elif [ "$rex_wrap" = keys ]; then
@@ -465,26 +465,26 @@ rex_row=
 agent_row=
 if [ "$post_install_setup" = 1 ]; then
     if [ "$herdr_wrap" = board_setup ]; then
-        herdr_row='    Herdr plugin:  tsk setup herdr'
+        herdr_row='    Herdr plugin:  sheeptsk setup herdr'
     fi
     if [ "$rex_wrap" = rex_setup ]; then
-        rex_row='    Rex keys:      tsk setup rex'
+        rex_row='    Rex keys:      sheeptsk setup rex'
     fi
     if [ "$skills_wrap" = nudge ]; then
-        agent_row='    Agent skills:  tsk setup'
+        agent_row='    Agent skills:  sheeptsk setup'
     fi
 else
-    # Custom TSK_INSTALL_DIR: the installer never ran setup, so say why and name the
+    # Custom SHEEPTSK_INSTALL_DIR: the installer never ran setup, so say why and name the
     # full binary path, which may not be on PATH. The agent row is unconditional here:
     # detection would have required executing the published binary.
     printf '\nCustom install directory: setup was not run. When you are ready:\n'
     if [ "$herdr_wrap" = board_setup ]; then
-        herdr_row="    Herdr plugin:  $tsk_bin setup herdr"
+        herdr_row="    Herdr plugin:  $sheeptsk_bin setup herdr"
     fi
     if [ "$rex_wrap" = rex_setup ]; then
-        rex_row="    Rex keys:      $tsk_bin setup rex"
+        rex_row="    Rex keys:      $sheeptsk_bin setup rex"
     fi
-    agent_row="    Agent skills:  $tsk_bin setup"
+    agent_row="    Agent skills:  $sheeptsk_bin setup"
 fi
 if [ -n "$herdr_row" ] || [ -n "$rex_row" ] || [ -n "$agent_row" ]; then
     printf '\n'

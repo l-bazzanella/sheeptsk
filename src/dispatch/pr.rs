@@ -2,7 +2,7 @@
 //! merging it from the cleanup card or `--merge`, and confirming a squash or rebase merge so
 //! cleanup may delete a branch that git ancestry alone reads as unmerged.
 //!
-//! tsk stores nothing about pull requests: `gh` finds the PR from the dispatch's branch name
+//! sheeptsk stores nothing about pull requests: `gh` finds the PR from the dispatch's branch name
 //! every time. Every call goes through the [`DispatchHost`] seam, so tests use a fake `gh`.
 
 use std::path::Path;
@@ -85,7 +85,7 @@ impl PrLookupError {
 /// What `gh pr view <branch>` found: a PR, no PR for the branch, or no answer.
 pub type PrLookup = Result<Option<PullRequest>, PrLookupError>;
 
-/// Why a task's pull request cannot be merged from tsk. Each has a stable CLI code.
+/// Why a task's pull request cannot be merged from sheeptsk. Each has a stable CLI code.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum MergeRefusal {
     GhUnavailable(PrLookupError),
@@ -113,7 +113,7 @@ impl MergeRefusal {
             Self::GhUnavailable(error) => error.message(),
             Self::NoPr => "no pull request for the branch".into(),
             Self::NotOpen(PrState::Merged) => {
-                "pull request is already merged; tsk clean (without --merge) cleans it".into()
+                "pull request is already merged; sheeptsk clean (without --merge) cleans it".into()
             }
             Self::NotOpen(state) => format!("pull request is {}", state.name()),
             Self::BaseMismatch { pr_base, base } => {
@@ -206,7 +206,7 @@ pub struct MergeRow {
 pub struct MergeOutcome {
     pub pr: PullRequest,
     pub method: MergeMethod,
-    /// `Some(true)`: the remote branch is still there (tsk never deletes it); `None`: unknown.
+    /// `Some(true)`: the remote branch is still there (sheeptsk never deletes it); `None`: unknown.
     pub remote_branch_left: Option<bool>,
 }
 
@@ -698,13 +698,13 @@ mod tests {
             (MergeMethod::Squash, "--squash"),
             (MergeMethod::Rebase, "--rebase"),
         ] {
-            let args = merge_args("tsk/t1-x", method, "abc");
+            let args = merge_args("sheeptsk/t1-x", method, "abc");
             assert_eq!(
                 args,
                 [
                     "pr",
                     "merge",
-                    "tsk/t1-x",
+                    "sheeptsk/t1-x",
                     flag,
                     "--match-head-commit",
                     "abc"
@@ -760,7 +760,7 @@ mod tests {
         Dispatch {
             argv: Vec::new(),
             worktree: "/tmp/w".into(),
-            branch: "tsk/t1-x".into(),
+            branch: "sheeptsk/t1-x".into(),
             base: Some("origin/main".into()),
             base_ref: Some(base_ref.into()),
             base_commit: None,

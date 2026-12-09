@@ -9,7 +9,7 @@ struct Temp(PathBuf);
 impl Temp {
     fn new() -> Self {
         let path = env::temp_dir().join(format!(
-            "tsk-setup-unit-{}-{}",
+            "sheeptsk-setup-unit-{}-{}",
             std::process::id(),
             NEXT.fetch_add(1, Ordering::Relaxed)
         ));
@@ -56,7 +56,7 @@ fn windows_setup_rejects_a_junction_ancestor_before_creating_directories() {
 #[cfg(windows)]
 #[test]
 fn windows_generated_assets_are_filtered_and_pin_the_installed_binary() {
-    let binary = Path::new(r"C:\Program Files\O'Brien\tsk.exe");
+    let binary = Path::new(r"C:\Program Files\O'Brien\sheeptsk.exe");
     let assets = managed_assets(binary, "9.8.7").unwrap();
     let manifest = assets
         .iter()
@@ -100,20 +100,20 @@ fn windows_generated_assets_are_filtered_and_pin_the_installed_binary() {
         .find(|(name, _)| *name == "scripts/open-board.ps1")
         .unwrap()
         .1;
-    assert!(board.contains(r"$pluginBin = 'C:\Program Files\O''Brien\tsk.exe'"));
-    assert!(!board.contains("$env:TSK_BIN"));
-    assert!(!board.contains(r"target\release\tsk.exe"));
+    assert!(board.contains(r"$pluginBin = 'C:\Program Files\O''Brien\sheeptsk.exe'"));
+    assert!(!board.contains("$env:SHEEPTSK_BIN"));
+    assert!(!board.contains(r"target\release\sheeptsk.exe"));
 }
 
 #[cfg(windows)]
 #[test]
-fn windows_bare_tsk_path_lookup_resolves_the_exe_suffix() {
+fn windows_bare_sheeptsk_path_lookup_resolves_the_exe_suffix() {
     let temp = Temp::new();
-    let executable = temp.0.join("tsk.exe");
+    let executable = temp.0.join("sheeptsk.exe");
     fs::write(&executable, b"fixture").unwrap();
 
     assert_eq!(
-        resolve_installed_binary(Path::new("tsk"), temp.0.as_os_str(), &executable).unwrap(),
+        resolve_installed_binary(Path::new("sheeptsk"), temp.0.as_os_str(), &executable).unwrap(),
         executable
     );
 }
@@ -187,7 +187,7 @@ fn upgrade_replaces_one_registration_and_removes_only_the_intact_old_root() {
         if args.starts_with(&["plugin", "link"]) {
             registry
                 .borrow_mut()
-                .insert("herdr-tsk".into(), args[2].into());
+                .insert("herdr-sheeptsk".into(), args[2].into());
         }
         Ok(serde_json::json!({"result":{"plugins":registry.borrow().iter().map(|(id,root)|serde_json::json!({"plugin_id":id,"plugin_root":root})).collect::<Vec<_>>()}}).to_string())
     };
@@ -213,7 +213,7 @@ fn upgrade_replaces_one_registration_and_removes_only_the_intact_old_root() {
     assert!(!a.root.exists());
     assert!(b.root.exists());
     assert_eq!(registry.borrow().len(), 1);
-    assert_eq!(registry.borrow()["herdr-tsk"], b.root);
+    assert_eq!(registry.borrow()["herdr-sheeptsk"], b.root);
     assert_eq!(fs::read_dir(b.root.parent().unwrap()).unwrap().count(), 1);
     let doc = fs::read_to_string(b.root.join("herdr-plugin.toml"))
         .unwrap()
@@ -244,7 +244,7 @@ fn a_registration_whose_root_is_gone_is_reported_before_relinking() {
         if args.starts_with(&["plugin", "link"]) {
             *registered.borrow_mut() = Some(args[2].into());
         }
-        Ok(serde_json::json!({"result":{"plugins":registered.borrow().iter().map(|p|serde_json::json!({"plugin_id":"herdr-tsk","plugin_root":p})).collect::<Vec<_>>()}}).to_string())
+        Ok(serde_json::json!({"result":{"plugins":registered.borrow().iter().map(|p|serde_json::json!({"plugin_id":"herdr-sheeptsk","plugin_root":p})).collect::<Vec<_>>()}}).to_string())
     };
     let mut notices = Vec::new();
     let result = run_at(
@@ -293,7 +293,7 @@ fn a_gone_registration_path_with_terminal_controls_is_escaped() {
         if args.starts_with(&["plugin", "link"]) {
             *registered.borrow_mut() = Some(args[2].into());
         }
-        Ok(serde_json::json!({"result":{"plugins":registered.borrow().iter().map(|p|serde_json::json!({"plugin_id":"herdr-tsk","plugin_root":p})).collect::<Vec<_>>()}}).to_string())
+        Ok(serde_json::json!({"result":{"plugins":registered.borrow().iter().map(|p|serde_json::json!({"plugin_id":"herdr-sheeptsk","plugin_root":p})).collect::<Vec<_>>()}}).to_string())
     };
     let mut notices = Vec::new();
     run_at(
@@ -327,7 +327,7 @@ fn unsuccessful_upgrade_keeps_previous_registration_and_assets() {
             }
             *old.borrow_mut() = Some(args[2].into());
         }
-        Ok(serde_json::json!({"result":{"plugins":old.borrow().iter().map(|p|serde_json::json!({"plugin_id":"herdr-tsk","plugin_root":p})).collect::<Vec<_>>()}}).to_string())
+        Ok(serde_json::json!({"result":{"plugins":old.borrow().iter().map(|p|serde_json::json!({"plugin_id":"herdr-sheeptsk","plugin_root":p})).collect::<Vec<_>>()}}).to_string())
     };
     let a = run_at(
         &config,
@@ -379,7 +379,7 @@ fn descriptor_writes_and_cleanup_stay_pinned_after_parent_swap() {
 #[test]
 fn cleanup_keeps_external_checkout_and_tolerates_missing_roots() {
     let temp = Temp::new();
-    let base = Dir::open(&temp.0.join("tsk-plugins"), true).unwrap();
+    let base = Dir::open(&temp.0.join("sheeptsk-plugins"), true).unwrap();
     let current = base.child(Path::new("current"), true).unwrap();
     let checkout = temp.0.join("checkout");
     fs::create_dir(&checkout).unwrap();
@@ -410,7 +410,7 @@ fn cleanup_preserves_modified_or_incomplete_managed_roots() {
             if args.starts_with(&["plugin", "link"]) {
                 *registry.borrow_mut() = Some(args[2].into());
             }
-            Ok(serde_json::json!({"result":{"plugins":registry.borrow().iter().map(|p|serde_json::json!({"plugin_id":"herdr-tsk","plugin_root":p})).collect::<Vec<_>>()}}).to_string())
+            Ok(serde_json::json!({"result":{"plugins":registry.borrow().iter().map(|p|serde_json::json!({"plugin_id":"herdr-sheeptsk","plugin_root":p})).collect::<Vec<_>>()}}).to_string())
         };
         let a = run_at(
             &config,
@@ -461,8 +461,8 @@ fn cleanup_preserves_modified_or_incomplete_managed_roots() {
 #[test]
 fn cleanup_never_removes_an_unexpected_file_from_a_stale_managed_root() {
     let temp = Temp::new();
-    let base = Dir::open(&temp.0.join("tsk-plugins"), true).unwrap();
-    let binary = temp.0.join("bin/tsk");
+    let base = Dir::open(&temp.0.join("sheeptsk-plugins"), true).unwrap();
+    let binary = temp.0.join("bin/sheeptsk");
     let assets = managed_assets(&binary, "0.5.0").unwrap();
     let stale_name = asset_root_name(&assets);
     let stale = base.child(Path::new(&stale_name), true).unwrap();
@@ -471,20 +471,20 @@ fn cleanup_never_removes_an_unexpected_file_from_a_stale_managed_root() {
         fs::write(stale.path.join(name), text).unwrap();
     }
     let unexpected = scripts.path.join("keep-me.txt");
-    fs::write(&unexpected, "not owned by tsk").unwrap();
+    fs::write(&unexpected, "not owned by sheeptsk").unwrap();
     let current = base.child(Path::new("current"), true).unwrap();
 
     cleanup_old(&base, &current, &stale.path)
         .expect_err("unexpected file must prevent complete cleanup");
 
-    assert_eq!(fs::read_to_string(unexpected).unwrap(), "not owned by tsk");
+    assert_eq!(fs::read_to_string(unexpected).unwrap(), "not owned by sheeptsk");
 }
 
 #[test]
 fn asset_root_name_has_a_fixed_byte_encoding_and_known_digest() {
     assert_eq!(
         asset_root_name(&[("a", "hello".into()), ("notes", "world\n".into())]),
-        "2e96f2c494750a92"
+        "d467809cbaa19819"
     );
     assert_ne!(
         asset_root_name(&[("ab", "c".into())]),
@@ -510,7 +510,7 @@ fn setup_replaces_source_checkout_and_missing_registrations_without_deleting_sou
             if args.starts_with(&["plugin", "link"]) {
                 *registered.borrow_mut() = args[2].into();
             }
-            Ok(serde_json::json!({"result":{"plugins":[{"plugin_id":"herdr-tsk","plugin_root":*registered.borrow()}]}}).to_string())
+            Ok(serde_json::json!({"result":{"plugins":[{"plugin_id":"herdr-sheeptsk","plugin_root":*registered.borrow()}]}}).to_string())
         };
         let result = run_at(
             &config,
@@ -547,23 +547,23 @@ fn backup_name_is_utc_timestamp_and_suffixes_collisions() {
         "19700101-000000"
     );
     let name = backup_file_name(known, &mut |_| Ok(false)).unwrap();
-    assert_eq!(name, "config.toml.tsk-backup-20260912-143022");
+    assert_eq!(name, "config.toml.sheeptsk-backup-20260912-143022");
     let mut taken = std::collections::BTreeSet::from([name.clone()]);
     let collided = backup_file_name(known, &mut |candidate: &str| {
         Ok(!taken.insert(candidate.to_owned()))
     })
     .unwrap();
-    assert_eq!(collided, "config.toml.tsk-backup-20260912-143022-1");
+    assert_eq!(collided, "config.toml.sheeptsk-backup-20260912-143022-1");
     let twice =
         backup_file_name(known, &mut |candidate: &str| Ok(taken.contains(candidate))).unwrap();
-    assert_eq!(twice, "config.toml.tsk-backup-20260912-143022-2");
+    assert_eq!(twice, "config.toml.sheeptsk-backup-20260912-143022-2");
 }
 
 #[test]
 fn generated_backup_name_matches_the_documented_pattern() {
     let name = backup_file_name(std::time::SystemTime::now(), &mut |_| Ok(false)).unwrap();
     let stamp = name
-        .strip_prefix("config.toml.tsk-backup-")
+        .strip_prefix("config.toml.sheeptsk-backup-")
         .expect("prefix");
     let parts: Vec<&str> = stamp.split('-').collect();
     assert!(parts.len() == 2 || parts.len() == 3, "{stamp}");
@@ -584,7 +584,7 @@ fn old_herdr_is_refused_before_any_write_with_an_actionable_message() {
     let err = require_min_herdr("herdr 0.6.8\n").unwrap_err().to_string();
     assert_eq!(
         err,
-        "herdr 0.6.8 found; tsk needs 0.9.0 or newer. Update Herdr, then run tsk setup herdr again"
+        "herdr 0.6.8 found; sheeptsk needs 0.9.0 or newer. Update Herdr, then run sheeptsk setup herdr again"
     );
     // Herdr's supported Windows distribution is published from the 0.9 preview line.
     assert!(require_min_herdr("herdr 0.9.0-preview").is_ok());
@@ -630,7 +630,7 @@ fn setup_lock_is_released_while_a_forked_child_still_shares_it() {
     use std::os::unix::process::CommandExt;
     // The injected fork shares every open descriptor of its process until released: run it
     // in a child test process so sibling tests' files never leak into it.
-    const CHILD: &str = "TSK_SETUP_LOCK_FORK_CHILD";
+    const CHILD: &str = "SHEEPTSK_SETUP_LOCK_FORK_CHILD";
     if env::var_os(CHILD).is_none() {
         let output = Command::new(env::current_exe().unwrap())
             .args([
@@ -682,7 +682,7 @@ fn setup_lock_is_released_while_a_forked_child_still_shares_it() {
         if args.starts_with(&["plugin", "link"]) {
             registry
                 .borrow_mut()
-                .insert("herdr-tsk".into(), args[2].into());
+                .insert("herdr-sheeptsk".into(), args[2].into());
         }
         Ok(serde_json::json!({"result":{"plugins":registry.borrow().iter().map(|(id,root)|serde_json::json!({"plugin_id":id,"plugin_root":root})).collect::<Vec<_>>()}}).to_string())
     };
@@ -736,7 +736,7 @@ fn a_symlinked_config_file_is_edited_in_place_and_the_link_kept() {
         if args.starts_with(&["plugin", "link"]) {
             *registered.borrow_mut() = Some(args[2].into());
         }
-        Ok(serde_json::json!({"result":{"plugins":registered.borrow().iter().map(|p|serde_json::json!({"plugin_id":"herdr-tsk","plugin_root":p})).collect::<Vec<_>>()}}).to_string())
+        Ok(serde_json::json!({"result":{"plugins":registered.borrow().iter().map(|p|serde_json::json!({"plugin_id":"herdr-sheeptsk","plugin_root":p})).collect::<Vec<_>>()}}).to_string())
     };
     let result = run_at(
         &config,
@@ -753,10 +753,10 @@ fn a_symlinked_config_file_is_edited_in_place_and_the_link_kept() {
         .is_symlink());
     assert_eq!(fs::read_link(&config).unwrap(), target);
     let updated = fs::read_to_string(&target).unwrap();
-    assert!(updated.contains("# dotfiles") && updated.contains("herdr-tsk.quick-capture"));
+    assert!(updated.contains("# dotfiles") && updated.contains("herdr-sheeptsk.quick-capture"));
     assert_eq!(result.backup.unwrap().parent(), Some(dotfiles.as_path()));
-    assert!(result.root.starts_with(home.join("tsk-plugins")));
-    assert!(!dotfiles.join("tsk-plugins").exists());
+    assert!(result.root.starts_with(home.join("sheeptsk-plugins")));
+    assert!(!dotfiles.join("sheeptsk-plugins").exists());
 }
 
 #[test]

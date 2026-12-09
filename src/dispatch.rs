@@ -22,7 +22,7 @@ pub use pr::{MergeError, MergeOutcome, MergeRow, PrLookup, PrLookupError, PrProb
 /// Cleanup metadata queries (full untracked-file status, merge-base ancestry) read a real
 /// checkout rather than a quick plumbing ref, so git_base's 250ms metadata deadline false-times
 /// out on an ordinarily slow repo. Bounded finitely so an unusually stuck repo still converges
-/// instead of hanging a `tsk clean`.
+/// instead of hanging a `sheeptsk clean`.
 const CLEANUP_QUERY_TIMEOUT: Duration = Duration::from_secs(10);
 
 /// Dedicated timeout for cleanup's worktree listings, full untracked-file status and
@@ -42,7 +42,7 @@ fn cleanup_inspection_error(operation: &str, error: String) -> String {
     }
 }
 
-pub const NO_ASSIGNEE: &str = "no agent assigned, use tsk edit T<n> --assignee <name>";
+pub const NO_ASSIGNEE: &str = "no agent assigned, use sheeptsk edit T<n> --assignee <name>";
 /// The board's wording of the same refusal: there `@` assigns, and with no profile it opens nothing.
 pub const BOARD_NO_ASSIGNEE: &str = "no agent assigned: press @ or add a profile to config.toml";
 pub const NO_HOST: &str = "dispatch works inside Herdr or Rex";
@@ -903,7 +903,7 @@ pub trait DispatchHost {
         Err("workspace close is not supported by this host".into())
     }
     /// Record that a Windows removal of the worktree in `workspace_id` is under way (`true`)
-    /// or settled (`false`). The mark outlives tsk.
+    /// or settled (`false`). The mark outlives sheeptsk.
     fn mark_removal(&mut self, _workspace_id: &str, _started: bool) {}
     /// What a marked removal that never settled left behind, or `None` when none is marked or
     /// the worktree holds changes other than the removal's deletions.
@@ -1049,7 +1049,7 @@ impl LaunchBatch {
 
 /// How long dispatch waits for Herdr to detect the launched agent before leaving it unnamed.
 /// Generous: an agent's first start can take many seconds (on Windows above all, or behind a
-/// first-run prompt). Neither the board nor `tsk dispatch` waits on it: the board names from
+/// first-run prompt). Neither the board nor `sheeptsk dispatch` waits on it: the board names from
 /// a thread, the CLI from a detached helper process.
 const AGENT_DETECTION_TIMEOUT: Duration = Duration::from_secs(30);
 const AGENT_DETECTION_POLL: Duration = Duration::from_millis(250);
@@ -1076,7 +1076,7 @@ pub struct SystemDispatchHost {
     rex_pending: std::collections::HashMap<String, (PathBuf, PathBuf)>,
     /// The Rex CLI: `rex` from PATH. Tests point it at a stub.
     rex: PathBuf,
-    /// The Rex session tsk runs in (`REX_SESSION`), where a dispatch opens its tab.
+    /// The Rex session sheeptsk runs in (`REX_SESSION`), where a dispatch opens its tab.
     rex_session: Option<String>,
 }
 
@@ -1093,14 +1093,14 @@ impl SystemDispatchHost {
     }
 
     /// The host of this process: the one [`HostKind::detect`] names, opening Rex dispatch tabs
-    /// in the session tsk runs in.
+    /// in the session sheeptsk runs in.
     pub fn detected(state_dir: impl Into<PathBuf>) -> Self {
         Self::in_state_dir(state_dir)
             .on(HostKind::detect())
             .in_rex_session(HostKind::rex_session())
     }
 
-    /// Open Rex dispatch tabs in `session`, the session tsk runs in. Tests name the stub's.
+    /// Open Rex dispatch tabs in `session`, the session sheeptsk runs in. Tests name the stub's.
     pub fn in_rex_session(mut self, session: Option<String>) -> Self {
         self.rex_session = session;
         self
@@ -1145,7 +1145,7 @@ impl SystemDispatchHost {
             .state_dir
             .join("launchers")
             .join(launcher_file_name(workspace_id, HostPlatform::native()));
-        // The pane resolves a relative path against the worktree, not where tsk wrote it.
+        // The pane resolves a relative path against the worktree, not where sheeptsk wrote it.
         std::path::absolute(&path)
             .map_err(|error| format!("could not resolve {}: {error}", path.display()))
     }
@@ -1207,7 +1207,7 @@ fn worktree_in_use(worktree: &Path) -> Result<bool, String> {
 /// Where [`worktree_in_use`] moves a checkout for the moment of its check.
 fn checked_aside(worktree: &Path) -> PathBuf {
     let mut aside = worktree.as_os_str().to_owned();
-    aside.push(".tsk-cleanup-check");
+    aside.push(".sheeptsk-cleanup-check");
     PathBuf::from(aside)
 }
 
@@ -1237,7 +1237,7 @@ fn unwritten_launcher(_workspace_id: &str) -> Result<PathBuf, String> {
 #[cfg(test)]
 fn unwritten_launcher(workspace_id: &str) -> Result<PathBuf, String> {
     let name = launcher_file_name(workspace_id, HostPlatform::Unix);
-    Ok(PathBuf::from(format!("/tsk/launchers/{name}")))
+    Ok(PathBuf::from(format!("/sheeptsk/launchers/{name}")))
 }
 
 /// One launcher per Herdr workspace: a relaunch in the same workspace replaces it, and cleanup
@@ -1990,11 +1990,11 @@ pub fn spawn_agent_naming(host_kind: HostKind, naming: AgentNaming) -> std::thre
     })
 }
 
-/// Name the dispatched agent from a detached `tsk --name-agent` process, so `tsk dispatch`
+/// Name the dispatched agent from a detached `sheeptsk --name-agent` process, so `sheeptsk dispatch`
 /// returns as soon as its output is written while the helper waits for Herdr's detection.
 pub fn spawn_agent_naming_process(naming: &AgentNaming) -> Result<(), String> {
     let executable =
-        std::env::current_exe().map_err(|error| format!("could not find tsk: {error}"))?;
+        std::env::current_exe().map_err(|error| format!("could not find sheeptsk: {error}"))?;
     agent_naming_command(&executable, naming)
         .spawn()
         .map(drop)
@@ -2034,7 +2034,7 @@ const CREATE_NO_WINDOW: u32 = 0x0800_0000;
 #[cfg(windows)]
 const CREATE_NEW_PROCESS_GROUP: u32 = 0x0000_0200;
 
-/// The `tsk --name-agent` helper's whole job. Best effort: every failure leaves the agent
+/// The `sheeptsk --name-agent` helper's whole job. Best effort: every failure leaves the agent
 /// unnamed. The helper is Herdr's: only a Herdr dispatch starts it, and it reads no
 /// environment to find its host.
 pub fn name_agent(pane_id: &str, name: &str) {
@@ -2590,7 +2590,7 @@ fn inspect_planned(
     if owned_elsewhere(record, host_kind) {
         return Err(CleanupError::OtherHost(record.host));
     }
-    // A removal tsk started and never saw finish (tsk exited, or git stopped midway) left
+    // A removal sheeptsk started and never saw finish (sheeptsk exited, or git stopped midway) left
     // deleted files that would otherwise read as uncommitted work, forever.
     if let Some(RemovalState::Partial { registered }) = host
         .interrupted_removal(project, Path::new(&record.worktree), &record.session)
@@ -2748,7 +2748,7 @@ pub fn clean_planned_with_host(
 }
 
 /// The outcome for a workspace this cleanup did not close: inside Herdr, one the inspection
-/// did not find was already closed; outside a host, tsk never looks, so it is kept.
+/// did not find was already closed; outside a host, sheeptsk never looks, so it is kept.
 pub fn untouched_workspace(
     host_kind: HostKind,
     inspection: &CleanupInspection,
@@ -2832,7 +2832,7 @@ fn remove_windows_worktree(
         return Err(CleanupError::DirtyWorktree);
     }
     // Marked once git starts and until the removal is known to have finished or touched
-    // nothing: if tsk exits or git stops midway, the next inspection reads git's deletions
+    // nothing: if sheeptsk exits or git stops midway, the next inspection reads git's deletions
     // as a partial removal rather than as uncommitted work.
     let workspace = &preview.record.session;
     let Err(error) = host.remove_marked_worktree(project, worktree, workspace) else {
@@ -2892,7 +2892,7 @@ fn partly_removed(record: &Dispatch, registered: bool) -> CleanupError {
 /// What a mark of a started Windows removal holds.
 const REMOVAL_STARTED: &[u8] = b"git worktree remove started\n";
 
-/// `git worktree remove`. On Windows its Git tree outlives tsk, because a removal stopped
+/// `git worktree remove`. On Windows its Git tree outlives sheeptsk, because a removal stopped
 /// midway strands a half-deleted checkout, and `started` runs once Git is running.
 fn system_remove_git_worktree(
     project: &Path,
@@ -2905,7 +2905,7 @@ fn system_remove_git_worktree(
     let args = ["worktree", "remove", worktree];
     let output = if cfg!(windows) {
         let mut nothing = || {};
-        crate::git_base::git_process_output_outliving_tsk(
+        crate::git_base::git_process_output_outliving_sheeptsk(
             project,
             &args,
             WINDOWS_REMOVAL_TIMEOUT,
@@ -3174,7 +3174,7 @@ pub enum StartRoute {
     NoLaunch { reason: &'static str },
 }
 
-/// The no-launch reason when tsk runs outside any host (Herdr or Rex).
+/// The no-launch reason when sheeptsk runs outside any host (Herdr or Rex).
 pub const NO_LAUNCH_NO_HOST: &str = "outside Herdr or Rex";
 /// The no-launch reason for a desk task.
 pub const NO_LAUNCH_DESK: &str = "desk task has no repository";
@@ -3197,7 +3197,7 @@ pub fn owned_elsewhere(record: &Dispatch, host_kind: HostKind) -> bool {
 }
 
 /// Why an assigned task's start cannot launch at all, so it is a plain start instead of a
-/// refusal: tsk is outside any host, or the task is on the desk. Every other launch refusal
+/// refusal: sheeptsk is outside any host, or the task is on the desk. Every other launch refusal
 /// (profile, base, git, Herdr failures) still leaves the task unstarted.
 pub fn launch_unavailable(task: &Task, host_kind: HostKind) -> Option<&'static str> {
     if !host_kind.is_hosted() {
@@ -3214,7 +3214,7 @@ pub fn no_launch_message(reason: &str) -> String {
     format!("started · no launch: {reason}")
 }
 
-/// Route a start of `task` by `actor` (`you`, or the agent profile named by `TSK_AGENT`).
+/// Route a start of `task` by `actor` (`you`, or the agent profile named by `SHEEPTSK_AGENT`).
 ///
 /// A dispatched task asks Herdr whether its agent still runs in the workspace's root pane.
 /// Uncertainty never launches and never prompts: outside Herdr, or when Herdr cannot answer
@@ -3235,7 +3235,7 @@ pub enum AgentCheck {
     /// No live dispatched agent was asked about: unassigned, never dispatched, gone, or the
     /// assignee's own start.
     NotChecked,
-    /// A live dispatch record, but tsk runs outside any host, so its agent cannot be asked.
+    /// A live dispatch record, but sheeptsk runs outside any host, so its agent cannot be asked.
     NoHost,
     /// Herdr reports an agent in the recorded workspace's root pane, under its live name
     /// (`None` when the agent is unnamed). Whether it is the dispatched agent is checked
@@ -3514,7 +3514,7 @@ pub fn unsaved(start: ReleasedStart, error: &crate::store::StoreError) -> Releas
     }
 }
 
-/// Warnings for releases whose save after the launch failed, without the `tsk status:` prefix.
+/// Warnings for releases whose save after the launch failed, without the `sheeptsk status:` prefix.
 pub fn released_warnings(released: &[Released]) -> Vec<String> {
     released
         .iter()
@@ -3594,21 +3594,21 @@ pub enum Delivery {
     AgentWaiting,
     /// Herdr failed, before or during the send.
     Unreachable(String),
-    /// The pane's agent is not the one tsk dispatched (another agent, or one Herdr never
+    /// The pane's agent is not the one sheeptsk dispatched (another agent, or one Herdr never
     /// named `t<n>-<profile>`); nothing was sent.
     NotInPane,
-    /// tsk runs outside any host; nothing was sent.
+    /// sheeptsk runs outside any host; nothing was sent.
     NoHost,
     /// The dispatch belongs to another host; nothing was sent.
     OtherHost(AgentHost),
 }
 
-/// The message a reply delivery submits: `[tsk T<n> <label>]`, then the reply this action
+/// The message a reply delivery submits: `[sheeptsk T<n> <label>]`, then the reply this action
 /// stored, if any. Multi-line text stays intact; Herdr submits it as one message.
 pub fn delivery_text(number: u64, label: &str, reply: Option<&str>) -> String {
     match reply.map(str::trim).filter(|reply| !reply.is_empty()) {
-        Some(reply) => format!("[tsk T{number} {label}] {reply}"),
-        None => format!("[tsk T{number} {label}]"),
+        Some(reply) => format!("[sheeptsk T{number} {label}] {reply}"),
+        None => format!("[sheeptsk T{number} {label}]"),
     }
 }
 
@@ -3686,7 +3686,7 @@ pub struct ClosingMessage {
     /// `feedback` or `reply`, counted when there is more than one: `2 feedback entries`,
     /// `3 replies`.
     pub noun: String,
-    /// The body after `[tsk T<n> <label>]`, if any.
+    /// The body after `[sheeptsk T<n> <label>]`, if any.
     pub text: Option<String>,
     /// How many of your entries `text` carries.
     pub entries: usize,
@@ -4072,7 +4072,7 @@ fn check_inner(
         .get(&assignee)
         .ok_or_else(|| DispatchError::UnknownAgent(assignee.clone()))?
         .clone();
-    // The launched agent's `tsk` calls sign blocks and replies with its profile name.
+    // The launched agent's `sheeptsk` calls sign blocks and replies with its profile name.
     profile
         .env
         .insert(crate::domain::AGENT_ENV.to_string(), assignee.clone());
@@ -4100,7 +4100,7 @@ fn check_inner(
     })
 }
 
-/// What `tsk dispatch --show-prompt` prints: the launch a dispatch would run now.
+/// What `sheeptsk dispatch --show-prompt` prints: the launch a dispatch would run now.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct PromptPreview {
     pub number: u64,
@@ -4484,7 +4484,7 @@ pub fn launch_with_host(
                 record.worktree, record.branch
             )));
         }
-        // Nothing records this launch: take back what it created, or `tsk clean` never could.
+        // Nothing records this launch: take back what it created, or `sheeptsk clean` never could.
         return Err(match undo_launch(host, &record, &undo) {
             None => error,
             Some(left) => error.noting(&format!("left behind: {}", left.what)),
@@ -4832,9 +4832,9 @@ impl DispatchNames {
         Self { slug, label }
     }
 
-    /// `tsk/t<n>-<slug>`, or `tsk/t<n>` for an empty slug; `attempt` above 1 appends `-<attempt>`.
+    /// `sheeptsk/t<n>-<slug>`, or `sheeptsk/t<n>` for an empty slug; `attempt` above 1 appends `-<attempt>`.
     pub fn branch(&self, number: u64, attempt: u32) -> String {
-        let mut branch = format!("tsk/t{number}");
+        let mut branch = format!("sheeptsk/t{number}");
         if !self.slug.is_empty() {
             branch.push('-');
             branch.push_str(&self.slug);
@@ -4958,7 +4958,7 @@ fn system_branch_taken(project: &Path, branch: &str, root: Option<&Path>) -> Res
 /// Collision suffixes tried before dispatch gives up (`-2` through this).
 const MAX_NAME_ATTEMPT: u32 = 99;
 
-/// First of `tsk/t<n>-<slug>`, `…-2`, `…-3` that no branch or worktree holds. A failed check
+/// First of `sheeptsk/t<n>-<slug>`, `…-2`, `…-3` that no branch or worktree holds. A failed check
 /// refuses: guessing could hand the agent someone else's branch.
 fn free_branch(
     host: &mut impl DispatchHost,
@@ -5069,7 +5069,7 @@ mod tests {
         closed_ids: Vec<String>,
         /// What a workspace close returns instead of closing.
         close_error: Option<String>,
-        /// The state dir launchers go under; `C:\Users\Some One\tsk` when unset.
+        /// The state dir launchers go under; `C:\Users\Some One\sheeptsk` when unset.
         state_dir: Option<String>,
         /// What a failed Windows removal left; `Intact` when unset.
         left_behind: Option<RemovalState>,
@@ -5264,13 +5264,13 @@ mod tests {
         fn launcher_path(&self, workspace_id: &str) -> Result<PathBuf, String> {
             let name = launcher_file_name(workspace_id, self.platform());
             if !self.windows {
-                let state = self.state_dir.as_deref().unwrap_or("/home/some one/tsk");
+                let state = self.state_dir.as_deref().unwrap_or("/home/some one/sheeptsk");
                 return Ok(PathBuf::from(format!("{state}/launchers/{name}")));
             }
             let state = self
                 .state_dir
                 .as_deref()
-                .unwrap_or(r"C:\Users\Some One\tsk");
+                .unwrap_or(r"C:\Users\Some One\sheeptsk");
             Ok(PathBuf::from(format!(r"{state}\launchers\{name}")))
         }
 
@@ -5409,7 +5409,7 @@ mod tests {
 
     fn profiles() -> (PathBuf, AgentProfiles) {
         let path = std::env::temp_dir().join(format!(
-            "tsk-dispatch-profiles-{}-{}",
+            "sheeptsk-dispatch-profiles-{}-{}",
             std::process::id(),
             SEQ.fetch_add(1, Ordering::Relaxed)
         ));
@@ -5663,7 +5663,7 @@ mod tests {
             .expect("clock")
             .as_nanos();
         let seq = SEQ.fetch_add(1, Ordering::Relaxed);
-        let root = std::env::temp_dir().join(format!("tsk-dispatch-prunable-{nanos}-{seq}"));
+        let root = std::env::temp_dir().join(format!("sheeptsk-dispatch-prunable-{nanos}-{seq}"));
         let repo = root.join("repo");
         fs::create_dir_all(&repo).expect("repo dir");
         struct Guard(PathBuf);
@@ -5687,9 +5687,9 @@ mod tests {
         assert!(git(&["add", "."]).status.success());
         assert!(git(&[
             "-c",
-            "user.email=tsk@example.com",
+            "user.email=sheeptsk@example.com",
             "-c",
-            "user.name=tsk",
+            "user.name=sheeptsk",
             "commit",
             "-qm",
             "init",
@@ -5796,11 +5796,11 @@ mod tests {
         }
     }
 
-    /// Decode every `TskText '…'` value of a launcher, in order.
+    /// Decode every `SheepTskText '…'` value of a launcher, in order.
     fn launcher_values(script: &str) -> Vec<String> {
         use base64::{engine::general_purpose::STANDARD, Engine as _};
         script
-            .split("(TskText '")
+            .split("(SheepTskText '")
             .skip(1)
             .map(|rest| {
                 let encoded = &rest[..rest.find('\'').expect("closing quote")];
@@ -5832,14 +5832,14 @@ mod tests {
         assert_eq!(
             launcher_values(script),
             expected,
-            "the launcher sets TSK_AGENT before it starts the argv"
+            "the launcher sets SHEEPTSK_AGENT before it starts the argv"
         );
         assert_eq!(
             host.runs,
             vec![(
                 "w9:p1".to_string(),
                 "C:/Windows/System32/WindowsPowerShell/v1.0/powershell.exe -NoProfile \
-                 -ExecutionPolicy Bypass -File \"C:/Users/Some One/tsk/launchers/dispatch-w9.ps1\""
+                 -ExecutionPolicy Bypass -File \"C:/Users/Some One/sheeptsk/launchers/dispatch-w9.ps1\""
                     .to_string()
             )]
         );
@@ -5868,7 +5868,7 @@ mod tests {
         fs::remove_dir_all(path).expect("cleanup");
     }
 
-    /// Nothing records a launch that fails after the worktree exists, so no `tsk clean` could
+    /// Nothing records a launch that fails after the worktree exists, so no `sheeptsk clean` could
     /// ever remove it: the launch takes back what it created, and only that.
     #[test]
     fn a_failed_launch_takes_back_only_what_it_created() {
@@ -6038,7 +6038,7 @@ mod tests {
         });
         assert_eq!(
             error,
-            "pane gone; left behind: branch tsk/t1-ship-dispatch (branch changed)"
+            "pane gone; left behind: branch sheeptsk/t1-ship-dispatch (branch changed)"
         );
         assert_eq!(host.removed_herdr, 1);
         fs::remove_dir_all(path).expect("cleanup");
@@ -6115,7 +6115,7 @@ mod tests {
         );
         assert_eq!(
             error,
-            "disk full; left behind: branch tsk/t1-ship-dispatch (branch changed)"
+            "disk full; left behind: branch sheeptsk/t1-ship-dispatch (branch changed)"
         );
 
         // A relaunch typed into the recorded workspace's pane has nothing to take back.
@@ -6200,10 +6200,10 @@ mod tests {
     }
 
     /// The pane types one fixed line; task text and `env` values reach the agent only through
-    /// the launcher file, and never the stored record (tsk.json, `tsk list --json`, backups).
+    /// the launcher file, and never the stored record (tsk.json, `sheeptsk list --json`, backups).
     fn layered_profiles() -> AgentProfiles {
         let path = std::env::temp_dir().join(format!(
-            "tsk-dispatch-layered-{}-{}",
+            "sheeptsk-dispatch-layered-{}-{}",
             std::process::id(),
             SEQ.fetch_add(1, Ordering::Relaxed)
         ));
@@ -6233,7 +6233,7 @@ mod tests {
         let prompt = result.record.argv.last().expect("prompt");
         assert!(
             prompt.contains(&format!(
-                "`tsk status {} review --on coordinator --done",
+                "`sheeptsk status {} review --on coordinator --done",
                 result.number
             )),
             "{prompt}"
@@ -6256,7 +6256,7 @@ mod tests {
         // A leftover branch of the first name moves the preview on, as a dispatch would.
         let mut host = FakeHost {
             git: true,
-            taken: vec!["tsk/t1-ship-dispatch".into()],
+            taken: vec!["sheeptsk/t1-ship-dispatch".into()],
             ..FakeHost::default()
         };
         let preview = preview_prompt(&state, id, &profiles, None, &mut host).expect("preview");
@@ -6266,7 +6266,7 @@ mod tests {
         let prompt = preview.argv.last().expect("prompt");
         assert!(
             prompt.contains(
-                "tsk-t1-ship-dispatch-2 on branch tsk/t1-ship-dispatch-2, based on release."
+                "sheeptsk-t1-ship-dispatch-2 on branch sheeptsk/t1-ship-dispatch-2, based on release."
             ),
             "{prompt}"
         );
@@ -6324,7 +6324,7 @@ mod tests {
             .and_then(|task| task.dispatch.clone())
             .expect("record");
         record.worktree = "/work/kept-T1".into();
-        record.branch = "tsk/t1-kept".into();
+        record.branch = "sheeptsk/t1-kept".into();
         record.base = Some("upstream/release".into());
         record.base_remote = Some("upstream".into());
         state.record_dispatch(id, record).expect("record");
@@ -6340,7 +6340,7 @@ mod tests {
         assert!(!preview.predicted && !preview.desk);
         let prompt = preview.argv.last().expect("prompt");
         assert!(
-            prompt.contains("in worktree /work/kept-T1 on branch tsk/t1-kept, based on release."),
+            prompt.contains("in worktree /work/kept-T1 on branch sheeptsk/t1-kept, based on release."),
             "{prompt}"
         );
     }
@@ -6348,7 +6348,7 @@ mod tests {
     #[test]
     fn unix_dispatch_types_a_fixed_line_and_keeps_task_text_and_env_values_off_it() {
         let path = std::env::temp_dir().join(format!(
-            "tsk-dispatch-env-profiles-{}-{}",
+            "sheeptsk-dispatch-env-profiles-{}-{}",
             std::process::id(),
             SEQ.fetch_add(1, Ordering::Relaxed)
         ));
@@ -6372,7 +6372,7 @@ mod tests {
             host.runs,
             vec![(
                 "w9:p1".to_string(),
-                "/bin/sh \"/home/some one/tsk/launchers/dispatch-w9.sh\"".to_string()
+                "/bin/sh \"/home/some one/sheeptsk/launchers/dispatch-w9.sh\"".to_string()
             )]
         );
         assert_eq!(host.launchers.len(), 1, "one launcher per launch");
@@ -6383,8 +6383,8 @@ mod tests {
             "{script}"
         );
         assert!(
-            script.contains(&format!("\nexport 'TSK_AGENT'='{}'\n", result.assignee)),
-            "the agent's tsk calls know who they are: {script}"
+            script.contains(&format!("\nexport 'SHEEPTSK_AGENT'='{}'\n", result.assignee)),
+            "the agent's sheeptsk calls know who they are: {script}"
         );
         assert!(script.contains("'Ship Dispatch!!!'"), "{script}");
 
@@ -6399,7 +6399,7 @@ mod tests {
     #[test]
     fn a_unix_dispatch_refuses_an_env_key_sh_cannot_export_before_anything_exists() {
         let path = std::env::temp_dir().join(format!(
-            "tsk-dispatch-bad-env-{}-{}",
+            "sheeptsk-dispatch-bad-env-{}-{}",
             std::process::id(),
             SEQ.fetch_add(1, Ordering::Relaxed)
         ));
@@ -6493,7 +6493,7 @@ mod tests {
 
     /// Git for Windows' text when another process holds a file it deletes (seen live).
     const IN_USE: &str =
-        "error: failed to delete 'C:/Users/DevBoxWin/.herdr/worktrees/app/tsk-t1-x': \
+        "error: failed to delete 'C:/Users/DevBoxWin/.herdr/worktrees/app/sheeptsk-t1-x': \
         Invalid argument";
 
     #[test]
@@ -6771,11 +6771,11 @@ mod tests {
     #[test]
     fn an_interrupted_removal_check_is_moved_back_before_cleanup_reads_the_worktree() {
         let root = std::env::temp_dir().join(format!(
-            "tsk-removal-aside-{}-{}",
+            "sheeptsk-removal-aside-{}-{}",
             std::process::id(),
             SEQ.fetch_add(1, Ordering::Relaxed)
         ));
-        let worktree = root.join("tsk-t1-x");
+        let worktree = root.join("sheeptsk-t1-x");
         fs::create_dir_all(checked_aside(&worktree)).expect("aside");
         fs::write(checked_aside(&worktree).join("work.txt"), "x").expect("work");
         restore_checked_aside(&worktree).expect("restored");
@@ -6828,7 +6828,7 @@ mod tests {
         let unregistered = partly(false);
         assert!(
             unregistered.starts_with("partly removed: git unregistered the worktree")
-                && unregistered.contains("every commit is on tsk/t")
+                && unregistered.contains("every commit is on sheeptsk/t")
                 && unregistered.contains("Check what is left; once nothing in it is needed")
                 && unregistered.ends_with("delete the folder and clean again"),
             "{unregistered}"
@@ -7094,16 +7094,16 @@ mod tests {
         }
     }
 
-    /// The child half of [`a_board_quit_never_stops_a_windows_removal_partway`]: a tsk
+    /// The child half of [`a_board_quit_never_stops_a_windows_removal_partway`]: a sheeptsk
     /// process that removes a worktree through the production host and is killed meanwhile.
     #[cfg(windows)]
     #[test]
     #[ignore = "helper process, run by its parent test"]
     fn removal_git_helper() {
         let (Some(project), Some(worktree), Some(started)) = (
-            std::env::var_os("TSK_REMOVAL_PROJECT"),
-            std::env::var_os("TSK_REMOVAL_WORKTREE"),
-            std::env::var_os("TSK_REMOVAL_STARTED"),
+            std::env::var_os("SHEEPTSK_REMOVAL_PROJECT"),
+            std::env::var_os("SHEEPTSK_REMOVAL_WORKTREE"),
+            std::env::var_os("SHEEPTSK_REMOVAL_STARTED"),
         ) else {
             return;
         };
@@ -7113,8 +7113,8 @@ mod tests {
             .remove_git_worktree(Path::new(&project), Path::new(&worktree));
     }
 
-    /// Quitting the board ends tsk after its bound while a large removal runs. The removal's
-    /// git, started through the production host, must finish instead of dying with tsk.
+    /// Quitting the board ends sheeptsk after its bound while a large removal runs. The removal's
+    /// git, started through the production host, must finish instead of dying with sheeptsk.
     #[cfg(windows)]
     #[test]
     fn a_board_quit_never_stops_a_windows_removal_partway() {
@@ -7129,7 +7129,7 @@ mod tests {
             String::from_utf8_lossy(&output.stdout).into_owned()
         };
         let root = std::env::temp_dir().join(format!(
-            "tsk-removal-outlives-{}-{}",
+            "sheeptsk-removal-outlives-{}-{}",
             std::process::id(),
             SEQ.fetch_add(1, Ordering::Relaxed)
         ));
@@ -7177,9 +7177,9 @@ mod tests {
                 "--ignored",
                 "--test-threads=1",
             ])
-            .env("TSK_REMOVAL_PROJECT", &project)
-            .env("TSK_REMOVAL_WORKTREE", &worktree)
-            .env("TSK_REMOVAL_STARTED", &started)
+            .env("SHEEPTSK_REMOVAL_PROJECT", &project)
+            .env("SHEEPTSK_REMOVAL_WORKTREE", &worktree)
+            .env("SHEEPTSK_REMOVAL_STARTED", &started)
             .stdout(std::process::Stdio::null())
             .stderr(std::process::Stdio::null())
             .spawn()
@@ -7197,7 +7197,7 @@ mod tests {
             worktree.exists(),
             "the fixture deleted too fast to test anything"
         );
-        // tsk exits mid-removal, as when a board quit outlives its bound.
+        // sheeptsk exits mid-removal, as when a board quit outlives its bound.
         helper.kill().expect("kill");
         helper.wait().expect("reap");
 
@@ -7205,7 +7205,7 @@ mod tests {
         while worktree.exists() && begun.elapsed() < Duration::from_secs(180) {
             std::thread::sleep(Duration::from_millis(200));
         }
-        assert!(!worktree.exists(), "git stopped partway when tsk exited");
+        assert!(!worktree.exists(), "git stopped partway when sheeptsk exited");
         assert!(!git(&project, &["worktree", "list"]).contains("[wt]"));
         fs::remove_dir_all(root).expect("cleanup");
     }
@@ -7215,11 +7215,11 @@ mod tests {
     #[test]
     fn a_held_file_blocks_the_windows_removal_check_and_a_free_tree_passes() {
         let root = std::env::temp_dir().join(format!(
-            "tsk-removal-check-{}-{}",
+            "sheeptsk-removal-check-{}-{}",
             std::process::id(),
             SEQ.fetch_add(1, Ordering::Relaxed)
         ));
-        let worktree = root.join("tsk-t1-x");
+        let worktree = root.join("sheeptsk-t1-x");
         fs::create_dir_all(worktree.join("deep")).expect("mkdir");
         fs::write(worktree.join("deep").join("file.txt"), "x").expect("file");
         assert_eq!(worktree_in_use(&worktree), Ok(false));
@@ -7260,16 +7260,16 @@ mod tests {
     #[test]
     fn windows_paths_match_across_herdr_git_and_canonical_spellings() {
         let canonical =
-            normalize_windows_path(r"\\?\C:\Users\Some One\.herdr\worktrees\app\tsk-t1-x");
+            normalize_windows_path(r"\\?\C:\Users\Some One\.herdr\worktrees\app\sheeptsk-t1-x");
         for spelling in [
-            r"C:\Users\Some One\.herdr\worktrees\app\tsk-t1-x\",
-            "C:/Users/Some One/.herdr/worktrees/app/tsk-t1-x",
-            r"c:\users\some one\.HERDR\worktrees\APP\tsk-t1-x",
+            r"C:\Users\Some One\.herdr\worktrees\app\sheeptsk-t1-x\",
+            "C:/Users/Some One/.herdr/worktrees/app/sheeptsk-t1-x",
+            r"c:\users\some one\.HERDR\worktrees\APP\sheeptsk-t1-x",
         ] {
             assert_eq!(normalize_windows_path(spelling), canonical, "{spelling}");
         }
         assert_ne!(
-            normalize_windows_path(r"C:\Users\Some One\.herdr\worktrees\app\tsk-t1-y"),
+            normalize_windows_path(r"C:\Users\Some One\.herdr\worktrees\app\sheeptsk-t1-y"),
             canonical
         );
         assert_eq!(
@@ -7286,8 +7286,8 @@ mod tests {
     #[test]
     fn herdr_checkout_paths_lose_a_trailing_separator() {
         assert_eq!(
-            without_trailing_separator(r"C:\Users\Some One\.herdr\worktrees\app\tsk-t1-x\"),
-            r"C:\Users\Some One\.herdr\worktrees\app\tsk-t1-x"
+            without_trailing_separator(r"C:\Users\Some One\.herdr\worktrees\app\sheeptsk-t1-x\"),
+            r"C:\Users\Some One\.herdr\worktrees\app\sheeptsk-t1-x"
         );
         assert_eq!(
             without_trailing_separator("/tmp/worktree/"),
@@ -7318,20 +7318,20 @@ mod tests {
     fn the_unix_launch_line_runs_a_literal_launcher_with_bin_sh() {
         assert_eq!(
             sh_launch_line(Path::new(
-                "/Users/Some One (work)/tsk & co's/launchers/dispatch-w7T.sh"
+                "/Users/Some One (work)/sheeptsk & co's/launchers/dispatch-w7T.sh"
             )),
-            Ok("/bin/sh \"/Users/Some One (work)/tsk & co's/launchers/dispatch-w7T.sh\"".into())
+            Ok("/bin/sh \"/Users/Some One (work)/sheeptsk & co's/launchers/dispatch-w7T.sh\"".into())
         );
         // Every character sh, bash, zsh, fish, or nushell still reads inside double quotes.
         for state in [
-            "/tsk/$state",
-            "/tsk/$(touch x)",
-            "/tsk/`tick`",
-            "/tsk/back\\slash",
-            "/tsk/dq\"uote",
-            "/tsk/bang!",
-            "/tsk/new\nline",
-            "/tsk/smart\u{201c}quote",
+            "/sheeptsk/$state",
+            "/sheeptsk/$(touch x)",
+            "/sheeptsk/`tick`",
+            "/sheeptsk/back\\slash",
+            "/sheeptsk/dq\"uote",
+            "/sheeptsk/bang!",
+            "/sheeptsk/new\nline",
+            "/sheeptsk/smart\u{201c}quote",
         ] {
             let launcher = format!("{state}/launchers/dispatch-w1.sh");
             let refused = sh_launch_line(Path::new(&launcher)).expect_err(state);
@@ -7344,9 +7344,9 @@ mod tests {
             );
         }
         assert_eq!(
-            sh_launch_line(Path::new("tsk/launchers/x.sh")),
+            sh_launch_line(Path::new("sheeptsk/launchers/x.sh")),
             Err(DispatchError::Host(
-                "launcher path tsk/launchers/x.sh is not absolute".into()
+                "launcher path sheeptsk/launchers/x.sh is not absolute".into()
             ))
         );
     }
@@ -7358,7 +7358,7 @@ mod tests {
         let before = serde_json::to_value(&state_doc).expect("before");
         let mut host = FakeHost {
             git: true,
-            state_dir: Some("/home/$USER/tsk".into()),
+            state_dir: Some("/home/$USER/sheeptsk".into()),
             ..FakeHost::default()
         };
         let error = run_with_host(
@@ -7384,23 +7384,23 @@ mod tests {
         assert_eq!(
             powershell_launch_line(
                 Path::new(POWERSHELL),
-                Path::new(r"C:\Users\Some One (work)\tsk & co\launchers\dispatch-w7T.ps1")
+                Path::new(r"C:\Users\Some One (work)\sheeptsk & co\launchers\dispatch-w7T.ps1")
             ),
             Ok(
                 "C:/WINDOWS/System32/WindowsPowerShell/v1.0/powershell.exe -NoProfile \
                 -ExecutionPolicy Bypass -File \
-                \"C:/Users/Some One (work)/tsk & co/launchers/dispatch-w7T.ps1\""
+                \"C:/Users/Some One (work)/sheeptsk & co/launchers/dispatch-w7T.ps1\""
                     .to_string()
             )
         );
         // Every character a PowerShell, cmd, or POSIX pane still expands inside double quotes.
         for state in [
-            r"C:\tsk\$state",
-            r"C:\tsk\$(Start-Process calc)",
-            r"C:\tsk\`tick",
-            r"C:\tsk\%USERPROFILE%",
-            r"C:\tsk\bang!",
-            "C:\\tsk\\smart\u{201c}quote",
+            r"C:\sheeptsk\$state",
+            r"C:\sheeptsk\$(Start-Process calc)",
+            r"C:\sheeptsk\`tick",
+            r"C:\sheeptsk\%USERPROFILE%",
+            r"C:\sheeptsk\bang!",
+            "C:\\sheeptsk\\smart\u{201c}quote",
         ] {
             let launcher = format!(r"{state}\launchers\dispatch-w1.ps1");
             let refused = powershell_launch_line(Path::new(POWERSHELL), Path::new(&launcher))
@@ -7416,9 +7416,9 @@ mod tests {
             );
         }
         assert_eq!(
-            powershell_launch_line(Path::new(POWERSHELL), Path::new(r"tsk\launchers\x.ps1")),
+            powershell_launch_line(Path::new(POWERSHELL), Path::new(r"sheeptsk\launchers\x.ps1")),
             Err(DispatchError::Host(
-                "launcher path tsk/launchers/x.ps1 is not absolute".into()
+                "launcher path sheeptsk/launchers/x.ps1 is not absolute".into()
             ))
         );
         for powershell in [r"C:\Program Files\PowerShell\powershell.exe", "powershell"] {
@@ -7432,7 +7432,7 @@ mod tests {
     #[test]
     fn a_state_dir_the_pane_would_expand_refuses_before_anything_exists() {
         let (path, profiles) = profiles();
-        for state in [r"C:\tsk\$state dir", r"C:\tsk\`x", r"C:\tsk\100% here"] {
+        for state in [r"C:\sheeptsk\$state dir", r"C:\sheeptsk\`x", r"C:\sheeptsk\100% here"] {
             let (mut state_doc, id) = task();
             let before = serde_json::to_value(&state_doc).expect("before");
             let mut host = FakeHost {
@@ -7464,7 +7464,7 @@ mod tests {
         // A space is fine.
         let (mut state_doc, id) = task();
         let mut host = FakeHost {
-            state_dir: Some(r"C:\Users\Some One\tsk state".into()),
+            state_dir: Some(r"C:\Users\Some One\sheeptsk state".into()),
             ..windows_host()
         };
         run_with_host(
@@ -7478,14 +7478,14 @@ mod tests {
         .expect("dispatch");
         assert!(host.runs[0]
             .1
-            .ends_with("-File \"C:/Users/Some One/tsk state/launchers/dispatch-w9.ps1\""));
+            .ends_with("-File \"C:/Users/Some One/sheeptsk state/launchers/dispatch-w9.ps1\""));
         fs::remove_dir_all(path).expect("cleanup");
     }
 
     #[test]
     fn the_system_host_writes_absolute_launchers_in_its_state_dir_and_removes_them() {
         let relative = PathBuf::from("target").join(format!(
-            "tsk-launchers-{}-{}",
+            "sheeptsk-launchers-{}-{}",
             std::process::id(),
             SEQ.fetch_add(1, Ordering::Relaxed)
         ));
@@ -7519,13 +7519,13 @@ mod tests {
     #[test]
     fn herdr_windows_worktree_json_records_the_path_without_its_trailing_separator() {
         let value: Value = serde_json::from_str(
-            r#"{"result":{"worktree":{"path":"C:\\Users\\Some One\\.herdr\\worktrees\\app\\tsk-t1-x\\","branch":"tsk/t1-x"},"workspace":{"workspace_id":"w5"},"root_pane":{"pane_id":"w5:p1"}}}"#,
+            r#"{"result":{"worktree":{"path":"C:\\Users\\Some One\\.herdr\\worktrees\\app\\sheeptsk-t1-x\\","branch":"sheeptsk/t1-x"},"workspace":{"workspace_id":"w5"},"root_pane":{"pane_id":"w5:p1"}}}"#,
         )
         .expect("json");
         let created = created_worktree_from_value(value).expect("created");
         assert_eq!(
             created.path,
-            PathBuf::from(r"C:\Users\Some One\.herdr\worktrees\app\tsk-t1-x")
+            PathBuf::from(r"C:\Users\Some One\.herdr\worktrees\app\sheeptsk-t1-x")
         );
         assert_eq!(
             (
@@ -7533,7 +7533,7 @@ mod tests {
                 created.workspace_id.as_str(),
                 created.root_pane_id.as_str()
             ),
-            ("tsk/t1-x", "w5", "w5:p1")
+            ("sheeptsk/t1-x", "w5", "w5:p1")
         );
     }
 
@@ -7562,7 +7562,7 @@ mod tests {
                 "unsupported-platform",
             ),
             (
-                DispatchError::UnsafeStateDir("C:/tsk/$x".into()),
+                DispatchError::UnsafeStateDir("C:/sheeptsk/$x".into()),
                 "unsafe-state-dir",
             ),
             (DispatchError::NeedsGitProject, "needs-git-project"),
@@ -7774,7 +7774,7 @@ mod tests {
     #[cfg(unix)]
     fn rex_repo(name: &str) -> (PathBuf, PathBuf) {
         let root = std::env::temp_dir().join(format!(
-            "tsk-dispatch-rex-{name}-{}-{}",
+            "sheeptsk-dispatch-rex-{name}-{}-{}",
             std::process::id(),
             SEQ.fetch_add(1, Ordering::Relaxed)
         ));
@@ -7849,7 +7849,7 @@ mod tests {
             &mut host,
         )
         .expect("dispatch");
-        // The tab opens in the session tsk runs in, without taking focus.
+        // The tab opens in the session sheeptsk runs in, without taking focus.
         assert_eq!(result.record.session, "session:stub/window:w");
         let worktree = PathBuf::from(&result.record.worktree);
         assert!(worktree.is_dir(), "{}", worktree.display());
@@ -8759,7 +8759,7 @@ mod tests {
 
     #[cfg(unix)]
     #[test]
-    fn a_closed_rex_tab_reopens_in_its_session_and_a_closed_session_in_the_one_tsk_runs_in() {
+    fn a_closed_rex_tab_reopens_in_its_session_and_a_closed_session_in_the_one_sheeptsk_runs_in() {
         let (path, profiles) = profiles();
         let (mut state, id, mut host, root, _) = rex_dispatched("tab-gone", &profiles);
         let task = state.get(id).expect("task").clone();
@@ -8802,7 +8802,7 @@ mod tests {
             "{log}"
         );
 
-        // The whole session is gone: the new tab opens in the session tsk runs in.
+        // The whole session is gone: the new tab opens in the session sheeptsk runs in.
         fs::write(root.join("gone"), "").expect("gone");
         let task = state.get(id).expect("task").clone();
         let (route, _) = start_route_checked(&task, "you", HostKind::Rex, &mut elsewhere);
@@ -9273,7 +9273,7 @@ mod tests {
         assert!(log.contains("session kill session:stub"), "{log}");
         assert!(!log.contains("close_window"), "{log}");
 
-        // A relaunch after its session closed opens a tab in the session tsk runs in, and the
+        // A relaunch after its session closed opens a tab in the session sheeptsk runs in, and the
         // record becomes a tab's.
         fs::write(root.join("gone"), "").expect("gone");
         let mut here = host.clone().in_rex_session(Some("session:here".into()));
@@ -9397,7 +9397,7 @@ mod tests {
             assert!(output.status.success(), "{args:?}: {output:?}");
             String::from_utf8_lossy(&output.stdout).trim().to_string()
         };
-        git(&project, &["branch", "tsk/t7-kept"]);
+        git(&project, &["branch", "sheeptsk/t7-kept"]);
         git(
             &project,
             &[
@@ -9412,16 +9412,16 @@ mod tests {
                 "main moves on",
             ],
         );
-        let tip = git(&project, &["rev-parse", "tsk/t7-kept"]);
+        let tip = git(&project, &["rev-parse", "sheeptsk/t7-kept"]);
         let created = host
-            .create_worktree(&project, "tsk/t7-kept", Some("main"), "T7 Kept")
+            .create_worktree(&project, "sheeptsk/t7-kept", Some("main"), "T7 Kept")
             .expect("checks out the existing branch");
-        let expected = root.join("state/worktrees/repo/tsk-t7-kept");
+        let expected = root.join("state/worktrees/repo/sheeptsk-t7-kept");
         assert_eq!(
             created.path.canonicalize().expect("path"),
             expected.canonicalize().expect("expected")
         );
-        assert_eq!(created.branch, "tsk/t7-kept");
+        assert_eq!(created.branch, "sheeptsk/t7-kept");
         assert_eq!(
             git(&created.path, &["rev-parse", "HEAD"]),
             tip,
@@ -9429,7 +9429,7 @@ mod tests {
         );
         assert_eq!(
             git(&created.path, &["symbolic-ref", "--short", "HEAD"]),
-            "tsk/t7-kept"
+            "sheeptsk/t7-kept"
         );
         fs::remove_dir_all(root).expect("cleanup");
         fs::remove_dir_all(path).expect("cleanup");
@@ -9517,20 +9517,20 @@ mod tests {
         let project = Path::new("/repos/app");
         assert!(rule(
             project,
-            "tsk/t12-fix",
-            Path::new("/w/app/tsk-t12-fix")
+            "sheeptsk/t12-fix",
+            Path::new("/w/app/sheeptsk-t12-fix")
         ));
         assert!(!rule(
             project,
-            "tsk/t12-fix",
-            Path::new("/w/other/tsk-t12-fix")
+            "sheeptsk/t12-fix",
+            Path::new("/w/other/sheeptsk-t12-fix")
         ));
         assert!(!rule(
             project,
-            "tsk/t12-fix",
-            Path::new("/w/app/tsk-t13-fix")
+            "sheeptsk/t12-fix",
+            Path::new("/w/app/sheeptsk-t13-fix")
         ));
-        assert!(!rule(project, "tsk/t12-fix", Path::new("/repos/app")));
+        assert!(!rule(project, "sheeptsk/t12-fix", Path::new("/repos/app")));
     }
 
     /// A task dispatched on `on`, through the fake host.
@@ -10369,9 +10369,9 @@ mod tests {
     #[test]
     fn without_gh_the_cards_lookup_lands_at_once_without_spawning() {
         let mut host = SystemDispatchHost::in_state_dir(std::env::temp_dir())
-            .with_gh("/nonexistent/tsk-test/gh");
-        assert!(!pr::gh_available(Path::new("/nonexistent/tsk-test/gh")));
-        let probe = host.begin_pr_probe(Path::new("/nonexistent/project"), "tsk/t1-x");
+            .with_gh("/nonexistent/sheeptsk-test/gh");
+        assert!(!pr::gh_available(Path::new("/nonexistent/sheeptsk-test/gh")));
+        let probe = host.begin_pr_probe(Path::new("/nonexistent/project"), "sheeptsk/t1-x");
         assert_eq!(
             probe.take(),
             Some(pr::PrProbeResult {
@@ -10381,7 +10381,7 @@ mod tests {
             "landed before the card paints"
         );
         assert_eq!(
-            host.pull_request(Path::new("/nonexistent/project"), "tsk/t1-x"),
+            host.pull_request(Path::new("/nonexistent/project"), "sheeptsk/t1-x"),
             Err(PrLookupError::Missing)
         );
     }
@@ -10648,7 +10648,7 @@ mod tests {
                     Dispatch {
                         argv: vec!["agent".into()],
                         worktree: "/tmp/worktree".into(),
-                        branch: "tsk/t1-legacy".into(),
+                        branch: "sheeptsk/t1-legacy".into(),
                         base: base.map(str::to_string),
                         base_ref: None,
                         base_commit: None,
@@ -10790,7 +10790,7 @@ mod tests {
         let record = Dispatch {
             argv: vec!["agent".into()],
             worktree: "/tmp/worktree".into(),
-            branch: "tsk/t1-task".into(),
+            branch: "sheeptsk/t1-task".into(),
             base: None,
             base_ref: None,
             base_commit: None,
@@ -10827,7 +10827,7 @@ mod tests {
     fn dispatch_names_keep_short_titles_whole() {
         assert_eq!(
             names("  Hello, WORLD!! "),
-            ("tsk/t7-hello-world".into(), "T7 Hello, WORLD!!".into())
+            ("sheeptsk/t7-hello-world".into(), "T7 Hello, WORLD!!".into())
         );
     }
 
@@ -10836,14 +10836,14 @@ mod tests {
         assert_eq!(
             names("up/down is reveresd in project selector"),
             (
-                "tsk/t7-up-down-is-reveresd-in-project".into(),
+                "sheeptsk/t7-up-down-is-reveresd-in-project".into(),
                 "T7 up/down is reveresd in project…".into()
             )
         );
         assert_eq!(
             names("Shorter dispatch branch, worktree, and workspace names"),
             (
-                "tsk/t7-shorter-dispatch-branch".into(),
+                "sheeptsk/t7-shorter-dispatch-branch".into(),
                 "T7 Shorter dispatch branch…".into()
             )
         );
@@ -10854,7 +10854,7 @@ mod tests {
         assert_eq!(
             names("fix parser/lexer_tokenizer_overflow bug"),
             (
-                "tsk/t7-fix-parser-lexer-tokenizer".into(),
+                "sheeptsk/t7-fix-parser-lexer-tokenizer".into(),
                 "T7 fix parser/lexer_tokenizer…".into()
             )
         );
@@ -10867,7 +10867,7 @@ mod tests {
         assert_eq!(
             names(thirty),
             (
-                "tsk/t7-abcdefghij-abcdefghi-abcdefghi".into(),
+                "sheeptsk/t7-abcdefghij-abcdefghi-abcdefghi".into(),
                 "T7 abcdefghij abcdefghi abcdefghi".into()
             )
         );
@@ -10879,56 +10879,56 @@ mod tests {
         assert_eq!(
             names("abcdefghij abcdefghi abcdefghi 🚀"),
             (
-                "tsk/t7-abcdefghij-abcdefghi-abcdefghi".into(),
+                "sheeptsk/t7-abcdefghij-abcdefghi-abcdefghi".into(),
                 "T7 abcdefghij abcdefghi abcdefghi 🚀".into()
             )
         );
         assert_eq!(
             names("Bump deps (serde, tokio, clap) — CI"),
             (
-                "tsk/t7-bump-deps-serde-tokio-clap-ci".into(),
+                "sheeptsk/t7-bump-deps-serde-tokio-clap-ci".into(),
                 "T7 Bump deps (serde, tokio, clap) — CI".into()
             )
         );
         let rockets = "🚀".repeat(31);
         assert_eq!(
             names(&format!("{rockets} fix")),
-            ("tsk/t7-fix".into(), format!("T7 {rockets} fix"))
+            ("sheeptsk/t7-fix".into(), format!("T7 {rockets} fix"))
         );
     }
 
     #[test]
     fn dispatch_names_hard_cut_a_first_word_longer_than_30_in_slug_and_label() {
         let (branch, label) = names(&format!("{} tail", "a".repeat(40)));
-        assert_eq!(branch, format!("tsk/t7-{}", "a".repeat(30)));
+        assert_eq!(branch, format!("sheeptsk/t7-{}", "a".repeat(30)));
         assert_eq!(label, format!("T7 {}…", "a".repeat(30)));
         // The label cut lands where the slug cut does, past leading symbols.
         let (branch, label) = names(&format!("!!!{}", "a".repeat(31)));
-        assert_eq!(branch, format!("tsk/t7-{}", "a".repeat(30)));
+        assert_eq!(branch, format!("sheeptsk/t7-{}", "a".repeat(30)));
         assert_eq!(label, format!("T7 !!!{}…", "a".repeat(30)));
     }
 
     #[test]
     fn dispatch_names_cut_multibyte_words_at_character_boundaries() {
         let (branch, label) = names(&"é".repeat(40));
-        assert_eq!(branch, format!("tsk/t7-{}", "é".repeat(30)));
+        assert_eq!(branch, format!("sheeptsk/t7-{}", "é".repeat(30)));
         assert_eq!(label, format!("T7 {}…", "é".repeat(30)));
         // `İ` lowercases to two characters; the cut never splits that pair.
         let (branch, label) = names(&"İ".repeat(20));
-        assert_eq!(branch, format!("tsk/t7-{}", "i\u{307}".repeat(15)));
+        assert_eq!(branch, format!("sheeptsk/t7-{}", "i\u{307}".repeat(15)));
         assert_eq!(label, format!("T7 {}…", "İ".repeat(15)));
     }
 
     #[test]
     fn dispatch_names_drop_the_slug_for_a_symbols_only_title() {
-        assert_eq!(names("!!! ???"), ("tsk/t7".into(), "T7 !!! ???".into()));
-        assert_eq!(names("🚀"), ("tsk/t7".into(), "T7 🚀".into()));
+        assert_eq!(names("!!! ???"), ("sheeptsk/t7".into(), "T7 !!! ???".into()));
+        assert_eq!(names("🚀"), ("sheeptsk/t7".into(), "T7 🚀".into()));
         let long = "🚀 ".repeat(40);
         assert_eq!(
             names(&long),
-            ("tsk/t7".into(), format!("T7 {}", long.trim()))
+            ("sheeptsk/t7".into(), format!("T7 {}", long.trim()))
         );
-        assert_eq!(DispatchNames::new(7, "!!!").branch(7, 2), "tsk/t7-2");
+        assert_eq!(DispatchNames::new(7, "!!!").branch(7, 2), "sheeptsk/t7-2");
     }
 
     #[test]
@@ -10936,25 +10936,25 @@ mod tests {
         assert_eq!(
             names("Café crème 🚀 launch"),
             (
-                "tsk/t7-café-crème-launch".into(),
+                "sheeptsk/t7-café-crème-launch".into(),
                 "T7 Café crème 🚀 launch".into()
             )
         );
         assert_eq!(
             names("東京 タワー２"),
-            ("tsk/t7-東京-タワー２".into(), "T7 東京 タワー２".into())
+            ("sheeptsk/t7-東京-タワー２".into(), "T7 東京 タワー２".into())
         );
         let long =
             "修复项目 选择器上下 方向颠倒问题 以及其他 一些很长的标题文字 还有更多内容在这里";
         let (branch, label) = names(long);
-        assert_eq!(branch, "tsk/t7-修复项目-选择器上下-方向颠倒问题-以及其他");
+        assert_eq!(branch, "sheeptsk/t7-修复项目-选择器上下-方向颠倒问题-以及其他");
         assert_eq!(label, "T7 修复项目 选择器上下 方向颠倒问题 以及其他…");
     }
 
     #[test]
     fn system_host_treats_local_remote_and_worktree_names_as_taken() {
         let root = std::env::temp_dir().join(format!(
-            "tsk-dispatch-taken-{}-{}",
+            "sheeptsk-dispatch-taken-{}-{}",
             std::process::id(),
             SEQ.fetch_add(1, Ordering::Relaxed)
         ));
@@ -10981,9 +10981,9 @@ mod tests {
             "-m",
             "init",
         ]);
-        git(&["branch", "tsk/t1-local"]);
-        git(&["update-ref", "refs/remotes/origin/tsk/t2-remote", "HEAD"]);
-        let worktree = root.join("tsk-t3-dir");
+        git(&["branch", "sheeptsk/t1-local"]);
+        git(&["update-ref", "refs/remotes/origin/sheeptsk/t2-remote", "HEAD"]);
+        let worktree = root.join("sheeptsk-t3-dir");
         git(&[
             "worktree",
             "add",
@@ -10995,16 +10995,16 @@ mod tests {
 
         // Left behind at the checkout path a dispatch would take, unregistered and branchless.
         let worktrees = root.join("state/worktrees");
-        fs::create_dir_all(worktrees.join("repo/tsk-t4-leftover")).expect("mkdir");
+        fs::create_dir_all(worktrees.join("repo/sheeptsk-t4-leftover")).expect("mkdir");
 
         for (branch, taken) in [
-            ("tsk/t1-local", true),
-            ("tsk/t2-remote", true),
-            ("tsk/t3-dir", true),
-            ("tsk/t4-leftover", true),
-            ("tsk/t1", false),
-            ("tsk/t1-local-2", false),
-            ("tsk/t4-leftover-2", false),
+            ("sheeptsk/t1-local", true),
+            ("sheeptsk/t2-remote", true),
+            ("sheeptsk/t3-dir", true),
+            ("sheeptsk/t4-leftover", true),
+            ("sheeptsk/t1", false),
+            ("sheeptsk/t1-local-2", false),
+            ("sheeptsk/t4-leftover-2", false),
         ] {
             assert_eq!(
                 system_branch_taken(&project, branch, Some(&worktrees)),
@@ -11012,16 +11012,16 @@ mod tests {
                 "{branch}"
             );
         }
-        assert!(system_branch_taken(&root, "tsk/t1", Some(&worktrees)).is_err());
+        assert!(system_branch_taken(&root, "sheeptsk/t1", Some(&worktrees)).is_err());
 
         // A Unicode branch checks out in an ASCII directory, which can collide.
         assert_eq!(
-            herdr_worktree_directory("tsk/t6-café-東京-x"),
-            "tsk-t6-caf-x"
+            herdr_worktree_directory("sheeptsk/t6-café-東京-x"),
+            "sheeptsk-t6-caf-x"
         );
-        fs::create_dir_all(worktrees.join("repo/tsk-t6-caf-x")).expect("mkdir");
+        fs::create_dir_all(worktrees.join("repo/sheeptsk-t6-caf-x")).expect("mkdir");
         assert_eq!(
-            system_branch_taken(&project, "tsk/t6-café-東京-x", Some(&worktrees)),
+            system_branch_taken(&project, "sheeptsk/t6-café-東京-x", Some(&worktrees)),
             Ok(true)
         );
 
@@ -11049,12 +11049,12 @@ mod tests {
             .expect("retitle");
         let mut host = FakeHost {
             git: true,
-            taken: vec!["tsk/t1-shorter-dispatch-branch".into()],
+            taken: vec!["sheeptsk/t1-shorter-dispatch-branch".into()],
             ..FakeHost::default()
         };
         let result = run_with_host(&mut state, id, &profiles, false, HostKind::Herdr, &mut host)
             .expect("dispatch");
-        let branch = "tsk/t1-shorter-dispatch-branch-2";
+        let branch = "sheeptsk/t1-shorter-dispatch-branch-2";
         assert_eq!(result.record.branch, branch);
         assert_eq!(host.created_labels, ["T1 Shorter dispatch branch…"]);
         assert!(result.record.argv.iter().any(|arg| arg == branch));
@@ -11068,7 +11068,7 @@ mod tests {
         let (mut state, id) = task();
         let mut first = FakeHost {
             git: true,
-            taken: vec!["tsk/t1-ship-dispatch".into()],
+            taken: vec!["sheeptsk/t1-ship-dispatch".into()],
             ..FakeHost::default()
         };
         run_with_host(
@@ -11080,7 +11080,7 @@ mod tests {
             &mut first,
         )
         .expect("dispatch");
-        let recorded = "tsk/t1-ship-dispatch-2";
+        let recorded = "sheeptsk/t1-ship-dispatch-2";
         let scope = state.get(id).expect("task").scope.clone();
         state
             .edit(
@@ -11146,14 +11146,14 @@ mod tests {
         let mut host = FakeHost {
             git: true,
             taken: vec![
-                "tsk/t1-ship-dispatch".into(),
-                "tsk/t1-ship-dispatch-2".into(),
+                "sheeptsk/t1-ship-dispatch".into(),
+                "sheeptsk/t1-ship-dispatch-2".into(),
             ],
             ..FakeHost::default()
         };
         let result = run_with_host(&mut state, id, &profiles, false, HostKind::Herdr, &mut host)
             .expect("dispatch");
-        assert_eq!(result.record.branch, "tsk/t1-ship-dispatch-3");
+        assert_eq!(result.record.branch, "sheeptsk/t1-ship-dispatch-3");
         assert_eq!(host.created_labels, ["T1 Ship Dispatch!!!"]);
 
         let (mut state, id) = task();
@@ -11237,7 +11237,7 @@ mod tests {
     fn system_inspection_sees_the_branch_checked_out_in_another_worktree() {
         static SEQ: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
         let root = std::env::temp_dir().join(format!(
-            "tsk-dispatch-elsewhere-{}-{}",
+            "sheeptsk-dispatch-elsewhere-{}-{}",
             std::process::id(),
             SEQ.fetch_add(1, std::sync::atomic::Ordering::Relaxed)
         ));
@@ -11275,14 +11275,14 @@ mod tests {
                 "add",
                 "-q",
                 "-b",
-                "tsk/t1-x",
+                "sheeptsk/t1-x",
                 worktree.to_str().unwrap(),
             ],
         );
         let record = Dispatch {
             argv: vec!["agent".into()],
             worktree: worktree.to_string_lossy().into_owned(),
-            branch: "tsk/t1-x".into(),
+            branch: "sheeptsk/t1-x".into(),
             base: None,
             base_ref: None,
             base_commit: None,
@@ -11310,7 +11310,7 @@ mod tests {
                 "-q",
                 "--force",
                 second.to_str().unwrap(),
-                "tsk/t1-x",
+                "sheeptsk/t1-x",
             ],
         );
         let inspection = inspect();
@@ -11326,7 +11326,7 @@ mod tests {
     fn system_inspection_converges_a_pruned_missing_worktree_before_the_registration_gate() {
         static SEQ: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
         let root = std::env::temp_dir().join(format!(
-            "tsk-dispatch-prune-{}-{}",
+            "sheeptsk-dispatch-prune-{}-{}",
             std::process::id(),
             SEQ.fetch_add(1, std::sync::atomic::Ordering::Relaxed)
         ));
@@ -11364,7 +11364,7 @@ mod tests {
                 "add",
                 "-q",
                 "-b",
-                "tsk/t1-x",
+                "sheeptsk/t1-x",
                 worktree.to_str().unwrap(),
             ],
         );
@@ -11375,7 +11375,7 @@ mod tests {
         let record = Dispatch {
             argv: vec!["agent".into()],
             worktree: worktree.to_string_lossy().into_owned(),
-            branch: "tsk/t1-x".into(),
+            branch: "sheeptsk/t1-x".into(),
             base: None,
             base_ref: None,
             base_commit: None,

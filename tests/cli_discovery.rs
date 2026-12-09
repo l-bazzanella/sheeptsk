@@ -1,18 +1,18 @@
 #[test]
 fn skill_documents_retry_and_project_scope_refusals() {
     let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR"));
-    let skill = std::fs::read_to_string(root.join("skills/tsk-cli/SKILL.md"))
+    let skill = std::fs::read_to_string(root.join("skills/sheeptsk-cli/SKILL.md"))
         .expect("CLI skill should exist");
     let agents = std::fs::read_to_string(root.join("AGENTS.md")).expect("AGENTS.md should exist");
 
     for term in [
-        "tsk add -t",
-        "tsk status",
-        "tsk edit",
+        "sheeptsk add -t",
+        "sheeptsk status",
+        "sheeptsk edit",
         "--desk",
         "-p <project>",
-        "tsk help <command>",
-        "cat plan.json | tsk add",
+        "sheeptsk help <command>",
+        "cat plan.json | sheeptsk add",
         "| 0 |",
         "| 1 |",
         "| 2 |",
@@ -34,8 +34,8 @@ fn skill_documents_retry_and_project_scope_refusals() {
             && skill.contains("existing absolute directory"),
         "skill should explain strict project destination resolution"
     );
-    assert!(agents.contains("tsk add"));
-    assert!(agents.contains("tsk list"));
+    assert!(agents.contains("sheeptsk add"));
+    assert!(agents.contains("sheeptsk list"));
 }
 
 #[test]

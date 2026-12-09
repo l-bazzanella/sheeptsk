@@ -1207,7 +1207,7 @@ pub fn check_document(document: &[u8]) -> Result<(), RestoreError> {
     let text = std::str::from_utf8(document)
         .map_err(|_| RestoreError::Invalid("not UTF-8 text".into()))?;
     let found = peek_format_version(text)
-        .map_err(|error| RestoreError::Invalid(format!("not a tsk store: {error}")))?;
+        .map_err(|error| RestoreError::Invalid(format!("not a sheeptsk store: {error}")))?;
     if found == 0 || found > STORE_FORMAT_VERSION {
         return Err(RestoreError::Unsupported {
             found,
@@ -1339,11 +1339,11 @@ impl std::fmt::Display for RestoreError {
                 "a board or quick capture is open on this store; quit it, then restore"
             ),
             RestoreError::Unsupported { found: 0, .. } => {
-                write!(f, "backup has no format version; this tsk cannot read it")
+                write!(f, "backup has no format version; this sheeptsk cannot read it")
             }
             RestoreError::Unsupported { found, supported } => write!(
                 f,
-                "backup is store format {found}, newer than this tsk reads ({supported}); update tsk first"
+                "backup is store format {found}, newer than this sheeptsk reads ({supported}); update sheeptsk first"
             ),
             RestoreError::Invalid(message) => write!(f, "backup is {message}"),
             RestoreError::Store(error) => write!(f, "{error}"),
@@ -1363,7 +1363,7 @@ impl Drop for StoreLockGuard {
 }
 
 /// Refuse to run a verb that would land the store in a working-directory-relative
-/// `.tsk-state`: that is one board per directory, silently. `TSK_STATE_DIR` or a non-empty
+/// `.tsk-state`: that is one board per directory, silently. `SHEEPTSK_STATE_DIR` or a non-empty
 /// `HOME` must name the place, or the verb must carry `--state-dir` (either spelling).
 /// Checked once at the binary entry; the resolvers below keep their relative last resort so
 /// nothing ever falls back to a shared world path.
@@ -1372,7 +1372,7 @@ pub fn require_home_or_override(args: &[String]) -> Result<(), String> {
     let explicit = args
         .iter()
         .any(|arg| arg == "--state-dir" || arg.starts_with("--state-dir="));
-    if set("TSK_STATE_DIR") || explicit {
+    if set("SHEEPTSK_STATE_DIR") || explicit {
         return Ok(());
     }
     #[cfg(unix)]
@@ -1385,15 +1385,15 @@ pub fn require_home_or_override(args: &[String]) -> Result<(), String> {
     }
     #[cfg(unix)]
     return Err(
-        "HOME is not set; set HOME or TSK_STATE_DIR to say where the board lives".to_string(),
+        "HOME is not set; set HOME or SHEEPTSK_STATE_DIR to say where the board lives".to_string(),
     );
     #[cfg(windows)]
-    return Err("LOCALAPPDATA and USERPROFILE are not set; set one of them or TSK_STATE_DIR to say where the board lives".to_string());
+    return Err("LOCALAPPDATA and USERPROFILE are not set; set one of them or SHEEPTSK_STATE_DIR to say where the board lives".to_string());
     #[allow(unreachable_code)]
-    Err("set TSK_STATE_DIR to say where the board lives".to_string())
+    Err("set SHEEPTSK_STATE_DIR to say where the board lives".to_string())
 }
 
-/// State dir from `TSK_STATE_DIR`, else `~/.tsk`.
+/// State dir from `SHEEPTSK_STATE_DIR`, else `~/.tsk`.
 ///
 /// One store everywhere: the herdr plugin pane and a bare terminal run resolve to the same
 /// files, so there is exactly one board regardless of host. Herdr's injected
@@ -1402,7 +1402,7 @@ pub fn require_home_or_override(args: &[String]) -> Result<(), String> {
 /// the injected location. Empty values fall through. Never falls back to a shared world path
 /// under `std::env::temp_dir()`.
 pub fn default_state_dir() -> PathBuf {
-    if let Some(dir) = env::var_os("TSK_STATE_DIR") {
+    if let Some(dir) = env::var_os("SHEEPTSK_STATE_DIR") {
         if !dir.is_empty() {
             return PathBuf::from(dir);
         }
@@ -1428,7 +1428,7 @@ pub fn default_state_dir() -> PathBuf {
             }
         }
     }
-    // Last resort: relative per-process dir (still not shared /tmp/tsk-state).
+    // Last resort: relative per-process dir (still not shared /tmp/sheeptsk-state).
     PathBuf::from(".tsk-state")
 }
 
@@ -1524,7 +1524,7 @@ impl std::fmt::Display for StoreError {
             StoreError::Json(e) => write!(f, "store JSON error: {e}"),
             StoreError::UnsupportedFormat { found, supported } => write!(
                 f,
-                "store format {found} is unsupported by this tsk (expected {supported})"
+                "store format {found} is unsupported by this sheeptsk (expected {supported})"
             ),
             StoreError::Restored => write!(
                 f,
@@ -1580,7 +1580,7 @@ mod tests {
             .expect("clock")
             .as_nanos();
         let seq = TEMP_SEQ.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
-        env::temp_dir().join(format!("tsk-store-{label}-{nanos}-{seq}"))
+        env::temp_dir().join(format!("sheeptsk-store-{label}-{nanos}-{seq}"))
     }
 
     struct TempDirGuard(PathBuf);
@@ -2040,9 +2040,9 @@ mod tests {
 
         // When set, the override wins.
         // SAFETY: single-threaded under ENV_LOCK for the duration of this test.
-        env::set_var("TSK_STATE_DIR", &marker);
+        env::set_var("SHEEPTSK_STATE_DIR", &marker);
         assert_eq!(default_state_dir(), marker);
-        env::remove_var("TSK_STATE_DIR");
+        env::remove_var("SHEEPTSK_STATE_DIR");
 
         // Host injection is deliberately ignored: herdr documents plugin state as
         // plugin-owned, and one store must stay one store under every host.
@@ -2054,24 +2054,24 @@ mod tests {
             PathBuf::from("/herdr/injected"),
             "injected host state dirs must not fragment the single store"
         );
-        env::set_var("TSK_STATE_DIR", "");
+        env::set_var("SHEEPTSK_STATE_DIR", "");
         assert_ne!(
             default_state_dir(),
             PathBuf::from(""),
             "empty falls through"
         );
-        env::remove_var("TSK_STATE_DIR");
+        env::remove_var("SHEEPTSK_STATE_DIR");
 
         let fallback = default_state_dir();
-        let shared_tmp = env::temp_dir().join("tsk-state");
+        let shared_tmp = env::temp_dir().join("sheeptsk-state");
         assert_ne!(
             fallback, shared_tmp,
-            "fallback must not be shared /tmp/tsk-state"
+            "fallback must not be shared /tmp/sheeptsk-state"
         );
         // Prefer XDG/HOME style paths when available.
         let fallback_s = fallback.to_string_lossy();
         assert!(
-            fallback_s.contains("tsk") || fallback_s == ".tsk-state",
+            fallback_s.ends_with(".tsk") || fallback_s == ".tsk-state",
             "unexpected fallback: {fallback_s}"
         );
     }
@@ -2440,7 +2440,7 @@ mod tests {
     }
 
     #[test]
-    fn save_writes_tsk_json_and_not_tasks_json() {
+    fn save_writes_sheeptsk_json_and_not_tasks_json() {
         let dir = temp_dir("live-name");
         let _guard = TempDirGuard(dir.clone());
         let store = TaskStore::new(&dir);
@@ -2456,7 +2456,7 @@ mod tests {
     }
 
     #[test]
-    fn save_creates_literal_tsk_json_lock() {
+    fn save_creates_literal_sheeptsk_json_lock() {
         let dir = temp_dir("lock-name");
         let _guard = TempDirGuard(dir.clone());
         TaskStore::new(&dir)
@@ -4055,12 +4055,12 @@ mod tests {
     }
 
     #[test]
-    fn a_newer_backup_tells_the_user_to_update_tsk() {
+    fn a_newer_backup_tells_the_user_to_update_sheeptsk() {
         let error = check_document(
             format!(r#"{{"format_version":{}}}"#, STORE_FORMAT_VERSION + 1).as_bytes(),
         )
         .expect_err("newer");
-        assert!(error.to_string().contains("update tsk first"), "{error}");
+        assert!(error.to_string().contains("update sheeptsk first"), "{error}");
     }
 
     /// A store from before the dispatch host (v6, or a dispatch dev v7 with the v6 layout)
@@ -4080,7 +4080,7 @@ mod tests {
                 crate::domain::Dispatch {
                     argv: vec!["claude".into()],
                     worktree: "/w/t12".into(),
-                    branch: "tsk/t12-fix".into(),
+                    branch: "sheeptsk/t12-fix".into(),
                     base: None,
                     base_ref: None,
                     base_commit: None,

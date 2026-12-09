@@ -16,7 +16,7 @@ pub struct Guide {
 pub const CATALOG: [Guide; 4] = [
     Guide {
         catalog_id: "guide.welcome",
-        title: "Welcome to tsk, start here",
+        title: "Welcome to sheeptsk, start here",
         notes: "Hi. This is your board. Every task you make lives here. Take a minute with this one.\n\
                 \n\
                 **Three tabs, always**\n\
@@ -80,21 +80,21 @@ pub const CATALOG: [Guide; 4] = [
         notes: "Everything on this board is also a command. Open another terminal and try these.\n\
                 \n\
                 ```\n\
-                tsk add -t \"Try the CLI\"\n\
-                tsk list\n\
-                tsk status T1 started\n\
-                tsk steps T1 add \"First step\"\n\
-                tsk edit T1 --notes \"Written from the CLI\"\n\
+                sheeptsk add -t \"Try the CLI\"\n\
+                sheeptsk list\n\
+                sheeptsk status T1 started\n\
+                sheeptsk steps T1 add \"First step\"\n\
+                sheeptsk edit T1 --notes \"Written from the CLI\"\n\
                 ```\n\
                 \n\
-                Every task gets a `T` number, and that number is how each command finds it. Use the number `tsk list` prints for your new task in place of `T1`.\n\
+                Every task gets a `T` number, and that number is how each command finds it. Use the number `sheeptsk list` prints for your new task in place of `T1`.\n\
                 \n\
-                `tsk list` shows the tasks of the project you are standing in, or your desk outside a repository. Add `--all` for every project, `--open` for the inbox, `--ready` for picked tasks, or `--json` for output another program can read.\n\
+                `sheeptsk list` shows the tasks of the project you are standing in, or your desk outside a repository. Add `--all` for every project, `--open` for the inbox, `--ready` for picked tasks, or `--json` for output another program can read.\n\
                 \n\
-                `tsk --help` lists every command and status. `tsk help list` explains one command: its flags, examples, and exit codes.\n\
+                `sheeptsk --help` lists every command and status. `sheeptsk help list` explains one command: its flags, examples, and exit codes.\n\
                 \n\
                 **Let an agent work the board**\n\
-                Run `tsk setup` once: it finds the coding agents on your machine (Claude Code, Codex, Pi, Grok, and others) and offers to install the tsk skill for each. `tsk setup claude` targets one. Then ask the agent in plain words. \"Add a task for each failing test.\" \"Mark T7 as review.\" `tsk guide` prints the same instructions if you want to read them yourself.\n\
+                Run `sheeptsk setup` once: it finds the coding agents on your machine (Claude Code, Codex, Pi, Grok, and others) and offers to install the sheeptsk skill for each. `sheeptsk setup claude` targets one. Then ask the agent in plain words. \"Add a task for each failing test.\" \"Mark T7 as review.\" `sheeptsk guide` prints the same instructions if you want to read them yourself.\n\
                 \n\
                 **Hand a task to an agent**\n\
                 - Agent profiles in `config.toml`, beside your tasks (`~/.tsk` on macOS and Linux), say how to launch each agent. Remove the `#` from a starter example to use it.\n\
@@ -104,18 +104,18 @@ pub const CATALOG: [Guide; 4] = [
                 - When it sends work to review, mark each check with `Enter`. `ctrl+d` approves; `r` then `ctrl+s` sends it back with feedback.\n\
                 \n\
                 **Back up your board**\n\
-                Your tasks live on this machine only. Run `tsk backup setup`: with the GitHub CLI (`gh`) logged in, it makes a private `tsk-backup` repository and pushes a copy after every save. For another git host, `tsk backup add <git-url>`. `tsk restore` brings a copy back.",
+                Your tasks live on this machine only. Run `sheeptsk backup setup`: with the GitHub CLI (`gh`) logged in, it makes a private `sheeptsk-backup` repository and pushes a copy after every save. For another git host, `sheeptsk backup add <git-url>`. `sheeptsk restore` brings a copy back.",
         status: HumanStatus::Ready,
         steps: &[
-            ("Run tsk add -t \"Try the CLI\" in another terminal", false),
+            ("Run sheeptsk add -t \"Try the CLI\" in another terminal", false),
             ("Watch it appear in the ON DECK inbox", false),
-            ("Run tsk status T<n> started on it", false),
+            ("Run sheeptsk status T<n> started on it", false),
         ],
     },
     Guide {
         catalog_id: "guide.wrap-up",
         title: "That's the tour, clear these when you're ready",
-        notes: "You know the tabs, the sections, and how a task moves between them. That is most of tsk.\n\
+        notes: "You know the tabs, the sections, and how a task moves between them. That is most of sheeptsk.\n\
                 \n\
                 **Clear these starter tasks**\n\
                 Any of these works. A cleared starter task never comes back.\n\
@@ -128,8 +128,8 @@ pub const CATALOG: [Guide; 4] = [
                 Press `?`. Every key of every screen is on one card. The full guide is at https://gettsk.sh/docs\n\
                 \n\
                 **Say hello**\n\
-                - Something broke, or something is missing? Tell us at https://github.com/smarzban/tsk/issues\n\
-                - A star at https://github.com/smarzban/tsk helps other people find tsk.\n\
+                - Something broke, or something is missing? Tell us at https://github.com/l-bazzanella/sheeptsk/issues\n\
+                - A star at https://github.com/l-bazzanella/sheeptsk helps other people find sheeptsk.\n\
                 - Say hi at https://x.com/smarzban",
         status: HumanStatus::Open,
         steps: &[
@@ -209,7 +209,7 @@ mod tests {
 
     fn temp_store(label: &str) -> TaskStore {
         let dir: PathBuf = std::env::temp_dir().join(format!(
-            "tsk-guides-{label}-{}-{}",
+            "sheeptsk-guides-{label}-{}-{}",
             std::process::id(),
             SEQ.fetch_add(1, Ordering::Relaxed)
         ));
@@ -262,7 +262,7 @@ mod tests {
         assert!(seeded.iter().all(|task| task.scope == TaskScope::Global));
         assert!(seeded.iter().all(|task| task.number.is_none()));
         let start = seeded[0];
-        assert_eq!(start.title, "Welcome to tsk, start here");
+        assert_eq!(start.title, "Welcome to sheeptsk, start here");
         assert_eq!(start.status, HumanStatus::Review);
         assert_eq!(
             start.steps.iter().map(|step| step.done).collect::<Vec<_>>(),
@@ -395,8 +395,8 @@ mod tests {
     fn the_cli_guide_points_at_backups() {
         assert!(CATALOG
             .iter()
-            .any(|guide| guide.notes.contains("tsk backup setup")
-                && guide.notes.contains("tsk restore")));
+            .any(|guide| guide.notes.contains("sheeptsk backup setup")
+                && guide.notes.contains("sheeptsk restore")));
     }
 
     #[test]

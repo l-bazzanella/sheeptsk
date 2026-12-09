@@ -13,7 +13,7 @@ static SEQ: AtomicU64 = AtomicU64::new(0);
 /// A fresh scratch root under the system temp dir, unique per process and call.
 pub fn scratch_root(label: &str) -> PathBuf {
     let root = std::env::temp_dir().join(format!(
-        "tsk-pty-{label}-{}-{}",
+        "sheeptsk-pty-{label}-{}-{}",
         std::process::id(),
         SEQ.fetch_add(1, Ordering::Relaxed)
     ));
@@ -35,7 +35,7 @@ fn clear_host_env(command: &mut Command) {
     }
 }
 
-/// Run `tsk` with a terminal stdin but captured stdout. This distinguishes the
+/// Run `sheeptsk` with a terminal stdin but captured stdout. This distinguishes the
 /// production stdout terminal check from an accidental stdin check.
 #[allow(dead_code)]
 pub fn run_with_tty_stdin_and_piped_output(
@@ -69,14 +69,14 @@ pub fn run_with_tty_stdin_and_piped_output(
     // SAFETY: each descriptor has one owned File after a successful openpty.
     let _master = unsafe { File::from_raw_fd(master) };
     let input = unsafe { File::from_raw_fd(slave) };
-    let mut command = Command::new(env!("CARGO_BIN_EXE_tsk"));
+    let mut command = Command::new(env!("CARGO_BIN_EXE_sheeptsk"));
     clear_host_env(&mut command);
     command
         .args(args)
         .current_dir(cwd)
-        .env("TSK_STATE_DIR", root.join("state"))
-        .env("TSK_NO_UPDATE_CHECK", "1")
-        .env_remove("TSK_MODE")
+        .env("SHEEPTSK_STATE_DIR", root.join("state"))
+        .env("SHEEPTSK_NO_UPDATE_CHECK", "1")
+        .env_remove("SHEEPTSK_MODE")
         .env("TERM", "xterm-256color")
         .stdin(Stdio::from(input))
         .stdout(Stdio::piped())
@@ -102,7 +102,7 @@ impl Drop for Session {
 }
 
 impl Session {
-    /// Spawn `tsk args...` in `cwd` on a `cols`×`rows` PTY with `TSK_STATE_DIR` under
+    /// Spawn `sheeptsk args...` in `cwd` on a `cols`×`rows` PTY with `SHEEPTSK_STATE_DIR` under
     /// `root/state` and the update check off. The session owns `root` and removes it on drop.
     pub fn spawn(
         root: PathBuf,
@@ -141,14 +141,14 @@ impl Session {
             assert_ne!(libc::fcntl(master, libc::F_SETFD, libc::FD_CLOEXEC), -1);
             assert_ne!(libc::fcntl(slave, libc::F_SETFD, libc::FD_CLOEXEC), -1);
         }
-        let mut command = Command::new(env!("CARGO_BIN_EXE_tsk"));
+        let mut command = Command::new(env!("CARGO_BIN_EXE_sheeptsk"));
         clear_host_env(&mut command);
         command
             .args(args)
             .current_dir(cwd)
-            .env("TSK_STATE_DIR", root.join("state"))
-            .env("TSK_NO_UPDATE_CHECK", "1")
-            .env_remove("TSK_MODE")
+            .env("SHEEPTSK_STATE_DIR", root.join("state"))
+            .env("SHEEPTSK_NO_UPDATE_CHECK", "1")
+            .env_remove("SHEEPTSK_MODE")
             .env("TERM", "xterm-256color")
             .stdin(Stdio::from(input.try_clone().unwrap()))
             .stdout(Stdio::from(input.try_clone().unwrap()))

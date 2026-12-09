@@ -7,9 +7,9 @@ use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::time::{SystemTime, UNIX_EPOCH};
 
-use tsk_tui::cli::{run_with, CliOutput};
-use tsk_tui::domain::{DomainState, ProvenanceOrigin, TaskScope};
-use tsk_tui::store::TaskStore;
+use sheeptsk_tui::cli::{run_with, CliOutput};
+use sheeptsk_tui::domain::{DomainState, ProvenanceOrigin, TaskScope};
+use sheeptsk_tui::store::TaskStore;
 
 static TEMP_SEQ: AtomicU64 = AtomicU64::new(0);
 
@@ -26,7 +26,7 @@ fn temp_state_dir(label: &str) -> PathBuf {
         .expect("clock after epoch")
         .as_nanos();
     let seq = TEMP_SEQ.fetch_add(1, Ordering::Relaxed);
-    let dir = std::env::temp_dir().join(format!("tsk-cli-escape-{label}-{nanos}-{seq}"));
+    let dir = std::env::temp_dir().join(format!("sheeptsk-cli-escape-{label}-{nanos}-{seq}"));
     fs::create_dir_all(&dir).expect("create temp state dir");
     dir
 }
@@ -86,7 +86,7 @@ fn archive_and_unarchive_escape_control_titles() {
     let address = format!("T{number}");
 
     let listed = cli(vec![
-        "tsk".into(),
+        "sheeptsk".into(),
         "list".into(),
         address.clone(),
         "--state-dir".into(),
@@ -95,7 +95,7 @@ fn archive_and_unarchive_escape_control_titles() {
     assert_human_safe(&listed, ESCAPED_TITLE);
 
     let archived = cli(vec![
-        "tsk".into(),
+        "sheeptsk".into(),
         "archive".into(),
         address.clone(),
         "--state-dir".into(),
@@ -105,7 +105,7 @@ fn archive_and_unarchive_escape_control_titles() {
     assert!(archived.stdout.starts_with(&format!("archived {address} ")));
 
     let unarchived = cli(vec![
-        "tsk".into(),
+        "sheeptsk".into(),
         "unarchive".into(),
         address,
         "--state-dir".into(),
@@ -133,7 +133,7 @@ fn steps_toggle_escapes_control_step_text() {
     let loaded = TaskStore::new(&dir).load().expect("reload");
     let number = loaded.get(id).expect("task").number.expect("number");
     let listed = cli(vec![
-        "tsk".into(),
+        "sheeptsk".into(),
         "list".into(),
         format!("T{number}"),
         "--json".into(),
@@ -148,7 +148,7 @@ fn steps_toggle_escapes_control_step_text() {
         .to_string();
 
     let toggled = cli(vec![
-        "tsk".into(),
+        "sheeptsk".into(),
         "steps".into(),
         format!("T{number}"),
         "toggle".into(),
@@ -173,7 +173,7 @@ fn project_archive_escapes_control_project_names() {
     );
 
     let archived = cli(vec![
-        "tsk".into(),
+        "sheeptsk".into(),
         "project".into(),
         "archive".into(),
         PROJECT_PATH.into(),
@@ -183,7 +183,7 @@ fn project_archive_escapes_control_project_names() {
     assert_human_safe(&archived, ESCAPED_PROJECT);
 
     let unarchived = cli(vec![
-        "tsk".into(),
+        "sheeptsk".into(),
         "project".into(),
         "unarchive".into(),
         PROJECT_PATH.into(),
@@ -193,7 +193,7 @@ fn project_archive_escapes_control_project_names() {
     assert_human_safe(&unarchived, ESCAPED_PROJECT);
 
     let unknown = cli(vec![
-        "tsk".into(),
+        "sheeptsk".into(),
         "project".into(),
         "archive".into(),
         format!("missing\u{001b}[2Jname"),
@@ -238,7 +238,7 @@ fn trash_restore_escapes_control_titles() {
     TaskStore::new(&dir).save(&state).expect("save");
 
     let listed = cli(vec![
-        "tsk".into(),
+        "sheeptsk".into(),
         "list".into(),
         "--deleted".into(),
         "--desk".into(),
@@ -255,7 +255,7 @@ fn trash_restore_escapes_control_titles() {
     let number = row["number"].as_u64().expect("number");
 
     let restored = cli(vec![
-        "tsk".into(),
+        "sheeptsk".into(),
         "trash".into(),
         "restore".into(),
         format!("T{number}"),
@@ -271,7 +271,7 @@ fn json_list_keeps_raw_control_values() {
     let _guard = TempDirGuard(dir.clone());
     let (number, _) = seed_task(&dir, TITLE, TaskScope::Global);
     let json = cli(vec![
-        "tsk".into(),
+        "sheeptsk".into(),
         "list".into(),
         format!("T{number}"),
         "--json".into(),
@@ -286,7 +286,7 @@ fn json_list_keeps_raw_control_values() {
 #[test]
 fn status_usage_escapes_control_status_operands() {
     let output = cli(vec![
-        "tsk".into(),
+        "sheeptsk".into(),
         "status".into(),
         "T1".into(),
         "bad\u{001b}[2J".into(),

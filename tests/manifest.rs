@@ -3,7 +3,7 @@
 use std::fs;
 use std::path::PathBuf;
 
-use tsk_tui::board_pane::BOARD_PANE_LABEL;
+use sheeptsk_tui::board_pane::BOARD_PANE_LABEL;
 
 fn manifest_path() -> PathBuf {
     PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("herdr-plugin.toml")
@@ -24,18 +24,18 @@ fn table_section<'a>(text: &'a str, header: &str) -> &'a str {
 }
 
 #[test]
-fn id_is_the_herdr_tsk_plugin_id() {
+fn id_is_the_herdr_sheeptsk_plugin_id() {
     let text = read_manifest();
     assert!(
-        text.contains(r#"id = "herdr-tsk""#),
-        "manifest id must be herdr-tsk: scripts and the host look the plugin up by it"
+        text.contains(r#"id = "herdr-sheeptsk""#),
+        "manifest id must be herdr-sheeptsk: scripts and the host look the plugin up by it"
     );
 }
 
 #[test]
 fn min_herdr_version_matches_what_setup_requires() {
     let text = read_manifest();
-    let (major, minor, patch) = tsk_tui::setup::MIN_HERDR_VERSION;
+    let (major, minor, patch) = sheeptsk_tui::setup::MIN_HERDR_VERSION;
     let expected = format!(r#"min_herdr_version = "{major}.{minor}.{patch}""#);
     assert!(
         text.contains(&expected),
@@ -89,12 +89,12 @@ fn actions_include_quick_capture() {
 }
 
 #[test]
-fn pane_command_references_tsk_tui_binary() {
+fn pane_command_references_sheeptsk_tui_binary() {
     let text = read_manifest();
     let panes = table_section(&text, "[[panes]]");
     assert!(
-        panes.contains(r#"command = ["./target/release/tsk"]"#),
-        "pane command must reference the release binary ./target/release/tsk \
+        panes.contains(r#"command = ["./target/release/sheeptsk"]"#),
+        "pane command must reference the release binary ./target/release/sheeptsk \
          (not merely the product id elsewhere in the file)"
     );
 }

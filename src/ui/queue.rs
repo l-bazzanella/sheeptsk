@@ -216,7 +216,7 @@ impl DeskFilter {
     }
 
     /// The desk filter control's label: `all`, or the active choices, e.g.
-    /// `tsk #release @claude`.
+    /// `sheeptsk #release @claude`.
     pub fn label(&self, names: &ProjectNames<'_>) -> String {
         let mut parts = Vec::new();
         if let Some(project) = self.project.label(names) {
@@ -371,7 +371,7 @@ impl ProjectSort {
 }
 
 /// Put `items` in `sort` order, reading each item's project path with `path_of`. A project's
-/// age is its earliest task's creation: tsk keeps no project date. A project with no task
+/// age is its earliest task's creation: sheeptsk keeps no project date. A project with no task
 /// yet (the current repository, before its first capture) counts as the newest.
 pub fn sort_projects<T: Clone>(
     items: &mut [T],
@@ -917,7 +917,7 @@ fn query_projects_index(
     }
     paths.sort();
     // The invocation directory's project is listed even when it has no tasks yet, so
-    // opening tsk inside an empty repo still offers its board.
+    // opening sheeptsk inside an empty repo still offers its board.
     if let Some(repo) = current_repo {
         let repo_string = repo.to_string_lossy().into_owned();
         if !identities.contains(archived_projects, &repo_string)
@@ -1395,7 +1395,7 @@ fn cmp_ready_pick_asc(a: &Task, b: &Task) -> Ordering {
 }
 
 /// The board's order between two tasks of the same status, for surfaces outside the
-/// board (`tsk list`) that group by status: ready by oldest pick, open by oldest
+/// board (`sheeptsk list`) that group by status: ready by oldest pick, open by oldest
 /// capture, every other status by most recent status change.
 pub fn cmp_within_status(a: &Task, b: &Task) -> Ordering {
     match a.status {
@@ -1490,7 +1490,7 @@ pub fn arrange_view(
 
 /// Split already-sorted rows into one-level groups, hottest first: the group whose newest
 /// row changed status most recently leads, ties by label. Rows keep their order inside a
-/// group. Returns `(key, label, rows)`; the board and `tsk list --group` share it.
+/// group. Returns `(key, label, rows)`; the board and `sheeptsk list --group` share it.
 fn bucket_rows<'a>(
     rows: Vec<&'a Task>,
     group: GroupBy,
@@ -1528,7 +1528,7 @@ fn bucket_rows<'a>(
 }
 
 /// Sort and group one status's rows the way the board arranges a section, for surfaces
-/// outside the board (`tsk list --group/--sort`). Rows arrive in [`cmp_within_status`]
+/// outside the board (`sheeptsk list --group/--sort`). Rows arrive in [`cmp_within_status`]
 /// order; ungrouped output is one unlabeled group.
 pub fn arrange_rows<'a>(
     mut rows: Vec<&'a Task>,
@@ -1709,15 +1709,15 @@ mod tests {
     #[cfg(windows)]
     #[test]
     fn project_name_accepts_windows_separators() {
-        assert_eq!(short_project_name(r"C:\work\tsk"), "tsk");
-        assert_eq!(short_project_name(r"C:\work\tsk\"), "tsk");
-        assert_eq!(short_project_name("/work/tsk/"), "tsk");
+        assert_eq!(short_project_name(r"C:\work\sheeptsk"), "sheeptsk");
+        assert_eq!(short_project_name(r"C:\work\sheeptsk\"), "sheeptsk");
+        assert_eq!(short_project_name("/work/sheeptsk/"), "sheeptsk");
     }
 
     #[cfg(unix)]
     #[test]
     fn project_name_keeps_a_literal_unix_backslash() {
-        assert_eq!(short_project_name(r"/work/tsk\name"), r"tsk\name");
+        assert_eq!(short_project_name(r"/work/sheeptsk\name"), r"sheeptsk\name");
     }
 
     #[test]
@@ -2254,7 +2254,7 @@ mod tests {
             block_wait(&tasks[1], &tasks),
             Some(BlockWait::BlockerDone(1))
         );
-        assert_eq!(tasks[1].status, HumanStatus::Blocked, "tsk never unblocks");
+        assert_eq!(tasks[1].status, HumanStatus::Blocked, "sheeptsk never unblocks");
     }
 
     #[test]
@@ -2285,7 +2285,7 @@ mod tests {
             tasks[1..]
                 .iter()
                 .all(|task| task.status == HumanStatus::Blocked),
-            "tsk never unblocks"
+            "sheeptsk never unblocks"
         );
     }
 
@@ -2753,7 +2753,7 @@ mod tests {
         static SEQ: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
         let seq = SEQ.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
         let dir = std::env::temp_dir().join(format!(
-            "tsk-path-spelling-{}-{seq}",
+            "sheeptsk-path-spelling-{}-{seq}",
             std::time::SystemTime::now()
                 .duration_since(std::time::UNIX_EPOCH)
                 .expect("clock")
@@ -2761,7 +2761,7 @@ mod tests {
         ));
         fs::create_dir_all(&dir).expect("mkdir");
         let link = std::env::temp_dir().join(format!(
-            "tsk-path-spelling-link-{}-{seq}",
+            "sheeptsk-path-spelling-link-{}-{seq}",
             std::time::SystemTime::now()
                 .duration_since(std::time::UNIX_EPOCH)
                 .expect("clock")

@@ -1,6 +1,6 @@
 // The repository's star count, read once per build. A failed or slow request
 // yields null and the count stays hidden until the browser refreshes it.
-export const STARS_API = 'https://api.github.com/repos/smarzban/tsk';
+export const STARS_API = 'https://api.github.com/repos/l-bazzanella/sheeptsk';
 
 let pending;
 

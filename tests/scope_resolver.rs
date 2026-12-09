@@ -1,10 +1,10 @@
 use std::path::PathBuf;
 
-use tsk_tui::context::InvocationSnapshot;
-use tsk_tui::domain::{DomainState, ProvenanceOrigin, TaskScope};
-use tsk_tui::scope::{resolve_project_path, ProjectResolveError};
-use tsk_tui::ui::board::{apply_intent, BoardModel, IntentOutcome};
-use tsk_tui::ui::input::BoardIntent;
+use sheeptsk_tui::context::InvocationSnapshot;
+use sheeptsk_tui::domain::{DomainState, ProvenanceOrigin, TaskScope};
+use sheeptsk_tui::scope::{resolve_project_path, ProjectResolveError};
+use sheeptsk_tui::ui::board::{apply_intent, BoardModel, IntentOutcome};
+use sheeptsk_tui::ui::input::BoardIntent;
 
 fn snapshot() -> InvocationSnapshot {
     InvocationSnapshot {

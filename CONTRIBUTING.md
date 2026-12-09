@@ -1,6 +1,6 @@
-# Contributing to tsk
+# Contributing to sheeptsk
 
-Thanks for helping improve tsk. Bug reports and focused pull requests are welcome.
+Thanks for helping improve sheeptsk. Bug reports and focused pull requests are welcome.
 
 ## Development setup
 
@@ -9,18 +9,18 @@ Requirements:
 - Rust 1.96.0, pinned by `rust-toolchain.toml`
 - Linux or macOS
 - Node.js 22 when changing `site/`
-- herdr 0.9.0 or newer, both to link the checkout as a plugin (the manifest declares it) and to smoke `tsk setup herdr`
+- herdr 0.9.0 or newer, both to link the checkout as a plugin (the manifest declares it) and to smoke `sheeptsk setup herdr`
 
 ```bash
-git clone https://github.com/smarzban/tsk.git
-cd tsk
+git clone https://github.com/l-bazzanella/sheeptsk.git
+cd sheeptsk
 cargo build
 ```
 
 Run the binary with isolated state while developing changes that write tasks:
 
 ```bash
-TSK_STATE_DIR=/tmp/tsk-dev-state cargo run
+SHEEPTSK_STATE_DIR=/tmp/sheeptsk-dev-state cargo run
 ```
 
 Do not point development builds at a board containing data you care about.
@@ -62,7 +62,7 @@ For site changes:
 cd site && npm ci && npm test && npm run build
 ```
 
-Changes affecting the board, host integration, or panes should also be exercised through the real herdr flow. Use an isolated `TSK_STATE_DIR` when the smoke test mutates tasks. A `tsk setup herdr` smoke additionally needs `XDG_CONFIG_HOME`, `XDG_STATE_HOME` and `HERDR_SOCKET_PATH` pointed at throwaway paths: the state override alone does not isolate Herdr's plugin registry, and setup would relink your daily plugin.
+Changes affecting the board, host integration, or panes should also be exercised through the real herdr flow. Use an isolated `SHEEPTSK_STATE_DIR` when the smoke test mutates tasks. A `sheeptsk setup herdr` smoke additionally needs `XDG_CONFIG_HOME`, `XDG_STATE_HOME` and `HERDR_SOCKET_PATH` pointed at throwaway paths: the state override alone does not isolate Herdr's plugin registry, and setup would relink your daily plugin.
 
 ## Pull requests
 

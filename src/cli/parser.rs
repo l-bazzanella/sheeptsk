@@ -203,7 +203,7 @@ pub enum TrashAction {
     Restore { target: TaskAddress },
 }
 
-/// Parse `tsk trash` arguments, including argv0 and the `trash` subcommand.
+/// Parse `sheeptsk trash` arguments, including argv0 and the `trash` subcommand.
 /// One project archive action.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum ProjectAction {
@@ -220,7 +220,7 @@ pub enum ProjectAction {
     },
 }
 
-/// Parsed `tsk project archive|unarchive <name>` input.
+/// Parsed `sheeptsk project archive|unarchive <name>` input.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct FlagProject {
     pub action: Option<ProjectAction>,
@@ -228,7 +228,7 @@ pub struct FlagProject {
     pub help: bool,
 }
 
-/// Parse `tsk project <action> <name>` arguments, including argv0. Mirrors the
+/// Parse `sheeptsk project <action> <name>` arguments, including argv0. Mirrors the
 /// two-positional shape of `parse_flag_trash`.
 pub fn parse_flag_project(args: &[String]) -> Result<FlagProject, String> {
     if args.get(1).map(String::as_str) != Some("project") {
@@ -334,7 +334,7 @@ pub struct FlagArchive {
     pub help: bool,
 }
 
-/// Parse `tsk archive <task>` / `tsk unarchive <task>` arguments, including argv0.
+/// Parse `sheeptsk archive <task>` / `sheeptsk unarchive <task>` arguments, including argv0.
 pub fn parse_flag_archive(args: &[String], verb: &str) -> Result<FlagArchive, String> {
     if args.get(1).map(String::as_str) != Some(verb) {
         return Err(format!("expected {verb} command"));
@@ -487,7 +487,7 @@ impl BlockFlags {
     }
 }
 
-/// Parse `tsk status <task> <status>` arguments, including argv0.
+/// Parse `sheeptsk status <task> <status>` arguments, including argv0.
 pub fn parse_flag_status(args: &[String]) -> Result<FlagStatus, String> {
     if args.get(1).map(String::as_str) != Some("status") {
         return Err("expected status command".into());
@@ -658,7 +658,7 @@ pub struct FlagReply {
     pub help: bool,
 }
 
-/// Parse `tsk reply <task> <text>` arguments, including argv0. A text that begins with `-`
+/// Parse `sheeptsk reply <task> <text>` arguments, including argv0. A text that begins with `-`
 /// goes after `--`.
 pub fn parse_flag_reply(args: &[String]) -> Result<FlagReply, String> {
     if args.get(1).map(String::as_str) != Some("reply") {
@@ -732,7 +732,7 @@ pub struct FlagEdit {
     pub append_notes: Option<String>,
     pub assignee: Option<String>,
     pub unassign: bool,
-    /// `--thread`: normalized at the argv boundary, like `tsk add --thread`.
+    /// `--thread`: normalized at the argv boundary, like `sheeptsk add --thread`.
     pub thread: Option<String>,
     pub clear_thread: bool,
     pub base: Option<String>,
@@ -773,7 +773,7 @@ pub fn parse_after_number(value: &str) -> Result<u64, String> {
         .ok_or_else(|| format!("invalid --after value {value} · use a task number like T12"))
 }
 
-/// Parse `tsk edit <task> [<field flags>]` arguments, including argv0.
+/// Parse `sheeptsk edit <task> [<field flags>]` arguments, including argv0.
 pub fn parse_flag_edit(args: &[String]) -> Result<FlagEdit, String> {
     if args.get(1).map(String::as_str) != Some("edit") {
         return Err("expected edit command".into());
@@ -972,7 +972,7 @@ mod tests {
     #[test]
     fn trash_parse_accepts_restore_with_number_and_flags() {
         let parsed = parse_flag_trash(&[
-            "tsk".into(),
+            "sheeptsk".into(),
             "trash".into(),
             "restore".into(),
             "T7".into(),
@@ -992,15 +992,15 @@ mod tests {
         );
 
         let parsed =
-            parse_flag_trash(&["tsk".into(), "trash".into(), "--help".into()]).expect("parse help");
+            parse_flag_trash(&["sheeptsk".into(), "trash".into(), "--help".into()]).expect("parse help");
         assert!(parsed.help);
 
-        assert!(parse_flag_trash(&["tsk".into(), "trash".into(), "restore".into()]).is_err());
+        assert!(parse_flag_trash(&["sheeptsk".into(), "trash".into(), "restore".into()]).is_err());
         assert!(
-            parse_flag_trash(&["tsk".into(), "trash".into(), "bogus".into(), "T1".into()]).is_err()
+            parse_flag_trash(&["sheeptsk".into(), "trash".into(), "bogus".into(), "T1".into()]).is_err()
         );
         assert!(parse_flag_trash(&[
-            "tsk".into(),
+            "sheeptsk".into(),
             "trash".into(),
             "restore".into(),
             "T1".into(),
@@ -1012,7 +1012,7 @@ mod tests {
     #[test]
     fn merge_requires_done_and_implies_clean() {
         let args = |rest: &[&str]| {
-            ["tsk", "status"]
+            ["sheeptsk", "status"]
                 .iter()
                 .chain(rest)
                 .map(|arg| arg.to_string())
@@ -1025,7 +1025,7 @@ mod tests {
             "--merge requires done status"
         );
         let clean =
-            super::parse_flag_clean(&["tsk".into(), "clean".into(), "T4".into(), "--merge".into()])
+            super::parse_flag_clean(&["sheeptsk".into(), "clean".into(), "T4".into(), "--merge".into()])
                 .expect("parse");
         assert!(clean.merge);
     }
@@ -1033,7 +1033,7 @@ mod tests {
     #[test]
     fn status_parse_accepts_task_and_status() {
         let parsed = parse_flag_status(&[
-            "tsk".into(),
+            "sheeptsk".into(),
             "status".into(),
             "T4".into(),
             "blocked".into(),
@@ -1057,11 +1057,11 @@ mod tests {
             }
         );
         assert!(
-            parse_flag_status(&["tsk".into(), "status".into(), "T4".into(), "nope".into()])
+            parse_flag_status(&["sheeptsk".into(), "status".into(), "T4".into(), "nope".into()])
                 .is_err()
         );
         assert!(parse_flag_status(&[
-            "tsk".into(),
+            "sheeptsk".into(),
             "status".into(),
             "T4".into(),
             "blocked".into(),
@@ -1069,15 +1069,15 @@ mod tests {
         ])
         .is_err());
         let parsed =
-            parse_flag_status(&["tsk".into(), "status".into(), "T4".into(), "start".into()])
+            parse_flag_status(&["sheeptsk".into(), "status".into(), "T4".into(), "start".into()])
                 .expect("start alias");
         assert_eq!(parsed.status, Some(HumanStatus::Started));
         let parsed =
-            parse_flag_status(&["tsk".into(), "status".into(), "T4".into(), "open".into()])
+            parse_flag_status(&["sheeptsk".into(), "status".into(), "T4".into(), "open".into()])
                 .expect("open status");
         assert_eq!(parsed.status, Some(HumanStatus::Open));
         let args = |rest: &[&str]| {
-            ["tsk", "status", "T4"]
+            ["sheeptsk", "status", "T4"]
                 .iter()
                 .chain(rest)
                 .map(|arg| arg.to_string())
@@ -1095,7 +1095,7 @@ mod tests {
     #[test]
     fn status_parse_reads_block_flags_and_their_equals_forms() {
         let args = |rest: &[&str]| {
-            ["tsk", "status", "T4"]
+            ["sheeptsk", "status", "T4"]
                 .iter()
                 .chain(rest)
                 .map(|arg| arg.to_string())
@@ -1139,7 +1139,7 @@ mod tests {
     #[test]
     fn status_parse_reads_review_flags_and_refuses_them_elsewhere() {
         let args = |rest: &[&str]| {
-            ["tsk", "status", "T4"]
+            ["sheeptsk", "status", "T4"]
                 .iter()
                 .chain(rest)
                 .map(|arg| arg.to_string())
@@ -1186,7 +1186,7 @@ mod tests {
     #[test]
     fn reply_parse_takes_a_task_and_text_with_a_literal_separator() {
         let args = |rest: &[&str]| {
-            ["tsk", "reply"]
+            ["sheeptsk", "reply"]
                 .iter()
                 .chain(rest)
                 .map(|arg| arg.to_string())
@@ -1216,7 +1216,7 @@ mod tests {
     #[test]
     fn edit_parse_accepts_equals_forms_for_dash_leading_values() {
         let parsed = parse_flag_edit(&[
-            "tsk".into(),
+            "sheeptsk".into(),
             "edit".into(),
             "12".into(),
             "--title=-fix parser".into(),
@@ -1250,7 +1250,7 @@ mod tests {
     #[test]
     fn edit_parses_thread_flags_by_the_thread_rules() {
         let args = |rest: &[&str]| {
-            ["tsk", "edit", "T5"]
+            ["sheeptsk", "edit", "T5"]
                 .iter()
                 .chain(rest)
                 .map(|arg| (*arg).to_owned())
@@ -1273,7 +1273,7 @@ mod tests {
     #[test]
     fn edit_parses_repeatable_after_and_status_parses_force() {
         let args = |command: &str, rest: &[&str]| {
-            ["tsk", command]
+            ["sheeptsk", command]
                 .iter()
                 .chain(rest)
                 .map(|arg| arg.to_string())
@@ -1318,7 +1318,7 @@ mod tests {
     #[test]
     fn edit_and_dispatch_parse_base_flags() {
         let add = parse_flag_add(&[
-            "tsk".into(),
+            "sheeptsk".into(),
             "add".into(),
             "--title".into(),
             "new".into(),
@@ -1327,7 +1327,7 @@ mod tests {
         .expect("parse add clear base");
         assert!(add.clear_base);
         assert!(parse_flag_add(&[
-            "tsk".into(),
+            "sheeptsk".into(),
             "add".into(),
             "--title".into(),
             "new".into(),
@@ -1338,7 +1338,7 @@ mod tests {
         .is_err());
 
         let edit = parse_flag_edit(&[
-            "tsk".into(),
+            "sheeptsk".into(),
             "edit".into(),
             "T12".into(),
             "--base=origin/release".into(),
@@ -1347,7 +1347,7 @@ mod tests {
         assert_eq!(edit.base.as_deref(), Some("origin/release"));
         assert!(!edit.clear_base);
         assert!(parse_flag_edit(&[
-            "tsk".into(),
+            "sheeptsk".into(),
             "edit".into(),
             "T12".into(),
             "--base".into(),
@@ -1357,7 +1357,7 @@ mod tests {
         .is_err());
 
         let dispatch = parse_flag_dispatch(&[
-            "tsk".into(),
+            "sheeptsk".into(),
             "dispatch".into(),
             "T12".into(),
             "--base".into(),
@@ -1370,7 +1370,7 @@ mod tests {
     #[test]
     fn steps_parse_places_add_and_move() {
         let args = |rest: &[&str]| {
-            ["tsk", "steps", "T2"]
+            ["sheeptsk", "steps", "T2"]
                 .iter()
                 .chain(rest)
                 .map(|arg| arg.to_string())
@@ -1442,7 +1442,7 @@ mod tests {
     #[test]
     fn steps_parse_accepts_rename_and_remove() {
         let parsed = parse_flag_steps(&[
-            "tsk".into(),
+            "sheeptsk".into(),
             "steps".into(),
             "T2".into(),
             "rename".into(),
@@ -1460,7 +1460,7 @@ mod tests {
         );
 
         let parsed = parse_flag_steps(&[
-            "tsk".into(),
+            "sheeptsk".into(),
             "steps".into(),
             "T2".into(),
             "remove".into(),
@@ -1474,7 +1474,7 @@ mod tests {
             })
         );
         assert!(parse_flag_steps(&[
-            "tsk".into(),
+            "sheeptsk".into(),
             "steps".into(),
             "T2".into(),
             "rename".into(),
@@ -1482,7 +1482,7 @@ mod tests {
         ])
         .is_err());
         assert!(parse_flag_steps(&[
-            "tsk".into(),
+            "sheeptsk".into(),
             "steps".into(),
             "T2".into(),
             "add".into(),
@@ -1496,7 +1496,7 @@ mod tests {
     #[test]
     fn steps_parse_takes_text_that_starts_with_a_dash_after_double_dash() {
         let args = |rest: &[&str]| {
-            ["tsk", "steps", "T2"]
+            ["sheeptsk", "steps", "T2"]
                 .iter()
                 .chain(rest)
                 .map(|arg| arg.to_string())
@@ -1533,7 +1533,7 @@ mod tests {
     #[test]
     fn checks_parse_set_takes_a_position_from_one_and_a_state_word() {
         let args = |rest: &[&str]| {
-            ["tsk", "checks"]
+            ["sheeptsk", "checks"]
                 .iter()
                 .chain(rest)
                 .map(|arg| arg.to_string())
@@ -1629,7 +1629,7 @@ pub struct FlagAdd {
     pub help: bool,
 }
 
-/// Parse `tsk add` arguments, including argv0 and the `add` subcommand.
+/// Parse `sheeptsk add` arguments, including argv0 and the `add` subcommand.
 pub fn parse_flag_add(args: &[String]) -> Result<FlagAdd, String> {
     if args.get(1).map(String::as_str) != Some("add") {
         return Err("expected add command".into());
@@ -1801,7 +1801,7 @@ pub struct FlagSteps {
     pub help: bool,
 }
 
-/// Parse `tsk steps` arguments, including argv0 and the `steps` subcommand.
+/// Parse `sheeptsk steps` arguments, including argv0 and the `steps` subcommand.
 ///
 /// Flags may appear anywhere before a `--`; the positionals in order are task id, action,
 /// and the action's operand.
@@ -2001,7 +2001,7 @@ pub struct FlagChecks {
     pub help: bool,
 }
 
-/// Parse `tsk checks` arguments, including argv0 and the `checks` subcommand. Flags may appear
+/// Parse `sheeptsk checks` arguments, including argv0 and the `checks` subcommand. Flags may appear
 /// anywhere; the positionals in order are task id, action, check position, and state.
 pub fn parse_flag_checks(args: &[String]) -> Result<FlagChecks, String> {
     if args.get(1).map(String::as_str) != Some("checks") {

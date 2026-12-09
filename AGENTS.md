@@ -24,12 +24,12 @@ present, and refresh it when you stop mid-work.
 
 ## What this is
 
-**tsk** is a terminal task board: a queue board for capture and human-status verbs
+**sheeptsk** is a terminal task board: a queue board for capture and human-status verbs
 (`open` · `ready` · `started` · `blocked` · `review` · `done`). It ships as the herdr plugin
-`herdr-tsk`; the built binary (`tsk`) also runs standalone.
+`herdr-sheeptsk`; the built binary (`sheeptsk`) also runs standalone.
 
-For scriptable board work use `tsk add`, `tsk list`, `tsk status`, `tsk edit`,
-`tsk steps`; read `skills/tsk-cli/SKILL.md` first for retry and scope-check rules.
+For scriptable board work use `sheeptsk add`, `sheeptsk list`, `sheeptsk status`, `sheeptsk edit`,
+`sheeptsk steps`; read `skills/sheeptsk-cli/SKILL.md` first for retry and scope-check rules.
 
 ### Product reference
 
@@ -39,16 +39,16 @@ Docs pages live in `site/src/content/docs/docs/`.
 | --- | --- |
 | Board surfaces, tabs, drawer, archive, wide slider | `board.md` |
 | Task page, editing, steps, block and review sections, paper trail | `task-page.md`, `steps.md` |
-| Quick-add and `tsk capture` | `capture.md` |
+| Quick-add and `sheeptsk capture` | `capture.md` |
 | Every key of every surface | `keys.md`, code in `src/ui/input.rs` |
 | CLI verbs, exit codes, error codes | `cli.md`, code in `src/cli/` |
 | Terms | `CONTEXT.md` |
 | Storage, env vars, update check, `config.toml` profiles, backups | `storage.md` |
 | Assignee, dispatch, cleanup | `dispatch.md`, code in `src/dispatch.rs` |
-| Install, Homebrew, `tsk setup herdr` | `install.md` |
+| Install, Homebrew, `sheeptsk setup herdr` | `install.md` |
 | Packaging, release steps, installer contracts | `packaging/README.md` |
-| Agent skill | `skills/tsk-cli/SKILL.md` (`tsk guide`, `/docs/agents/`) |
-| Coordinator skill | `skills/tsk-coordinator/SKILL.md` (`/docs/coordinator/`) |
+| Agent skill | `skills/sheeptsk-cli/SKILL.md` (`sheeptsk guide`, `/docs/agents/`) |
+| Coordinator skill | `skills/sheeptsk-coordinator/SKILL.md` (`/docs/coordinator/`) |
 | Exact rendered output | golden fixtures in `tests/fixtures/` (`tests/queue_board_render.rs`) |
 
 If the docs and the code disagree, the code is the bug or the docs are; fix one in the
@@ -63,18 +63,18 @@ same PR, never leave them apart.
 | `src/ui/board/` | board model · apply · commands · chrome · draw; `block` (block and review cards), `cleanup_card`, `dispatch_card`, `launch_card`, `selector` (shared option cursor) |
 | `src/cli/` | headless verbs, `parser`, `router`, `presenter` |
 | `src/store.rs`, `src/domain/` | `tsk.json` format, migrations, trash; `domain/` holds `after`, `block` (blocks, reviews, replies), `undo`, `events` |
-| `src/activity.rs` | paper trail entries for the task page and `tsk list T12` |
-| `src/backup.rs` | git backups and the versions `tsk restore` picks from |
+| `src/activity.rs` | paper trail entries for the task page and `sheeptsk list T12` |
+| `src/backup.rs` | git backups and the versions `sheeptsk restore` picks from |
 | `src/agents.rs` | `config.toml` profile loader, prompt/argv rendering, starter seed |
 | `src/dispatch.rs`, `src/dispatch/pr.rs` | dispatch and cleanup engine behind a `DispatchHost` seam (git, herdr, Rex, and `gh` calls), cleanup guardrails, pull request merge |
 | `src/git_base.rs` | dispatch base branches, resolved in the task's repository |
 | `src/context.rs`, `src/scope.rs` | invocation context from Herdr and the cwd, project path resolution |
 | `src/save_recovery.rs` | retry or cancel of one failed save |
 | `src/fsperm.rs` | private file modes for the state directory |
-| `src/setup.rs`, `src/setup/`, `src/setup_agent.rs` | `tsk setup herdr`, `tsk setup rex` (`src/setup/rex.rs`, `src/setup/rex.lua`), agent skill install (`tsk-cli` and `tsk-coordinator`) |
+| `src/setup.rs`, `src/setup/`, `src/setup_agent.rs` | `sheeptsk setup herdr`, `sheeptsk setup rex` (`src/setup/rex.rs`, `src/setup/rex.lua`), agent skill install (`sheeptsk-cli` and `sheeptsk-coordinator`) |
 | `src/board_pane.rs` | `--find-board-pane` lookup for the launchers |
 | `src/guides.rs`, `src/announcements.rs`, `src/delivery.rs` | seeded notice tasks |
-| `src/update.rs` | release check, `tsk update` |
+| `src/update.rs` | release check, `sheeptsk update` |
 | `scripts/open-board.sh`, `scripts/open-capture.sh`, `scripts/*.ps1` | Herdr launchers (embedded via `src/setup.rs`) |
 | `scripts/release.py`, `.github/workflows/release.yml`, `packaging/` | native packaging |
 | `site/` | landing page + Starlight docs (Astro), shell and PowerShell installers, `llms.txt`, `board-demo.js` |
@@ -105,7 +105,7 @@ CI runs the same chain plus the release build and is the gate that matters.
 
 ### Rules
 
-- `herdr-plugin.toml` launches `./target/release/tsk`: rebuild before live smoke. A running
+- `herdr-plugin.toml` launches `./target/release/sheeptsk`: rebuild before live smoke. A running
   board keeps the old binary until you quit it.
 - `cargo test <filter>` still compiles every test binary; use `--lib` or `--test <name>`.
 - Integration suites share `tests/integration.rs`. Six process-state-mutating suites keep
@@ -118,7 +118,7 @@ CI runs the same chain plus the release build and is the gate that matters.
   ubuntu and macos). `clippy::if_same_then_else` fails the bar: merge the conditions.
 - Temp state dirs need a per-binary atomic counter, not just `SystemTime::now()`.
 - Golden fixtures only regenerate (command above); never hand-edit the `.txt` files.
-- Packaging tests: set `TSK_TEST_BINARY` to a built binary to include the installer and
+- Packaging tests: set `SHEEPTSK_TEST_BINARY` to a built binary to include the installer and
   setup PTY smoke. Installer tests must isolate `HOME` and `ZDOTDIR`, never touch the
   caller's startup files.
 - `npm test` validates `site/vercel.json` with Vercel's own route parser. Never edit that
@@ -161,8 +161,8 @@ A regression test must fail without its fix:
 ### Isolated state
 
 Anything that writes tasks or touches herdr config runs against isolated roots:
-`TSK_STATE_DIR` for tsk; additionally `XDG_CONFIG_HOME`, `XDG_STATE_HOME` **and**
-`HERDR_SOCKET_PATH` for `tsk setup herdr`. Neither the state override nor
+`SHEEPTSK_STATE_DIR` for sheeptsk; additionally `XDG_CONFIG_HOME`, `XDG_STATE_HOME` **and**
+`HERDR_SOCKET_PATH` for `sheeptsk setup herdr`. Neither the state override nor
 `HERDR_CONFIG_PATH` alone isolates Herdr's running session or plugin registry. Never smoke
 setup against, or relink, a daily plugin.
 
@@ -180,7 +180,7 @@ back.
 A change that adds, removes, or alters user-visible behaviour lands in the same PR as its
 docs. User-visible means a key, verb, palette command, mouse target, status message, CLI
 flag or output, exit code, board section, file, or env var. The agent skills count too:
-`tsk-cli` is also `tsk guide` and `/docs/agents/`; `tsk-coordinator` is `/docs/coordinator/`.
+`sheeptsk-cli` is also `sheeptsk guide` and `/docs/agents/`; `sheeptsk-coordinator` is `/docs/coordinator/`.
 
 In the same PR:
 
@@ -205,14 +205,14 @@ The web demo uses bare verb keys on purpose (browsers reserve control chords); d
 ### Agent skill version
 
 The skills' frontmatter `version:` moves **once per release**, not once per edit.
-`tsk setup <agent>` rewrites an installed skill only when the version differs, so a skill
+`sheeptsk setup <agent>` rewrites an installed skill only when the version differs, so a skill
 edit without a bump since the last release leaves every installed copy silently stale.
 
-`skills/tsk-cli` and `skills/tsk-coordinator` share one version and install as a unit: an
+`skills/sheeptsk-cli` and `skills/sheeptsk-coordinator` share one version and install as a unit: an
 edit to either moves both `version:` lines together. The installer probe keeps one row per
-agent, keyed on `tsk-cli`, so old installers keep working.
+agent, keyed on `sheeptsk-cli`, so old installers keep working.
 
-1. Find the version the last release shipped: `git show vX.Y.Z:skills/tsk-cli/SKILL.md`.
+1. Find the version the last release shipped: `git show vX.Y.Z:skills/sheeptsk-cli/SKILL.md`.
 2. On the first skill change after that release, bump to one minor above it. Never go
    below a shipped version: those copies are on users' disks.
 3. On every further edit while that number is unreleased, keep it.
@@ -366,23 +366,23 @@ migration or design work they imply. What the behaviour *is* lives in the docs
   anything by itself, it only decides what a start does (below). Names normalize with the
   thread normalizer and exact-match a defined profile at the boundary; a task keeps a name
   whose profile was removed and renders it as-is.
-- Profiles are argv templates plus an optional prompt. tsk substitutes
+- Profiles are argv templates plus an optional prompt. sheeptsk substitutes
   `{number} {title} {notes} {steps} {worktree} {branch} {base}` and nothing else; the
   prompt is appended as the last argument; the launch is a per-workspace launcher script in
   the state dir (`launchers/`, owner-only on Unix): POSIX `sh` on Unix, PowerShell on
   Windows. The pane types only the fixed line that runs it (`sh_launch_line`,
   `powershell_launch_line`); task text and `env` values never go through the pane's shell,
   whichever it is. On Unix the script re-runs itself through `$SHELL -l -c` (a fixed string)
-  for the login environment, then execs the argv. tsk carries no knowledge of any harness's flags. A malformed
+  for the login environment, then execs the argv. sheeptsk carries no knowledge of any harness's flags. A malformed
   `config.toml` never blocks the board or CLI work that does not assign.
 - Starting an assigned task that was never dispatched dispatches it. Every start goes
   through `dispatch::start_route`:
-  - unassigned, a running agent, or the assignee's own start (`TSK_AGENT`) is a plain
+  - unassigned, a running agent, or the assignee's own start (`SHEEPTSK_AGENT`) is a plain
     status change;
   - uncertainty (the host cannot answer, outside Herdr or Rex) never launches;
   - a gone agent asks (board) or refuses `agent-gone` (CLI).
 
-  Outside Herdr or Rex (neither `HERDR_ENV=1` nor a non-empty `REX_SESSION`) `tsk dispatch`
+  Outside Herdr or Rex (neither `HERDR_ENV=1` nor a non-empty `REX_SESSION`) `sheeptsk dispatch`
   refuses; a start there, or on a desk task, is plain and says why (`dispatch::launch_unavailable`).
 - Dispatch sets `started` in the same save as the record; a failed launch leaves the task
   unstarted. Only a single-task start that dispatched is undoable (`UndoEntry::Start`:
@@ -406,7 +406,7 @@ migration or design work they imply. What the behaviour *is* lives in the docs
 
 ### Host integration
 
-- `tsk setup herdr` registers embedded plugin assets from `src/setup.rs` using the stable
+- `sheeptsk setup herdr` registers embedded plugin assets from `src/setup.rs` using the stable
   invoked executable path, not a canonicalized Cellar path. Re-running does not duplicate
   bindings; a noninteractive conflict aborts before writes. Herdr 0.9+ required.
 - `prefix+t` opens or focuses the board within the invoking workspace, across tabs.
@@ -417,12 +417,12 @@ migration or design work they imply. What the behaviour *is* lives in the docs
   alone is not visible-navigation evidence, confirm the displayed tab.
 - Pane label matching is exact against `board_pane::BOARD_PANE_LABEL`; the manifest pane
   title must equal it.
-- `tsk setup --skill-states` and `tsk setup herdr --check` are installer probes: the site
-  serves the newest platform installer to every `tsk update`, and each update path parses
+- `sheeptsk setup --skill-states` and `sheeptsk setup herdr --check` are installer probes: the site
+  serves the newest platform installer to every `sheeptsk update`, and each update path parses
   these stable probes. Keep their output shape stable, and keep the installers' fallback
   for a binary that lacks them (empty probe output means "old binary", never "no agents").
-- `tsk setup herdr` never adds the default chord for a plugin command the user bound on
-  another key; a binding on the default key still goes through conflict repair. `tsk update`
+- `sheeptsk setup herdr` never adds the default chord for a plugin command the user bound on
+  another key; a binding on the default key still goes through conflict repair. `sheeptsk update`
   refreshes a bound plugin noninteractively and relies on both.
 
 ## Cutting a release
@@ -433,5 +433,5 @@ rules:
 - Tags are `vX.Y.Z` only, never `-rc`; push one only with maintainer approval.
 - `Prepare release` makes a draft and never publishes; publishing is a maintainer step.
 - Rehearse as a pre-release with isolated state, then promote; the tap updates only after.
-- Never run `tsk update` on a pre-release copy: see the
+- Never run `sheeptsk update` on a pre-release copy: see the
   [rehearsal traps](packaging/README.md#rehearsal-traps).

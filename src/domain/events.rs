@@ -53,7 +53,7 @@ pub struct TaskEvent {
     pub kind: TaskEventKind,
     #[serde(with = "super::time_serde")]
     pub at: SystemTime,
-    /// `you`, or the agent profile named by `TSK_AGENT` that made the change.
+    /// `you`, or the agent profile named by `SHEEPTSK_AGENT` that made the change.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub by: Option<String>,
     /// What changed, for the kinds that carry it.

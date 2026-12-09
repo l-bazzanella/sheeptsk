@@ -33,7 +33,7 @@ test("docs_cli_shows_markdown_link_and_copy_for_agent_writes_read_url", async ({
 });
 
 const BOOTSTRAP =
-  "Use tsk for my task board. Run `tsk guide` and follow it; if tsk is not installed, read https://gettsk.sh/docs/agents.md and ask me before installing.";
+  "Use sheeptsk for my task board. Run `sheeptsk guide` and follow it; if sheeptsk is not installed, read https://gettsk.sh/docs/agents.md and ask me before installing.";
 
 test("landing_agents_band_after_cli_copies_bootstrap_and_stays_on_palette", async ({
   page,

@@ -8,30 +8,30 @@ test("project navigation, counted views and selection match the app", async ({
     "background-color",
     "rgba(0, 0, 0, 0)",
   );
-  await expect(page.locator(".tsk-tab-group.is-on .tsk-tab")).toHaveCSS(
+  await expect(page.locator(".sheeptsk-tab-group.is-on .sheeptsk-tab")).toHaveCSS(
     "text-decoration-line",
     "underline",
   );
-  await expect(page.locator(".tsk-tab-group.is-on")).toHaveCSS(
+  await expect(page.locator(".sheeptsk-tab-group.is-on")).toHaveCSS(
     "text-decoration-line",
     "none",
   );
   for (const inactive of await page
-    .locator(".tsk-tab-group:not(.is-on)")
+    .locator(".sheeptsk-tab-group:not(.is-on)")
     .all()) {
     await expect(inactive).toHaveCSS("text-decoration-line", "none");
     const colors = await inactive.evaluate((el) => [
       getComputedStyle(el).color,
-      getComputedStyle(document.querySelector(".tsk-tab-group.is-on")).color,
+      getComputedStyle(document.querySelector(".sheeptsk-tab-group.is-on")).color,
     ]);
     expect(colors[0]).not.toBe(colors[1]);
   }
   await page.locator('[data-tab="project"]').click();
-  await expect(page.locator(".tsk-tab-group.is-on .tsk-tab")).toHaveCSS(
+  await expect(page.locator(".sheeptsk-tab-group.is-on .sheeptsk-tab")).toHaveCSS(
     "text-decoration-line",
     "underline",
   );
-  await expect(page.locator(".tsk-tab-group.is-on .tsk-tab-arrow")).toHaveCSS(
+  await expect(page.locator(".sheeptsk-tab-group.is-on .sheeptsk-tab-arrow")).toHaveCSS(
     "text-decoration-line",
     "none",
   );
@@ -41,10 +41,10 @@ test("project navigation, counted views and selection match the app", async ({
   await page.getByText("Without a thread 4", { exact: false }).click();
   await expect(page.locator("[data-task]")).toHaveCount(4);
   await page.locator('[data-tab="projects"]').click();
-  await expect(page.locator(".tsk-project-legend")).toContainText("NEEDS YOU");
+  await expect(page.locator(".sheeptsk-project-legend")).toContainText("NEEDS YOU");
   await expect(page.locator("[data-filter]")).toHaveText("Overview ▾");
   await page.locator("[data-project-row]").first().click();
-  await expect(page.locator(".tsk-project-legend")).toBeVisible();
+  await expect(page.locator(".sheeptsk-project-legend")).toBeVisible();
   await page.locator("[data-filter]").click();
   await page.getByText("#release 2", { exact: false }).click();
   await expect(page.locator("[data-task]")).toHaveCount(2);
@@ -67,11 +67,11 @@ test("full terminal opens with board and task side by side", async ({
     "aria-pressed",
     "true",
   );
-  await expect(page.locator(".tsk-wide-split.is-split")).toBeVisible();
+  await expect(page.locator(".sheeptsk-wide-split.is-split")).toBeVisible();
   await expect(
-    page.locator(".tsk-board-surface [data-task]").first(),
+    page.locator(".sheeptsk-board-surface [data-task]").first(),
   ).toBeVisible();
-  await expect(page.locator(".tsk-task-header")).toBeVisible();
+  await expect(page.locator(".sheeptsk-task-header")).toBeVisible();
 });
 
 for (const scope of ["project", "projects"])
@@ -148,14 +148,14 @@ test("the Filter picker's threads and @assignees tabs combine like the app", asy
   await page.locator('[data-tab="project"]').click();
   await page.locator("[data-filter]").click();
   const picker = page.getByRole("dialog", { name: "filter" });
-  await expect(picker.locator(".tsk-filter-tab.is-on")).toHaveText("threads");
+  await expect(picker.locator(".sheeptsk-filter-tab.is-on")).toHaveText("threads");
   await expect(page.locator("[data-filter-option]").first()).toContainText(
     "all",
   );
   await expect(page.locator("[data-filter-option]").first()).toContainText("✓");
   await page.locator("#board-demo").focus();
   await page.keyboard.press("Tab");
-  await expect(picker.locator(".tsk-filter-tab.is-on")).toHaveText(
+  await expect(picker.locator(".sheeptsk-filter-tab.is-on")).toHaveText(
     "@assignees",
   );
   await page

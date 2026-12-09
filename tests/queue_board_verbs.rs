@@ -6,38 +6,38 @@ use std::path::{Path, PathBuf};
 use std::process::Command;
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::time::{SystemTime, UNIX_EPOCH};
-use tsk_tui::dispatch::HostKind;
+use sheeptsk_tui::dispatch::HostKind;
 
 use crossterm::event::{KeyCode, KeyEvent, KeyModifiers};
 use ratatui::backend::TestBackend;
 use ratatui::layout::Rect;
 use ratatui::Terminal;
-use tsk_tui::agents::AgentProfiles;
-use tsk_tui::app::{
+use sheeptsk_tui::agents::AgentProfiles;
+use sheeptsk_tui::app::{
     confirm_cleanup_with_host, offer_cleanup_prompt_with_host, poll_cleanup_runs, CleanupOffer,
 };
-use tsk_tui::context::InvocationSnapshot;
-use tsk_tui::dispatch::{
+use sheeptsk_tui::context::InvocationSnapshot;
+use sheeptsk_tui::dispatch::{
     CleanupError, CleanupInspection, CleanupJob, CleanupSlot, CreatedWorktree, DispatchHost,
     MergeCheck, MergeVerdict,
 };
-use tsk_tui::domain::{
+use sheeptsk_tui::domain::{
     Dispatch, DomainState, HumanStatus, ProvenanceOrigin, TaskEventKind, TaskScope,
 };
-use tsk_tui::store::TaskStore;
-use tsk_tui::ui::board::{
+use sheeptsk_tui::store::TaskStore;
+use sheeptsk_tui::ui::board::{
     apply_intent, board_hit_map, board_intent_may_persist, board_verb_items, draw_board,
     resolve_board_command, BoardInputMode, BoardModel, CleanupPrompt, CleanupRow, CleanupRowState,
     CommandSurface, IntentOutcome, ListPickerKind, ProjectScopeOption, REFRESHING_BRANCHES,
 };
-use tsk_tui::ui::capture::CaptureField;
-use tsk_tui::ui::input::{
+use sheeptsk_tui::ui::capture::CaptureField;
+use sheeptsk_tui::ui::input::{
     map_capture_key, map_capture_key_state, map_key, map_task_form_key, normal_help_bindings,
     BoardIntent, CaptureIntent, MarkDirection,
 };
-use tsk_tui::ui::mouse::BoardPopup;
-use tsk_tui::ui::queue::{NavTab, SectionKind};
-use tsk_tui::ui::tier;
+use sheeptsk_tui::ui::mouse::BoardPopup;
+use sheeptsk_tui::ui::queue::{NavTab, SectionKind};
+use sheeptsk_tui::ui::tier;
 
 const THIS_REPO: &str = "/repos/app";
 
@@ -86,10 +86,10 @@ fn board_with_task(title: &str, status: HumanStatus) -> (DomainState, BoardModel
 }
 
 fn git_repo_with_branch(label: &str) -> PathBuf {
-    tsk_tui::git_base::stretch_default_deadlines_for_tests();
+    sheeptsk_tui::git_base::stretch_default_deadlines_for_tests();
     static SEQ: AtomicU64 = AtomicU64::new(0);
     let root = std::env::temp_dir().join(format!(
-        "tsk-board-base-{label}-{}-{}",
+        "sheeptsk-board-base-{label}-{}-{}",
         std::process::id(),
         SEQ.fetch_add(1, Ordering::Relaxed)
     ));
@@ -150,7 +150,7 @@ fn set_agent_profiles(model: &mut BoardModel, names: &[&str]) {
         .expect("clock after epoch")
         .as_nanos();
     let dir = std::env::temp_dir().join(format!(
-        "tsk-board-verbs-agents-{nanos}-{}",
+        "sheeptsk-board-verbs-agents-{nanos}-{}",
         SEQ.fetch_add(1, Ordering::Relaxed)
     ));
     std::fs::create_dir_all(&dir).expect("create profiles dir");
@@ -203,7 +203,7 @@ impl DispatchHost for CleanupHost {
         Ok(())
     }
 
-    fn root_pane(&mut self, _: &str) -> Result<String, tsk_tui::dispatch::RootPaneError> {
+    fn root_pane(&mut self, _: &str) -> Result<String, sheeptsk_tui::dispatch::RootPaneError> {
         Err("not used".into())
     }
 
@@ -266,8 +266,8 @@ fn cleanup_popup_maps_explicit_choices_and_paints_the_guardrail_state() {
         inspected: None,
         number: 1,
         task_id: id,
-        worktree: "/tmp/tsk-t1-clean-me".into(),
-        branch: "tsk/t1-clean-me".into(),
+        worktree: "/tmp/sheeptsk-t1-clean-me".into(),
+        branch: "sheeptsk/t1-clean-me".into(),
         base: "origin/main".into(),
         dirty: false,
         dirty_files: Vec::new(),
@@ -322,8 +322,8 @@ fn cleanup_popup_maps_explicit_choices_and_paints_the_guardrail_state() {
         "▸ y  mark done · remove worktree and agent pane · keep",
         "     the branch (not merged)",
         "  n  mark done · keep everything",
-        "worktree  /tmp/tsk-t1-clean-me",
-        "branch    tsk/t1-clean-me",
+        "worktree  /tmp/sheeptsk-t1-clean-me",
+        "branch    sheeptsk/t1-clean-me",
         "esc cancel",
     ] {
         assert!(screen.contains(text), "missing {text:?}:\n{screen}");
@@ -348,12 +348,12 @@ fn cleanup_prompt_is_cursor_only_and_dirty_confirmation_still_completes() {
             Dispatch {
                 argv: vec!["agent".into()],
                 worktree: "/tmp/first".into(),
-                branch: "tsk/t1-first".into(),
+                branch: "sheeptsk/t1-first".into(),
                 base: None,
                 base_commit: None,
                 base_remote: None,
                 base_ref: None,
-                host: tsk_tui::domain::AgentHost::Herdr,
+                host: sheeptsk_tui::domain::AgentHost::Herdr,
                 session: "w1".into(),
                 at: SystemTime::now(),
                 cleaned: false,
@@ -361,7 +361,7 @@ fn cleanup_prompt_is_cursor_only_and_dirty_confirmation_still_completes() {
         )
         .expect("dispatch first");
     let dir = std::env::temp_dir().join(format!(
-        "tsk-cleanup-popup-{}-{}",
+        "sheeptsk-cleanup-popup-{}-{}",
         std::process::id(),
         AtomicU64::new(0).fetch_add(1, Ordering::Relaxed)
     ));
@@ -523,7 +523,7 @@ impl DispatchHost for MergeCheckHost {
         Ok(())
     }
 
-    fn root_pane(&mut self, _: &str) -> Result<String, tsk_tui::dispatch::RootPaneError> {
+    fn root_pane(&mut self, _: &str) -> Result<String, sheeptsk_tui::dispatch::RootPaneError> {
         Err("not used".into())
     }
 
@@ -540,12 +540,12 @@ fn dispatched_board_for_merge_check(label: &str) -> (DomainState, BoardModel, uu
             Dispatch {
                 argv: vec!["agent".into()],
                 worktree: format!("/tmp/{label}"),
-                branch: format!("tsk/t1-{label}"),
+                branch: format!("sheeptsk/t1-{label}"),
                 base: Some("origin/main".into()),
                 base_commit: None,
                 base_remote: Some("origin".into()),
                 base_ref: Some("refs/remotes/origin/main".into()),
-                host: tsk_tui::domain::AgentHost::Herdr,
+                host: sheeptsk_tui::domain::AgentHost::Herdr,
                 session: "w1".into(),
                 at: SystemTime::now(),
                 cleaned: false,
@@ -554,7 +554,7 @@ fn dispatched_board_for_merge_check(label: &str) -> (DomainState, BoardModel, uu
         .expect("dispatch");
     static SEQ: AtomicU64 = AtomicU64::new(0);
     let dir = std::env::temp_dir().join(format!(
-        "tsk-cleanup-check-{label}-{}-{}",
+        "sheeptsk-cleanup-check-{label}-{}-{}",
         std::process::id(),
         SEQ.fetch_add(1, Ordering::Relaxed)
     ));
@@ -730,7 +730,7 @@ fn cleanup_completed_while_still_checking_never_deletes_on_the_cached_verdict() 
         .expect("y plans the clean row")
         .plan;
     let job = CleanupJob::new(plan.len());
-    tsk_tui::dispatch::run_cleanup_job(&job, &plan, HostKind::Herdr, &mut host);
+    sheeptsk_tui::dispatch::run_cleanup_job(&job, &plan, HostKind::Herdr, &mut host);
     let (slots, settled) = job.snapshot().expect("job idle");
     assert!(settled);
     let CleanupSlot::Done(Ok(result)) = &slots[0] else {
@@ -742,7 +742,7 @@ fn cleanup_completed_while_still_checking_never_deletes_on_the_cached_verdict() 
     );
     assert_eq!(
         result.branch_reason,
-        Some(tsk_tui::dispatch::BranchRetentionReason::MergeCheckUnfinished)
+        Some(sheeptsk_tui::dispatch::BranchRetentionReason::MergeCheckUnfinished)
     );
     assert_eq!(domain.get(id).unwrap().status, HumanStatus::Done);
     std::fs::remove_dir_all(dir).expect("cleanup temp store");
@@ -757,12 +757,12 @@ fn missing_worktree_converges_cleaned_and_done_in_one_board_save_without_a_popup
             Dispatch {
                 argv: vec!["agent".into()],
                 worktree: "/tmp/already-removed".into(),
-                branch: "tsk/t1-already-removed".into(),
+                branch: "sheeptsk/t1-already-removed".into(),
                 base: Some("main".into()),
                 base_commit: None,
                 base_remote: None,
                 base_ref: None,
-                host: tsk_tui::domain::AgentHost::Herdr,
+                host: sheeptsk_tui::domain::AgentHost::Herdr,
                 session: "w1".into(),
                 at: SystemTime::now(),
                 cleaned: false,
@@ -770,7 +770,7 @@ fn missing_worktree_converges_cleaned_and_done_in_one_board_save_without_a_popup
         )
         .expect("dispatch");
     let dir = std::env::temp_dir().join(format!(
-        "tsk-cleanup-missing-{}-{}",
+        "sheeptsk-cleanup-missing-{}-{}",
         std::process::id(),
         SystemTime::now()
             .duration_since(UNIX_EPOCH)
@@ -831,12 +831,12 @@ fn cleanup_offer_skips_done_and_archived_tasks_without_inspection_or_mutation() 
                 Dispatch {
                     argv: vec!["agent".into()],
                     worktree: "/tmp/no-second-completion".into(),
-                    branch: "tsk/t1-no-second-completion".into(),
+                    branch: "sheeptsk/t1-no-second-completion".into(),
                     base: Some("main".into()),
                     base_commit: None,
                     base_remote: None,
                     base_ref: None,
-                    host: tsk_tui::domain::AgentHost::Herdr,
+                    host: sheeptsk_tui::domain::AgentHost::Herdr,
                     session: "w1".into(),
                     at: SystemTime::now(),
                     cleaned: false,
@@ -849,7 +849,7 @@ fn cleanup_offer_skips_done_and_archived_tasks_without_inspection_or_mutation() 
             domain.set_status(id, HumanStatus::Done).expect("done");
         }
         let dir = std::env::temp_dir().join(format!(
-            "tsk-cleanup-noop-{}-{}-{archived}",
+            "sheeptsk-cleanup-noop-{}-{}-{archived}",
             std::process::id(),
             SystemTime::now()
                 .duration_since(UNIX_EPOCH)
@@ -899,12 +899,12 @@ fn cleanup_offer_defers_to_the_archived_project_read_only_refusal() {
             Dispatch {
                 argv: vec!["agent".into()],
                 worktree: "/tmp/read-only".into(),
-                branch: "tsk/t1-read-only".into(),
+                branch: "sheeptsk/t1-read-only".into(),
                 base: Some("main".into()),
                 base_commit: None,
                 base_remote: None,
                 base_ref: None,
-                host: tsk_tui::domain::AgentHost::Herdr,
+                host: sheeptsk_tui::domain::AgentHost::Herdr,
                 session: "w1".into(),
                 at: SystemTime::now(),
                 cleaned: false,
@@ -912,7 +912,7 @@ fn cleanup_offer_defers_to_the_archived_project_read_only_refusal() {
         )
         .expect("dispatch");
     let dir = std::env::temp_dir().join(format!(
-        "tsk-cleanup-read-only-{}-{}",
+        "sheeptsk-cleanup-read-only-{}-{}",
         std::process::id(),
         SystemTime::now()
             .duration_since(UNIX_EPOCH)
@@ -969,12 +969,12 @@ fn successful_popup_cleanup_saves_completion_first_and_undo_reverses_only_status
             Dispatch {
                 argv: vec!["agent".into()],
                 worktree: "/tmp/clean-and-done".into(),
-                branch: "tsk/t1-clean-and-done".into(),
+                branch: "sheeptsk/t1-clean-and-done".into(),
                 base: None,
                 base_commit: None,
                 base_remote: None,
                 base_ref: None,
-                host: tsk_tui::domain::AgentHost::Herdr,
+                host: sheeptsk_tui::domain::AgentHost::Herdr,
                 session: "w1".into(),
                 at: SystemTime::now(),
                 cleaned: false,
@@ -982,7 +982,7 @@ fn successful_popup_cleanup_saves_completion_first_and_undo_reverses_only_status
         )
         .expect("dispatch");
     let dir = std::env::temp_dir().join(format!(
-        "tsk-cleanup-save-{}-{}",
+        "sheeptsk-cleanup-save-{}-{}",
         std::process::id(),
         SystemTime::now()
             .duration_since(UNIX_EPOCH)
@@ -1027,7 +1027,7 @@ fn successful_popup_cleanup_saves_completion_first_and_undo_reverses_only_status
         .expect("completion saves first");
     assert_eq!(host.removed, 0);
     model.begin_cleanup_run(run);
-    let mut recovery = tsk_tui::save_recovery::SaveRecovery::new();
+    let mut recovery = sheeptsk_tui::save_recovery::SaveRecovery::new();
     poll_cleanup_runs(
         &store,
         &mut domain,
@@ -1071,12 +1071,12 @@ fn dispatched_task_page_renders_the_record_and_assigned_legend() {
             Dispatch {
                 argv: vec!["runner".into()],
                 worktree: "/tmp/dispatch-worktree".into(),
-                branch: "tsk/t1-send-it".into(),
+                branch: "sheeptsk/t1-send-it".into(),
                 base: None,
                 base_commit: None,
                 base_remote: None,
                 base_ref: None,
-                host: tsk_tui::domain::AgentHost::Herdr,
+                host: sheeptsk_tui::domain::AgentHost::Herdr,
                 session: "w9".into(),
                 at: SystemTime::now(),
                 cleaned: false,
@@ -1097,11 +1097,11 @@ fn dispatched_task_page_renders_the_record_and_assigned_legend() {
         screen.contains("worktree /tmp/dispatch-worktree"),
         "{screen}"
     );
-    assert!(screen.contains("branch tsk/t1-send-it"), "{screen}");
+    assert!(screen.contains("branch sheeptsk/t1-send-it"), "{screen}");
     assert!(screen.contains("when"), "{screen}");
 
     domain
-        .record_dispatch_cleaned(id, tsk_tui::domain::CleanupOutcome::Removed)
+        .record_dispatch_cleaned(id, sheeptsk_tui::domain::CleanupOutcome::Removed)
         .expect("mark cleaned");
     model.sync_from_domain(&domain);
     let cleaned = rendered_board(&model, 100, 30);
@@ -1121,12 +1121,12 @@ fn dispatched_task_page_hides_record_during_notes_edit_and_restores_it_in_view_m
             Dispatch {
                 argv: vec!["runner".into()],
                 worktree: "/tmp/notes-edit-dispatch-worktree".into(),
-                branch: "tsk/t1-notes-edit-dispatch".into(),
+                branch: "sheeptsk/t1-notes-edit-dispatch".into(),
                 base: None,
                 base_commit: None,
                 base_remote: None,
                 base_ref: None,
-                host: tsk_tui::domain::AgentHost::Herdr,
+                host: sheeptsk_tui::domain::AgentHost::Herdr,
                 session: "w9".into(),
                 at: SystemTime::now(),
                 cleaned: false,
@@ -1146,7 +1146,7 @@ fn dispatched_task_page_hides_record_during_notes_edit_and_restores_it_in_view_m
     let editing = rendered_board(&model, 100, 30);
     assert!(
         !editing.contains("notes-edit-dispatch-worktree")
-            && !editing.contains("branch tsk/t1-notes-edit-dispatch"),
+            && !editing.contains("branch sheeptsk/t1-notes-edit-dispatch"),
         "notes edit must not paint uneditable dispatch rows: {editing}"
     );
 
@@ -1154,7 +1154,7 @@ fn dispatched_task_page_hides_record_during_notes_edit_and_restores_it_in_view_m
     let restored = rendered_board(&model, 100, 30);
     assert!(
         restored.contains("worktree /tmp/notes-edit-dispatch-worktree")
-            && restored.contains("branch tsk/t1-notes-edit-dispatch"),
+            && restored.contains("branch sheeptsk/t1-notes-edit-dispatch"),
         "view mode should restore the dispatch record: {restored}"
     );
 }
@@ -1419,7 +1419,7 @@ fn base_picker_reports_an_offline_refresh_and_keeps_cached_branches() {
         .collect();
     assert_eq!(
         &labels[1..],
-        ["dispatch", "main", tsk_tui::git_base::OFFLINE_BRANCHES]
+        ["dispatch", "main", sheeptsk_tui::git_base::OFFLINE_BRANCHES]
     );
     std::fs::remove_dir_all(repo).unwrap();
 }
@@ -1987,7 +1987,7 @@ fn bulk_start_names_skipped_done_marks_on_the_status_row() {
 
 #[test]
 fn help_names_archive_restore_and_the_group_sort_fold_keys() {
-    let lines = tsk_tui::ui::input::help_card_lines();
+    let lines = sheeptsk_tui::ui::input::help_card_lines();
     let row = |chord: &str| {
         lines
             .iter()
@@ -2445,7 +2445,7 @@ fn cursor_only_open_and_edit_ignore_marks_and_lens_boundaries_clear_marks() {
     apply_intent(
         &mut domain,
         &mut model,
-        BoardIntent::SelectNavTab(tsk_tui::ui::queue::NavTab::Projects),
+        BoardIntent::SelectNavTab(sheeptsk_tui::ui::queue::NavTab::Projects),
         None,
     )
     .expect("switch lens");
@@ -3026,9 +3026,9 @@ fn t64_ctrl_q_quits_instead_of_dismissing_help_or_pickers() {
 #[test]
 fn t64_root_esc_quits_on_each_navigation_tab_without_resetting_it() {
     for tab in [
-        tsk_tui::ui::queue::NavTab::Desk,
-        tsk_tui::ui::queue::NavTab::ProjectBoard,
-        tsk_tui::ui::queue::NavTab::Projects,
+        sheeptsk_tui::ui::queue::NavTab::Desk,
+        sheeptsk_tui::ui::queue::NavTab::ProjectBoard,
+        sheeptsk_tui::ui::queue::NavTab::Projects,
     ] {
         let mut domain = DomainState::new();
         let id = domain
@@ -3044,7 +3044,7 @@ fn t64_root_esc_quits_on_each_navigation_tab_without_resetting_it() {
             .set_status(id, HumanStatus::Ready)
             .expect("put task on deck");
         let mut model = BoardModel::from_domain(&domain, Some(PathBuf::from(THIS_REPO)));
-        if tab == tsk_tui::ui::queue::NavTab::ProjectBoard {
+        if tab == sheeptsk_tui::ui::queue::NavTab::ProjectBoard {
             model.set_selected_project(Some(PathBuf::from(THIS_REPO)));
         } else {
             apply_intent(
@@ -3132,7 +3132,7 @@ fn t64_inbox_header_esc_does_not_quit() {
 #[test]
 fn t64_help_has_one_ctrl_q_quit_binding() {
     for query in ["", "quit", "exit"] {
-        let lines = tsk_tui::ui::input::help_card_lines_for_query(query);
+        let lines = sheeptsk_tui::ui::input::help_card_lines_for_query(query);
         let quit_rows = lines
             .iter()
             .filter(|line| line.split_whitespace().next() == Some("ctrl+q"))
@@ -3425,7 +3425,7 @@ fn help_card_lists_every_binding_scrolls_and_closes_on_esc() {
     assert_eq!(model.input_mode(), BoardInputMode::Help);
     assert_eq!(model.help_query(), "");
 
-    let lines = tsk_tui::ui::input::help_card_lines();
+    let lines = sheeptsk_tui::ui::input::help_card_lines();
     assert_eq!(
         lines
             .iter()
@@ -3498,12 +3498,12 @@ fn help_card_lists_every_binding_scrolls_and_closes_on_esc() {
         "help says plain start, as the docs and demo do"
     );
 
-    let filtered = tsk_tui::ui::input::help_card_lines_for_query("drawer");
+    let filtered = sheeptsk_tui::ui::input::help_card_lines_for_query("drawer");
     let filtered_text = filtered.join("\n");
     assert!(filtered_text.contains("VIEWS & FIND"));
     assert!(filtered_text.contains("done drawer"));
     assert!(!filtered_text.contains("start / reopen"));
-    let aliases = tsk_tui::ui::input::help_card_lines_for_query("finish").join("\n");
+    let aliases = sheeptsk_tui::ui::input::help_card_lines_for_query("finish").join("\n");
     assert!(aliases.contains("TASK ACTIONS") && aliases.contains("done"));
 
     // The centered card never exceeds half the available height.
@@ -3642,7 +3642,7 @@ fn help_card_lists_every_binding_scrolls_and_closes_on_esc() {
         }
     }
     assert!(
-        scroll_model.help_scroll() > tsk_tui::ui::input::help_card_lines().len() - 1,
+        scroll_model.help_scroll() > sheeptsk_tui::ui::input::help_card_lines().len() - 1,
         "wrapped rows must extend the scroll horizon"
     );
     assert!(
@@ -3936,7 +3936,7 @@ fn project_scope_chip_and_dropdown_filter_all_visible_sections_matching_ac5() {
         model.visible_ids(),
         vec![
             motion_other,
-            tsk_tui::ui::queue::INBOX_HEADER_ROW_ID,
+            sheeptsk_tui::ui::queue::INBOX_HEADER_ROW_ID,
             deck_other,
             done_other,
         ],
@@ -3988,7 +3988,7 @@ fn project_scope_chip_and_dropdown_filter_all_visible_sections_matching_ac5() {
     )
     .expect("scope home");
     assert!(model.at_home());
-    assert_eq!(model.nav_tab(), tsk_tui::ui::queue::NavTab::Desk);
+    assert_eq!(model.nav_tab(), sheeptsk_tui::ui::queue::NavTab::Desk);
     let home_view = model.queue_view();
     assert_eq!(home_view.counts.in_motion, 3);
     assert!(model.visible_ids().contains(&motion_global));
@@ -4563,7 +4563,7 @@ fn task_edit_save_uses_shift_enter_only_and_title_enter_advances_to_notes() {
     // The real task form (form navigation) moves Title → Notes on Enter.
     assert_eq!(
         map_task_form_key(
-            tsk_tui::ui::capture::CaptureField::Title,
+            sheeptsk_tui::ui::capture::CaptureField::Title,
             false,
             press(KeyCode::Enter)
         ),
@@ -4572,7 +4572,7 @@ fn task_edit_save_uses_shift_enter_only_and_title_enter_advances_to_notes() {
     );
     assert_eq!(
         map_task_form_key(
-            tsk_tui::ui::capture::CaptureField::Title,
+            sheeptsk_tui::ui::capture::CaptureField::Title,
             false,
             shift(KeyCode::Enter)
         ),
@@ -4581,7 +4581,7 @@ fn task_edit_save_uses_shift_enter_only_and_title_enter_advances_to_notes() {
     );
     assert_eq!(
         map_task_form_key(
-            tsk_tui::ui::capture::CaptureField::Title,
+            sheeptsk_tui::ui::capture::CaptureField::Title,
             false,
             alt(KeyCode::Enter)
         ),
@@ -4615,7 +4615,7 @@ fn task_edit_save_uses_shift_enter_only_and_title_enter_advances_to_notes() {
     );
     assert_eq!(
         map_capture_key(
-            tsk_tui::ui::capture::CaptureField::Notes,
+            sheeptsk_tui::ui::capture::CaptureField::Notes,
             alt(KeyCode::Enter)
         ),
         Some(CaptureIntent::Save),
@@ -4633,7 +4633,7 @@ fn task_edit_save_uses_shift_enter_only_and_title_enter_advances_to_notes() {
     );
     assert_eq!(
         map_capture_key(
-            tsk_tui::ui::capture::CaptureField::Notes,
+            sheeptsk_tui::ui::capture::CaptureField::Notes,
             ctrl_alt(KeyCode::Enter)
         ),
         None,
@@ -4770,10 +4770,10 @@ fn view_mode_add_starts_the_normal_inline_step_flow() {
         .position(|line| line.contains("first step"))
         .expect("painted step") as u16;
     let hits = board_hit_map(Rect::new(0, 0, 80, 24), &model);
-    let view_click = tsk_tui::ui::mouse::map_board_mouse(
+    let view_click = sheeptsk_tui::ui::mouse::map_board_mouse(
         &model,
         &hits,
-        tsk_tui::ui::mouse::left_click(5, step_y),
+        sheeptsk_tui::ui::mouse::left_click(5, step_y),
     );
     assert_eq!(
         view_click,
@@ -4796,10 +4796,10 @@ fn view_mode_add_starts_the_normal_inline_step_flow() {
         .expect("close step editor");
     let hits = board_hit_map(Rect::new(0, 0, 80, 24), &model);
     assert_eq!(
-        tsk_tui::ui::mouse::map_board_mouse(
+        sheeptsk_tui::ui::mouse::map_board_mouse(
             &model,
             &hits,
-            tsk_tui::ui::mouse::left_click(5, step_y)
+            sheeptsk_tui::ui::mouse::left_click(5, step_y)
         ),
         Some(BoardIntent::SelectStep(0)),
         "the same row becomes selectable once editing has started"
@@ -6476,7 +6476,7 @@ fn archived_group_is_collapsed_on_a_fresh_model_and_a_click_or_arrows_on_the_hea
     assert!(
         model
             .visible_ids()
-            .contains(&tsk_tui::ui::queue::ARCHIVED_HEADER_ROW_ID),
+            .contains(&sheeptsk_tui::ui::queue::ARCHIVED_HEADER_ROW_ID),
         "the archived header row must be selectable in the visible set"
     );
     assert!(
@@ -6817,7 +6817,7 @@ fn ctrl_f_in_the_picker_archives_the_selected_project_and_keeps_the_picker_open(
     assert_eq!(model.input_mode(), BoardInputMode::ProjectPicker);
 
     // Walk the main list onto the other project's option.
-    let target = tsk_tui::ui::board::ProjectScopeOption::Project(PathBuf::from(other));
+    let target = sheeptsk_tui::ui::board::ProjectScopeOption::Project(PathBuf::from(other));
     for _ in 0..model.project_options().len() {
         let index = model.project_picker_index().expect("picker index");
         if model.project_options()[index] == target {
@@ -6919,7 +6919,7 @@ fn ctrl_f_and_ctrl_u_on_the_archived_tab_unarchive_and_every_task_keeps_its_stat
     assert!(
         model
             .project_options()
-            .contains(&tsk_tui::ui::board::ProjectScopeOption::Project(
+            .contains(&sheeptsk_tui::ui::board::ProjectScopeOption::Project(
                 PathBuf::from("/repos/a")
             )),
         "the project returns to the main list (and the projects tab)"
@@ -6982,7 +6982,7 @@ fn file_on_a_taskless_invocation_repo_refuses_on_the_status_line() {
     .expect("open picker");
 
     // Select the invocation repo option: it has no tasks, so there is nothing to archive.
-    let target = tsk_tui::ui::board::ProjectScopeOption::Project(PathBuf::from(THIS_REPO));
+    let target = sheeptsk_tui::ui::board::ProjectScopeOption::Project(PathBuf::from(THIS_REPO));
     for _ in 0..model.project_options().len() {
         let index = model.project_picker_index().expect("picker index");
         if model.project_options()[index] == target {
@@ -7042,7 +7042,7 @@ fn picker_archive_of_the_focused_project_keeps_an_unarchived_cwd_default_for_qui
         )
         .expect("create");
     let mut model = BoardModel::from_domain(&domain, Some(PathBuf::from(THIS_REPO)));
-    let target = tsk_tui::ui::board::ProjectScopeOption::Project(PathBuf::from(other));
+    let target = sheeptsk_tui::ui::board::ProjectScopeOption::Project(PathBuf::from(other));
     let walk_to_other = |domain: &mut DomainState, model: &mut BoardModel| {
         apply_intent(domain, model, BoardIntent::OpenProjectSelector, None).expect("open picker");
         for _ in 0..model.project_options().len() {
@@ -7387,8 +7387,8 @@ fn ctrl_u_in_read_only_focus_unarchives_in_place() {
 fn leaving_read_only_focus_hides_the_archived_projects_tasks_again() {
     for leave in [
         BoardIntent::CancelEdit,
-        BoardIntent::SelectNavTab(tsk_tui::ui::queue::NavTab::Desk),
-        BoardIntent::SelectNavTab(tsk_tui::ui::queue::NavTab::Projects),
+        BoardIntent::SelectNavTab(sheeptsk_tui::ui::queue::NavTab::Desk),
+        BoardIntent::SelectNavTab(sheeptsk_tui::ui::queue::NavTab::Projects),
     ] {
         let (mut domain, mut model, inside) = read_only_focus();
         assert!(model.visible_ids().contains(&inside));
@@ -8422,7 +8422,7 @@ fn ctrl_u_after_an_unblock_reopens_the_block_it_closed() {
     domain
         .block(
             id,
-            tsk_tui::domain::BlockDraft {
+            sheeptsk_tui::domain::BlockDraft {
                 why: Some("needs the API key".into()),
                 ..Default::default()
             },
@@ -8618,10 +8618,10 @@ fn undo_after_archiving_a_completed_task_names_the_task_and_the_archive() {
         .expect("clock after epoch")
         .as_nanos();
     let seq = UNDO_STATE_SEQ.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
-    let dir = std::env::temp_dir().join(format!("tsk-verbs-stale-undo-{nanos}-{seq}"));
+    let dir = std::env::temp_dir().join(format!("sheeptsk-verbs-stale-undo-{nanos}-{seq}"));
     std::fs::create_dir_all(&dir).expect("state dir");
     let _guard = TempDirGuard(dir.clone());
-    let store = tsk_tui::store::TaskStore::new(&dir);
+    let store = sheeptsk_tui::store::TaskStore::new(&dir);
 
     let mut domain = DomainState::new();
     let id = domain
@@ -8793,7 +8793,7 @@ fn numbered_board(
         .expect("clock after epoch")
         .as_nanos();
     let seq = UNDO_STATE_SEQ.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
-    let dir = std::env::temp_dir().join(format!("tsk-verbs-undo-note-{nanos}-{seq}"));
+    let dir = std::env::temp_dir().join(format!("sheeptsk-verbs-undo-note-{nanos}-{seq}"));
     std::fs::create_dir_all(&dir).expect("state dir");
     let guard = TempDirGuard(dir.clone());
     let store = TaskStore::new(&dir);

@@ -6,14 +6,14 @@ use ratatui::backend::TestBackend;
 use ratatui::layout::Rect;
 use ratatui::style::Modifier;
 use ratatui::Terminal;
-use tsk_tui::domain::{
+use sheeptsk_tui::domain::{
     acting_as, BlockDraft, BlockOn, DomainState, HumanStatus, ProvenanceOrigin, ReviewDraft,
     TaskScope,
 };
-use tsk_tui::ui::board::{apply_intent, board_hit_map, draw_board, BlockTarget, BoardModel};
-use tsk_tui::ui::input::{map_key, BoardIntent};
-use tsk_tui::ui::mouse::map_board_mouse;
-use tsk_tui::ui::render::QueueHitTarget;
+use sheeptsk_tui::ui::board::{apply_intent, board_hit_map, draw_board, BlockTarget, BoardModel};
+use sheeptsk_tui::ui::input::{map_key, BoardIntent};
+use sheeptsk_tui::ui::mouse::map_board_mouse;
+use sheeptsk_tui::ui::render::QueueHitTarget;
 use uuid::Uuid;
 
 fn press(domain: &mut DomainState, model: &mut BoardModel, code: KeyCode, modifiers: KeyModifiers) {
@@ -43,7 +43,7 @@ fn styled_rows(model: &BoardModel, width: u16, height: u16) -> Vec<(String, bool
         })
         .expect("draw");
     let buffer = terminal.backend().buffer();
-    tsk_tui::ui::render::assert_buffer_mono(buffer);
+    sheeptsk_tui::ui::render::assert_buffer_mono(buffer);
     (0..height)
         .map(|y| {
             let text = (0..width)
@@ -165,7 +165,7 @@ fn trail(page: &[String]) -> Vec<String> {
 #[test]
 fn the_trail_opens_collapsed_and_dim_and_g_shows_every_entry() {
     let (mut domain, mut model, id) = worked_task();
-    let count = tsk_tui::activity::paper_trail(domain.get(id).expect("task")).len();
+    let count = sheeptsk_tui::activity::paper_trail(domain.get(id).expect("task")).len();
     assert!(count > 5, "{count}");
     let collapsed = trail(&rows(&model, 100, 60));
     assert_eq!(collapsed, [format!("PAPER TRAIL · {count} ▸")]);
@@ -493,7 +493,7 @@ fn esc_out_of_a_task_edit_keeps_the_trail_expanded() {
     assert!(!model.task_editing());
     assert_eq!(
         model.input_mode(),
-        tsk_tui::ui::board::BoardInputMode::TaskPage
+        sheeptsk_tui::ui::board::BoardInputMode::TaskPage
     );
     // The selection is the edit's to drop; the expansion stays.
     let unselected = |rows: Vec<String>| -> Vec<String> {

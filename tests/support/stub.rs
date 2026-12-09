@@ -1,4 +1,4 @@
-//! Executable stubs for git, a shell, or tsk to run. Also compiled into the lib's unit
+//! Executable stubs for git, a shell, or sheeptsk to run. Also compiled into the lib's unit
 //! tests (`src/lib.rs`), so it depends on std only.
 use std::fs;
 use std::path::Path;

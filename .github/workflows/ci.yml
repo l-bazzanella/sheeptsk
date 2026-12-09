@@ -66,13 +66,13 @@ jobs:
       - name: Packaging contract tests
         if: steps.changes.outputs.rust == 'true' && runner.os != 'Windows'
         env:
-          TSK_TEST_BINARY: ${{ github.workspace }}/target/release/tsk
+          SHEEPTSK_TEST_BINARY: ${{ github.workspace }}/target/release/sheeptsk
         run: python3 -m unittest discover -s tests/packaging
 
       - name: Windows packaging contract tests
         if: steps.changes.outputs.rust == 'true' && runner.os == 'Windows'
         env:
-          TSK_TEST_BINARY: ${{ github.workspace }}/target/release/tsk.exe
+          SHEEPTSK_TEST_BINARY: ${{ github.workspace }}/target/release/sheeptsk.exe
         run: python -m unittest discover -s tests/packaging
 
       - name: Windows installer syntax and help smoke

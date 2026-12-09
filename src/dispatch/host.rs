@@ -1,13 +1,13 @@
-//! The terminal host tsk dispatches into, and the host-specific calls that are not git's.
+//! The terminal host sheeptsk dispatches into, and the host-specific calls that are not git's.
 //!
 //! [`HostKind`] is detected once per invocation and passed by value wherever dispatch,
 //! cleanup, or a start needs to know whether a host can answer. Each host-specific call below
 //! matches on the kind, so a host adds an arm here instead of a flag through every caller.
 //!
-//! Rex dispatches without a host worktree feature: tsk runs `git worktree add` itself and opens
-//! one Rex tab per task, in the session tsk runs in, whose only block runs the launcher as its
+//! Rex dispatches without a host worktree feature: sheeptsk runs `git worktree add` itself and opens
+//! one Rex tab per task, in the session sheeptsk runs in, whose only block runs the launcher as its
 //! command. Cleanup closes that tab (never the session) and removes the worktree with git, only when `git worktree list` registers it
-//! at the recorded path and the path follows tsk's own rule for the task's branch.
+//! at the recorded path and the path follows sheeptsk's own rule for the task's branch.
 
 use std::path::{Path, PathBuf};
 use std::process::Command;
@@ -36,7 +36,7 @@ pub enum HostKind {
 }
 
 impl HostKind {
-    /// The host of this process, from its environment. The one place tsk reads `HERDR_ENV`
+    /// The host of this process, from its environment. The one place sheeptsk reads `HERDR_ENV`
     /// and `REX_SESSION`.
     pub fn detect() -> Self {
         Self::from_env(
@@ -102,7 +102,7 @@ impl HostKind {
     /// whether that checkout is `worktree`: `(exists, matches)`. No host: `(false, true)`.
     ///
     /// Rex knows no worktrees: the tab is looked up by its recorded id, and `worktree`
-    /// (already registered with git at the recorded path) must sit where tsk puts a checkout of
+    /// (already registered with git at the recorded path) must sit where sheeptsk puts a checkout of
     /// `branch`, `<root>/<repo>/<directory>`, whether or not the session is still open.
     pub(super) fn worktree_workspace(
         self,
@@ -307,8 +307,8 @@ fn path_within(path: &Path, ancestor: &Path) -> bool {
 }
 
 /// Directory a worktree for `branch` checks out in, on any host (Herdr's own rule): every run
-/// of characters other than ASCII letters and digits becomes one `-`, so `tsk/t1-café-東京`
-/// checks out in `tsk-t1-caf`.
+/// of characters other than ASCII letters and digits becomes one `-`, so `sheeptsk/t1-café-東京`
+/// checks out in `sheeptsk-t1-caf`.
 pub(super) fn herdr_worktree_directory(branch: &str) -> String {
     branch
         .split(|character: char| !character.is_ascii_alphanumeric())
@@ -327,7 +327,7 @@ mod tests {
 
     fn temp_root(name: &str) -> PathBuf {
         let root = std::env::temp_dir().join(format!(
-            "tsk-host-{name}-{}-{}",
+            "sheeptsk-host-{name}-{}-{}",
             std::process::id(),
             SEQ.fetch_add(1, Ordering::Relaxed)
         ));
@@ -344,8 +344,8 @@ mod tests {
         let default = worktree_root(&state, &project).expect("default root");
         assert_eq!(default, state.join("worktrees"));
         assert_eq!(
-            worktree_path(&default, &project, "tsk/t12-fix-login-timeout"),
-            Some(state.join("worktrees/app/tsk-t12-fix-login-timeout"))
+            worktree_path(&default, &project, "sheeptsk/t12-fix-login-timeout"),
+            Some(state.join("worktrees/app/sheeptsk-t12-fix-login-timeout"))
         );
         assert!(!default.exists(), "resolving creates nothing");
 

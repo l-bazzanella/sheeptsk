@@ -86,7 +86,7 @@ impl SendOutcome {
     }
 }
 
-/// `tsk reply --send`: store the reply, then deliver that reply (and only it) to the task's
+/// `sheeptsk reply --send`: store the reply, then deliver that reply (and only it) to the task's
 /// running dispatched agent. The task stays blocked. A reply that went out is marked sent, so
 /// the record's unblock or send-back does not deliver it again; one that did not stays unsent
 /// and goes out then.
@@ -175,7 +175,7 @@ fn send(
 }
 
 /// Add a reply to the task's open block. The author is the dispatched agent named by
-/// `TSK_AGENT`, or `you`. Not idempotent: each run adds a reply.
+/// `SHEEPTSK_AGENT`, or `you`. Not idempotent: each run adds a reply.
 pub fn run(
     target: TaskAddress,
     text: &str,
@@ -265,7 +265,7 @@ mod tests {
                 .duration_since(std::time::UNIX_EPOCH)
                 .expect("clock")
                 .as_nanos();
-            let dir = std::env::temp_dir().join(format!("tsk-cli-reply-{label}-{nanos}-{seq}"));
+            let dir = std::env::temp_dir().join(format!("sheeptsk-cli-reply-{label}-{nanos}-{seq}"));
             std::fs::create_dir_all(&dir).expect("state dir");
             Temp(dir)
         }
@@ -293,8 +293,8 @@ mod tests {
                         id,
                         Dispatch {
                             argv: vec!["true".into()],
-                            worktree: "/tmp/tsk-cli-reply-earlier".into(),
-                            branch: "tsk/earlier".into(),
+                            worktree: "/tmp/sheeptsk-cli-reply-earlier".into(),
+                            branch: "sheeptsk/earlier".into(),
                             base: Some("main".into()),
                             base_ref: None,
                             base_commit: None,
@@ -481,11 +481,11 @@ mod tests {
             [
                 (
                     "w0:p1".to_string(),
-                    format!("[tsk T{number} reply] use postgres")
+                    format!("[sheeptsk T{number} reply] use postgres")
                 ),
                 (
                     "w0:p1".to_string(),
-                    format!("[tsk T{number} reply] add an index")
+                    format!("[sheeptsk T{number} reply] add an index")
                 ),
             ],
             "the second send never repeats the first"
@@ -677,7 +677,7 @@ mod tests {
         .expect("start")
     }
 
-    /// `tsk status N started` on a blocked task whose agent runs sends it every live reply of
+    /// `sheeptsk status N started` on a blocked task whose agent runs sends it every live reply of
     /// the block, as the board's reply box `ctrl+s` does, and says so.
     #[test]
     fn a_cli_start_sends_every_reply_of_the_block() {
@@ -695,7 +695,7 @@ mod tests {
             host.prompts,
             [(
                 "w0:p1".to_string(),
-                format!("[tsk T{number} unblocked] 1. use postgres\n2. add an index")
+                format!("[sheeptsk T{number} unblocked] 1. use postgres\n2. add an index")
             )]
         );
         assert_eq!(temp.status(number), HumanStatus::Started);
@@ -706,7 +706,7 @@ mod tests {
         assert_eq!(host.prompts.len(), 1);
     }
 
-    /// `tsk status N started` from review sends the round back with every feedback entry and
+    /// `sheeptsk status N started` from review sends the round back with every feedback entry and
     /// the failed checks. The agent starting its own task sends nothing.
     #[test]
     fn a_cli_send_back_delivers_the_rounds_feedback() {
@@ -750,7 +750,7 @@ mod tests {
                 [(
                     "w0:p1".to_string(),
                     format!(
-                        "[tsk T{number} sent back] 1. fix the peak\n2. and the dip\n\
+                        "[sheeptsk T{number} sent back] 1. fix the peak\n2. and the dip\n\
                          Failed checks: no flicker"
                     )
                 )]
@@ -758,7 +758,7 @@ mod tests {
         }
     }
 
-    /// `tsk status N ready` on a blocked task sends the block's replies, as the board's
+    /// `sheeptsk status N ready` on a blocked task sends the block's replies, as the board's
     /// `ctrl+b` does; a block with none sends nothing.
     #[test]
     fn a_cli_unblock_to_ready_sends_the_blocks_replies() {
@@ -784,7 +784,7 @@ mod tests {
                     host.prompts,
                     [(
                         "w0:p1".to_string(),
-                        format!("[tsk T{number} unblocked] use postgres")
+                        format!("[sheeptsk T{number} unblocked] use postgres")
                     )]
                 );
             } else {
@@ -817,11 +817,11 @@ mod tests {
             [
                 (
                     "w0:p1".to_string(),
-                    format!("[tsk T{number} reply] use postgres")
+                    format!("[sheeptsk T{number} reply] use postgres")
                 ),
                 (
                     "w0:p1".to_string(),
-                    format!("[tsk T{number} unblocked] add an index")
+                    format!("[sheeptsk T{number} unblocked] add an index")
                 ),
             ]
         );
@@ -861,11 +861,11 @@ mod tests {
             [
                 (
                     "w0:p1".to_string(),
-                    format!("[tsk T{number} reply] fix the peak")
+                    format!("[sheeptsk T{number} reply] fix the peak")
                 ),
                 (
                     "w0:p1".to_string(),
-                    format!("[tsk T{number} sent back] Failed checks: no flicker")
+                    format!("[sheeptsk T{number} sent back] Failed checks: no flicker")
                 ),
             ]
         );
@@ -918,7 +918,7 @@ mod tests {
                 host.prompts.last(),
                 Some(&(
                     "w0:p1".to_string(),
-                    format!("[tsk T{number} unblocked] use postgres")
+                    format!("[sheeptsk T{number} unblocked] use postgres")
                 )),
                 "{error:?}"
             );

@@ -1,4 +1,4 @@
-# Install a published tsk release on Windows 10/11 ARM64 or x64.
+# Install a published sheeptsk release on Windows 10/11 ARM64 or x64.
 # Compatible with Windows PowerShell 5.1. No task data is changed.
 # `irm ... | iex` evaluates this text in the caller's scope, so there is deliberately no
 # top-level param() block: it would overwrite a caller's $Help or $NoPathUpdate. The body runs
@@ -17,10 +17,10 @@ foreach ($argument in @($InstallerArguments)) {
     switch -Regex ([string]$argument) {
         '^-(?i:help|h|\?)$' { $Help = $true }
         '^-(?i:nopathupdate)$' { $NoPathUpdate = $true }
-        default { throw "tsk install: unknown option '$argument' (run with -Help)" }
+        default { throw "sheeptsk install: unknown option '$argument' (run with -Help)" }
     }
 }
-$TskInstallerState = @{ LastMoveError = 0; HerdrWrap = ''; SkillsWrap = '' }
+$SheepTskInstallerState = @{ LastMoveError = 0; HerdrWrap = ''; SkillsWrap = '' }
 $MaxArchiveBytes = 100MB
 $MaxChecksumBytes = 1MB
 $MaxExpandedBytes = 250MB
@@ -32,12 +32,12 @@ Usage:
   powershell -NoProfile -ExecutionPolicy Bypass -File install.ps1 [-NoPathUpdate] [-Help]
 
 Options:
-  -NoPathUpdate     Install tsk without changing the user PATH
+  -NoPathUpdate     Install sheeptsk without changing the user PATH
   -Help             Show this help without network access
 
 Environment:
-  TSK_VERSION       Install a specific public release tag such as v1.2.3 (default: latest stable release)
-  TSK_INSTALL_DIR   Install directory (default: %LOCALAPPDATA%\Programs\tsk\bin)
+  SHEEPTSK_VERSION       Install a specific public release tag such as v1.2.3 (default: latest stable release)
+  SHEEPTSK_INSTALL_DIR   Install directory (default: %LOCALAPPDATA%\Programs\sheeptsk\bin)
 '@ | Write-Output
 }
 
@@ -60,7 +60,7 @@ function New-HttpsRequest([string] $Uri, [int] $TimeoutMilliseconds) {
     $request.MaximumAutomaticRedirections = 5
     $request.Timeout = $TimeoutMilliseconds
     $request.ReadWriteTimeout = $TimeoutMilliseconds
-    $request.UserAgent = 'tsk-installer'
+    $request.UserAgent = 'sheeptsk-installer'
     $request.Proxy = [Net.WebRequest]::DefaultWebProxy
     if ($null -ne $request.Proxy) {
         $request.Proxy.Credentials = [Net.CredentialCache]::DefaultNetworkCredentials
@@ -129,8 +129,8 @@ function Invoke-BoundedHttpsDownload([string] $Uri, [string] $Destination, [long
 }
 
 # Native smoke tests replace only this wrapper to supply local, already-built assets.
-if (-not (Test-Path Function:\Invoke-TskDownload)) {
-    function Invoke-TskDownload([string] $Uri, [string] $Destination, [long] $MaxBytes) {
+if (-not (Test-Path Function:\Invoke-SheepTskDownload)) {
+    function Invoke-SheepTskDownload([string] $Uri, [string] $Destination, [long] $MaxBytes) {
         Invoke-BoundedHttpsDownload -Uri $Uri -Destination $Destination -MaxBytes $MaxBytes
     }
 }
@@ -166,14 +166,14 @@ function Assert-NoReparsePath([string] $Path) {
 }
 
 function Add-NativeMoveType {
-    if (-not ('TskNativeInstall' -as [type])) {
+    if (-not ('SheepTskNativeInstall' -as [type])) {
         Add-Type -TypeDefinition @'
 using System;
 using System.ComponentModel;
 using System.IO;
 using System.Runtime.InteropServices;
 using System.Text;
-public static class TskNativeInstall {
+public static class SheepTskNativeInstall {
     [StructLayout(LayoutKind.Sequential)]
     private struct SYSTEM_INFO {
         internal ushort processorArchitecture;
@@ -245,17 +245,17 @@ public static class TskNativeInstall {
 
 function Get-NativeMachine {
     Add-NativeMoveType
-    return [TskNativeInstall]::GetNativeMachine()
+    return [SheepTskNativeInstall]::GetNativeMachine()
 }
 
 function Get-SystemPowerShellPath {
     Add-NativeMoveType
-    return [TskNativeInstall]::GetSystemPowerShell()
+    return [SheepTskNativeInstall]::GetSystemPowerShell()
 }
 
 function Notify-EnvironmentChanged {
     Add-NativeMoveType
-    [TskNativeInstall]::BroadcastEnvironmentChange()
+    [SheepTskNativeInstall]::BroadcastEnvironmentChange()
 }
 
 function Move-Atomic([string] $Source, [string] $Destination) {
@@ -263,12 +263,12 @@ function Move-Atomic([string] $Source, [string] $Destination) {
     $MOVEFILE_REPLACE_EXISTING = 0x1
     $MOVEFILE_WRITE_THROUGH = 0x8
     for ($attempt = 0; $attempt -lt 20; $attempt++) {
-        if ([TskNativeInstall]::MoveFileEx($Source, $Destination, ($MOVEFILE_REPLACE_EXISTING -bor $MOVEFILE_WRITE_THROUGH))) {
-            $TskInstallerState.LastMoveError = 0
+        if ([SheepTskNativeInstall]::MoveFileEx($Source, $Destination, ($MOVEFILE_REPLACE_EXISTING -bor $MOVEFILE_WRITE_THROUGH))) {
+            $SheepTskInstallerState.LastMoveError = 0
             return $true
         }
-        $TskInstallerState.LastMoveError = [Runtime.InteropServices.Marshal]::GetLastWin32Error()
-        if (($TskInstallerState.LastMoveError -ne 5 -and $TskInstallerState.LastMoveError -ne 32) -or $attempt -eq 19) {
+        $SheepTskInstallerState.LastMoveError = [Runtime.InteropServices.Marshal]::GetLastWin32Error()
+        if (($SheepTskInstallerState.LastMoveError -ne 5 -and $SheepTskInstallerState.LastMoveError -ne 32) -or $attempt -eq 19) {
             return $false
         }
         Start-Sleep -Milliseconds 100
@@ -293,7 +293,7 @@ function Get-Sha256([string] $Path) {
 
 function Find-OtherRunningCopies([string] $Destination, [int] $UpdatePid) {
     $matches = @()
-    foreach ($process in @(Get-Process -Name 'tsk' -ErrorAction SilentlyContinue)) {
+    foreach ($process in @(Get-Process -Name 'sheeptsk' -ErrorAction SilentlyContinue)) {
         if ($process.Id -eq $UpdatePid) { continue }
         try {
             if ([String]::Equals($process.Path, $Destination, [StringComparison]::OrdinalIgnoreCase)) {
@@ -307,10 +307,10 @@ function Find-OtherRunningCopies([string] $Destination, [int] $UpdatePid) {
 function Start-UpdateHelper([string] $Source, [string] $Destination, [int] $UpdatePid, [string] $InstallDirectory, [bool] $SetupHerdr, [string] $SkillTargets) {
     $retrySeconds = 30
     $configuredRetry = 0
-    if ($env:TSK_UPDATE_HELPER_RETRY_SECONDS -and [int]::TryParse($env:TSK_UPDATE_HELPER_RETRY_SECONDS, [ref]$configuredRetry) -and $configuredRetry -gt 0) {
+    if ($env:SHEEPTSK_UPDATE_HELPER_RETRY_SECONDS -and [int]::TryParse($env:SHEEPTSK_UPDATE_HELPER_RETRY_SECONDS, [ref]$configuredRetry) -and $configuredRetry -gt 0) {
         $retrySeconds = $configuredRetry
     }
-    $helper = Join-Path $InstallDirectory ('.tsk-update-{0}.ps1' -f [Guid]::NewGuid().ToString('N'))
+    $helper = Join-Path $InstallDirectory ('.sheeptsk-update-{0}.ps1' -f [Guid]::NewGuid().ToString('N'))
     @'
 param(
     [Parameter(Mandatory=$true)][int] $UpdatePid,
@@ -324,7 +324,7 @@ $ErrorActionPreference = 'Stop'
 Add-Type -TypeDefinition @"
 using System;
 using System.Runtime.InteropServices;
-public static class TskUpdateNative {
+public static class SheepTskUpdateNative {
     [DllImport("kernel32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
     [return: MarshalAs(UnmanagedType.Bool)]
     public static extern bool MoveFileEx(string existingName, string newName, int flags);
@@ -335,23 +335,23 @@ while (Get-Process -Id $UpdatePid -ErrorAction SilentlyContinue) {
 }
 $deadline = [DateTime]::UtcNow.AddSeconds($RetrySeconds)
 do {
-    if ([TskUpdateNative]::MoveFileEx($Source, $Destination, (0x1 -bor 0x8))) {
+    if ([SheepTskUpdateNative]::MoveFileEx($Source, $Destination, (0x1 -bor 0x8))) {
         $refreshErrors = @()
         try {
             if ($SetupHerdr) {
                 $setupOutput = @(& $Destination setup herdr 2>&1)
-                if ($LASTEXITCODE -ne 0) { $refreshErrors += 'run tsk setup herdr: ' + ($setupOutput -join ' ') }
+                if ($LASTEXITCODE -ne 0) { $refreshErrors += 'run sheeptsk setup herdr: ' + ($setupOutput -join ' ') }
             }
             if ($SkillTargets -ne '-') {
                 foreach ($id in @($SkillTargets -split ',' | Where-Object { $_ })) {
                     $setupOutput = @(& $Destination setup $id 2>&1)
-                    if ($LASTEXITCODE -ne 0) { $refreshErrors += 'run tsk setup ' + $id + ': ' + ($setupOutput -join ' ') }
+                    if ($LASTEXITCODE -ne 0) { $refreshErrors += 'run sheeptsk setup ' + $id + ': ' + ($setupOutput -join ' ') }
                 }
             }
         } catch {
             $refreshErrors += $_.Exception.Message
         }
-        $errorLog = Join-Path (Split-Path -Parent $Destination) '.tsk-update-error.log'
+        $errorLog = Join-Path (Split-Path -Parent $Destination) '.sheeptsk-update-error.log'
         if ($refreshErrors.Count -gt 0) {
             $refreshErrors | Set-Content -LiteralPath $errorLog -Encoding UTF8
         } else {
@@ -362,8 +362,8 @@ do {
     }
     Start-Sleep -Milliseconds 200
 } while ([DateTime]::UtcNow -lt $deadline)
-$errorLog = Join-Path (Split-Path -Parent $Destination) '.tsk-update-error.log'
-("binary replacement timed out; close every running tsk board and run tsk update again. Staged file was " + $Source) | Set-Content -LiteralPath $errorLog -Encoding UTF8
+$errorLog = Join-Path (Split-Path -Parent $Destination) '.sheeptsk-update-error.log'
+("binary replacement timed out; close every running sheeptsk board and run sheeptsk update again. Staged file was " + $Source) | Set-Content -LiteralPath $errorLog -Encoding UTF8
 Remove-Item -LiteralPath $Source -Force -ErrorAction SilentlyContinue
 Remove-Item -LiteralPath $MyInvocation.MyCommand.Path -Force -ErrorAction SilentlyContinue
 exit 1
@@ -406,10 +406,10 @@ function Write-SetupFailure([string] $Command, [object[]] $Output) {
 }
 
 function Invoke-HerdrPostInstall([string] $Executable, [bool] $PostInstallSetup, [bool] $UpdateMode) {
-    $TskInstallerState.HerdrWrap = 'board'
+    $SheepTskInstallerState.HerdrWrap = 'board'
     if ($null -eq (Get-Command herdr -CommandType Application -ErrorAction SilentlyContinue | Select-Object -First 1)) { return }
     if (-not $PostInstallSetup) {
-        $TskInstallerState.HerdrWrap = 'board_setup'
+        $SheepTskInstallerState.HerdrWrap = 'board_setup'
         return
     }
 
@@ -422,59 +422,59 @@ function Invoke-HerdrPostInstall([string] $Executable, [bool] $PostInstallSetup,
                 Write-Output 'Herdr plugin refreshed.'
                 return
             }
-            Write-SetupFailure 'tsk setup herdr' $setupOutput
-            $TskInstallerState.HerdrWrap = 'board_setup'
+            Write-SetupFailure 'sheeptsk setup herdr' $setupOutput
+            $SheepTskInstallerState.HerdrWrap = 'board_setup'
             return
         }
     }
 
     if (-not (Test-InstallerInteractive)) {
-        $TskInstallerState.HerdrWrap = 'board_setup'
+        $SheepTskInstallerState.HerdrWrap = 'board_setup'
         return
     }
     [Console]::Error.WriteLine('')
     $answer = Read-InstallerAnswer 'Herdr detected. Set up the Herdr plugin now? [y/N] '
     if ($answer -notmatch '^(?i:y|yes)$') {
-        $TskInstallerState.HerdrWrap = 'board_setup'
+        $SheepTskInstallerState.HerdrWrap = 'board_setup'
         return
     }
 
     Write-Output ''
-    Write-Output 'Running tsk setup herdr...'
+    Write-Output 'Running sheeptsk setup herdr...'
     Write-Output ''
     & $Executable setup herdr
     if ($LASTEXITCODE -ne 0) {
-        Write-SetupFailure 'tsk setup herdr' @()
-        $TskInstallerState.HerdrWrap = 'board_setup'
+        Write-SetupFailure 'sheeptsk setup herdr' @()
+        $SheepTskInstallerState.HerdrWrap = 'board_setup'
     } else {
-        $TskInstallerState.HerdrWrap = 'board_prefix'
+        $SheepTskInstallerState.HerdrWrap = 'board_prefix'
     }
 }
 
 function Prepare-DeferredHerdrSetup([string] $Executable) {
-    $TskInstallerState.HerdrWrap = 'board'
+    $SheepTskInstallerState.HerdrWrap = 'board'
     if ($null -eq (Get-Command herdr -CommandType Application -ErrorAction SilentlyContinue | Select-Object -First 1)) { return $false }
 
     $bound = @(& $Executable setup herdr --check 2>$null)
     if ($LASTEXITCODE -eq 0 -and ($bound -join '') -eq 'bound') {
         [Console]::Out.WriteLine('')
-        [Console]::Out.WriteLine('Herdr plugin refresh staged; it will finish after tsk exits.')
+        [Console]::Out.WriteLine('Herdr plugin refresh staged; it will finish after sheeptsk exits.')
         return $true
     }
     if (-not (Test-InstallerInteractive)) {
-        $TskInstallerState.HerdrWrap = 'board_setup'
+        $SheepTskInstallerState.HerdrWrap = 'board_setup'
         return $false
     }
     [Console]::Error.WriteLine('')
     $answer = Read-InstallerAnswer 'Herdr detected. Set up the Herdr plugin now? [y/N] '
     if ($answer -notmatch '^(?i:y|yes)$') {
-        $TskInstallerState.HerdrWrap = 'board_setup'
+        $SheepTskInstallerState.HerdrWrap = 'board_setup'
         return $false
     }
     # Do not promise prefix+t until the detached helper has actually completed setup.
-    $TskInstallerState.HerdrWrap = 'board'
+    $SheepTskInstallerState.HerdrWrap = 'board'
     [Console]::Out.WriteLine('')
-    [Console]::Out.WriteLine('Herdr setup selected; it will finish after tsk exits.')
+    [Console]::Out.WriteLine('Herdr setup selected; it will finish after sheeptsk exits.')
     return $true
 }
 
@@ -485,7 +485,7 @@ function Get-SkillStateRows([string] $Executable) {
 }
 
 function Invoke-AgentSkillPostInstall([string] $Executable, [bool] $PostInstallSetup, [bool] $UpdateMode) {
-    $TskInstallerState.SkillsWrap = ''
+    $SheepTskInstallerState.SkillsWrap = ''
     if (-not $PostInstallSetup) { return }
 
     $detectedIds = @()
@@ -511,7 +511,7 @@ function Invoke-AgentSkillPostInstall([string] $Executable, [bool] $PostInstallS
             } elseif ($fields[1] -eq 'missing') {
                 $missing += $fields[0]
             } elseif ($fields[1] -eq 'blocked-symlink' -and $fields.Count -ge 4) {
-                [Console]::Error.WriteLine("tsk skill for $($fields[0]) not refreshed: $($fields[3]) is a symlink")
+                [Console]::Error.WriteLine("sheeptsk skill for $($fields[0]) not refreshed: $($fields[3]) is a symlink")
             }
         }
 
@@ -519,10 +519,10 @@ function Invoke-AgentSkillPostInstall([string] $Executable, [bool] $PostInstallS
             $answer = 'y'
             if (Test-InstallerInteractive) {
                 [Console]::Error.WriteLine('')
-                $answer = Read-InstallerAnswer (('tsk skill installed for {0}; update to v{1}? [Y/n] ' -f ($outdatedLabels -join ', '), $embedded))
+                $answer = Read-InstallerAnswer (('sheeptsk skill installed for {0}; update to v{1}? [Y/n] ' -f ($outdatedLabels -join ', '), $embedded))
             }
             if ($answer -match '^(?i:n|no)$') {
-                $TskInstallerState.SkillsWrap = 'nudge'
+                $SheepTskInstallerState.SkillsWrap = 'nudge'
                 return
             }
             $updated = @()
@@ -531,13 +531,13 @@ function Invoke-AgentSkillPostInstall([string] $Executable, [bool] $PostInstallS
                 if ($LASTEXITCODE -eq 0) {
                     $updated += $id
                 } else {
-                    Write-SetupFailure "tsk setup $id" $setupOutput
-                    $TskInstallerState.SkillsWrap = 'nudge'
+                    Write-SetupFailure "sheeptsk setup $id" $setupOutput
+                    $SheepTskInstallerState.SkillsWrap = 'nudge'
                 }
             }
             if ($updated.Count -gt 0) {
                 Write-Output ''
-                Write-Output ('Updated the tsk skill for {0}.' -f ($updated -join ', '))
+                Write-Output ('Updated the sheeptsk skill for {0}.' -f ($updated -join ', '))
             }
             return
         }
@@ -555,28 +555,28 @@ function Invoke-AgentSkillPostInstall([string] $Executable, [bool] $PostInstallS
     }
     if ($detectedIds.Count -eq 0) { return }
     if (-not (Test-InstallerInteractive)) {
-        $TskInstallerState.SkillsWrap = 'nudge'
+        $SheepTskInstallerState.SkillsWrap = 'nudge'
         return
     }
 
     [Console]::Error.WriteLine('')
-    $answer = Read-InstallerAnswer (('Agents detected: {0}. Install the tsk skill for them? [y/N] ' -f ($detectedIds -join ', ')))
+    $answer = Read-InstallerAnswer (('Agents detected: {0}. Install the sheeptsk skill for them? [y/N] ' -f ($detectedIds -join ', ')))
     if ($answer -notmatch '^(?i:y|yes)$') {
-        $TskInstallerState.SkillsWrap = 'nudge'
+        $SheepTskInstallerState.SkillsWrap = 'nudge'
         return
     }
     Write-Output ''
-    Write-Output 'Running tsk setup agents...'
+    Write-Output 'Running sheeptsk setup agents...'
     Write-Output ''
     & $Executable setup agents --yes
     if ($LASTEXITCODE -ne 0) {
-        Write-SetupFailure 'tsk setup agents --yes' @()
-        $TskInstallerState.SkillsWrap = 'nudge'
+        Write-SetupFailure 'sheeptsk setup agents --yes' @()
+        $SheepTskInstallerState.SkillsWrap = 'nudge'
     }
 }
 
 function Prepare-DeferredAgentSkills([string] $Executable) {
-    $TskInstallerState.SkillsWrap = ''
+    $SheepTskInstallerState.SkillsWrap = ''
     $states = @(Get-SkillStateRows $Executable)
     $embedded = $null
     $outdated = @()
@@ -598,7 +598,7 @@ function Prepare-DeferredAgentSkills([string] $Executable) {
         } elseif ($fields[1] -eq 'missing') {
             $missing += $fields[0]
         } elseif ($fields[1] -eq 'blocked-symlink' -and $fields.Count -ge 4) {
-            [Console]::Error.WriteLine("tsk skill for $($fields[0]) not refreshed: $($fields[3]) is a symlink")
+            [Console]::Error.WriteLine("sheeptsk skill for $($fields[0]) not refreshed: $($fields[3]) is a symlink")
         }
     }
 
@@ -606,14 +606,14 @@ function Prepare-DeferredAgentSkills([string] $Executable) {
         $answer = 'y'
         if (Test-InstallerInteractive) {
             [Console]::Error.WriteLine('')
-            $answer = Read-InstallerAnswer (('tsk skill installed for {0}; update to v{1}? [Y/n] ' -f ($outdatedLabels -join ', '), $embedded))
+            $answer = Read-InstallerAnswer (('sheeptsk skill installed for {0}; update to v{1}? [Y/n] ' -f ($outdatedLabels -join ', '), $embedded))
         }
         if ($answer -match '^(?i:n|no)$') {
-            $TskInstallerState.SkillsWrap = 'nudge'
+            $SheepTskInstallerState.SkillsWrap = 'nudge'
             return '-'
         }
         [Console]::Out.WriteLine('')
-        [Console]::Out.WriteLine(('Agent skill update staged for {0}; it will finish after tsk exits.' -f ($outdated -join ', ')))
+        [Console]::Out.WriteLine(('Agent skill update staged for {0}; it will finish after sheeptsk exits.' -f ($outdated -join ', ')))
         return ($outdated -join ',')
     }
     if ($embedded -and $installed.Count -gt 0) { return '-' }
@@ -629,38 +629,38 @@ function Prepare-DeferredAgentSkills([string] $Executable) {
     }
     if ($detectedIds.Count -eq 0) { return '-' }
     if (-not (Test-InstallerInteractive)) {
-        $TskInstallerState.SkillsWrap = 'nudge'
+        $SheepTskInstallerState.SkillsWrap = 'nudge'
         return '-'
     }
 
     [Console]::Error.WriteLine('')
-    $answer = Read-InstallerAnswer (('Agents detected: {0}. Install the tsk skill for them? [y/N] ' -f ($detectedIds -join ', ')))
+    $answer = Read-InstallerAnswer (('Agents detected: {0}. Install the sheeptsk skill for them? [y/N] ' -f ($detectedIds -join ', ')))
     if ($answer -notmatch '^(?i:y|yes)$') {
-        $TskInstallerState.SkillsWrap = 'nudge'
+        $SheepTskInstallerState.SkillsWrap = 'nudge'
         return '-'
     }
     [Console]::Out.WriteLine('')
-    [Console]::Out.WriteLine(('Agent skill setup staged for {0}; it will finish after tsk exits.' -f ($detectedIds -join ', ')))
+    [Console]::Out.WriteLine(('Agent skill setup staged for {0}; it will finish after sheeptsk exits.' -f ($detectedIds -join ', ')))
     return ($detectedIds -join ',')
 }
 
 function Write-InstallClosing([string] $Executable, [bool] $PostInstallSetup) {
     Write-Output ''
-    if ($TskInstallerState.HerdrWrap -eq 'board_prefix') {
-        Write-Output 'Done. Run tsk in a project directory to open the board, or press prefix+t in Herdr.'
+    if ($SheepTskInstallerState.HerdrWrap -eq 'board_prefix') {
+        Write-Output 'Done. Run sheeptsk in a project directory to open the board, or press prefix+t in Herdr.'
     } else {
-        Write-Output 'Done. Run tsk in a project directory to open the board.'
+        Write-Output 'Done. Run sheeptsk in a project directory to open the board.'
     }
 
     $herdrRow = $null
     $agentRow = $null
     if ($PostInstallSetup) {
-        if ($TskInstallerState.HerdrWrap -eq 'board_setup') { $herdrRow = '    Herdr plugin:  tsk setup herdr' }
-        if ($TskInstallerState.SkillsWrap -eq 'nudge') { $agentRow = '    Agent skills:  tsk setup' }
+        if ($SheepTskInstallerState.HerdrWrap -eq 'board_setup') { $herdrRow = '    Herdr plugin:  sheeptsk setup herdr' }
+        if ($SheepTskInstallerState.SkillsWrap -eq 'nudge') { $agentRow = '    Agent skills:  sheeptsk setup' }
     } else {
         Write-Output ''
         Write-Output 'Custom install directory: setup was not run. When you are ready:'
-        if ($TskInstallerState.HerdrWrap -eq 'board_setup') { $herdrRow = "    Herdr plugin:  $Executable setup herdr" }
+        if ($SheepTskInstallerState.HerdrWrap -eq 'board_setup') { $herdrRow = "    Herdr plugin:  $Executable setup herdr" }
         $agentRow = "    Agent skills:  $Executable setup"
     }
     if ($herdrRow -or $agentRow) {
@@ -705,7 +705,7 @@ function Add-UserPath([string] $InstallDirectory, [Microsoft.Win32.RegistryKey] 
             $updated = $current + $separator + $InstallDirectory
             $key.SetValue('Path', $updated, $kind)
             $changed = $true
-            Write-Output "Added $InstallDirectory to your user PATH. Open a new terminal to use tsk."
+            Write-Output "Added $InstallDirectory to your user PATH. Open a new terminal to use sheeptsk."
         }
     } finally {
         if ($ownsKey) { $key.Dispose() }
@@ -740,8 +740,8 @@ function Main {
         Fail 'Windows PowerShell 5.1 or newer is required'
     }
 
-    $repo = 'https://github.com/smarzban/tsk'
-    $version = $env:TSK_VERSION
+    $repo = 'https://github.com/l-bazzanella/sheeptsk'
+    $version = $env:SHEEPTSK_VERSION
     [Net.ServicePointManager]::SecurityProtocol = [Net.ServicePointManager]::SecurityProtocol -bor [Net.SecurityProtocolType]::Tls12
     if (-not $version) {
         try {
@@ -751,53 +751,53 @@ function Main {
         }
     }
     if ($version -notmatch '^v[0-9]+\.[0-9]+\.[0-9]+$') {
-        Fail 'TSK_VERSION must be a public release tag such as v1.2.3'
+        Fail 'SHEEPTSK_VERSION must be a public release tag such as v1.2.3'
     }
-    if ($env:TSK_UPDATE -and $env:TSK_CURRENT_VERSION -match '^v[0-9]+\.[0-9]+\.[0-9]+$') {
-        $currentVersion = [Version]($env:TSK_CURRENT_VERSION.Substring(1))
+    if ($env:SHEEPTSK_UPDATE -and $env:SHEEPTSK_CURRENT_VERSION -match '^v[0-9]+\.[0-9]+\.[0-9]+$') {
+        $currentVersion = [Version]($env:SHEEPTSK_CURRENT_VERSION.Substring(1))
         $releaseVersion = [Version]($version.Substring(1))
         if ($releaseVersion -lt $currentVersion) {
-            Fail "latest stable release is $version, older than installed $($env:TSK_CURRENT_VERSION); nothing changed"
+            Fail "latest stable release is $version, older than installed $($env:SHEEPTSK_CURRENT_VERSION); nothing changed"
         }
     }
 
-    $installDir = $env:TSK_INSTALL_DIR
+    $installDir = $env:SHEEPTSK_INSTALL_DIR
     if (-not $installDir) {
         if (-not $env:LOCALAPPDATA) { Fail 'LOCALAPPDATA is required' }
-        $installDir = Join-Path $env:LOCALAPPDATA 'Programs\tsk\bin'
+        $installDir = Join-Path $env:LOCALAPPDATA 'Programs\sheeptsk\bin'
     }
     if (-not [IO.Path]::IsPathRooted($installDir)) {
-        Fail 'TSK_INSTALL_DIR must be an absolute path'
+        Fail 'SHEEPTSK_INSTALL_DIR must be an absolute path'
     }
     if ($installDir -match "[;`r`n]") {
         Fail 'installation directory cannot contain a semicolon or newline (PATH separators)'
     }
     $installDir = [IO.Path]::GetFullPath($installDir)
     Assert-NoReparsePath $installDir
-    $destination = Join-Path $installDir 'tsk.exe'
+    $destination = Join-Path $installDir 'sheeptsk.exe'
     if (Test-Path -LiteralPath $destination) {
         $item = Get-Item -LiteralPath $destination -Force
         if ($item.PSIsContainer) { Fail 'destination is a directory' }
-        if (($item.Attributes -band [IO.FileAttributes]::ReparsePoint) -ne 0) { Fail 'destination is a reparse point; use its package manager or a different TSK_INSTALL_DIR' }
+        if (($item.Attributes -band [IO.FileAttributes]::ReparsePoint) -ne 0) { Fail 'destination is a reparse point; use its package manager or a different SHEEPTSK_INSTALL_DIR' }
     }
 
-    $work = Join-Path ([IO.Path]::GetTempPath()) ('tsk-install-' + [Guid]::NewGuid().ToString('N'))
+    $work = Join-Path ([IO.Path]::GetTempPath()) ('sheeptsk-install-' + [Guid]::NewGuid().ToString('N'))
     New-Item -ItemType Directory -Path $work | Out-Null
     $staged = $null
     $keepStaged = $false
     try {
-        $archiveName = "tsk-$version-$target.zip"
+        $archiveName = "sheeptsk-$version-$target.zip"
         $base = "$repo/releases/download/$version"
         $archive = Join-Path $work $archiveName
         $sums = Join-Path $work 'SHA256SUMS'
-        Write-Output "Downloading tsk $version for $target..."
+        Write-Output "Downloading sheeptsk $version for $target..."
         try {
-            Invoke-TskDownload -Uri "$base/$archiveName" -Destination $archive -MaxBytes $MaxArchiveBytes
+            Invoke-SheepTskDownload -Uri "$base/$archiveName" -Destination $archive -MaxBytes $MaxArchiveBytes
         } catch {
             Fail "could not download $archiveName"
         }
         try {
-            Invoke-TskDownload -Uri "$base/SHA256SUMS" -Destination $sums -MaxBytes $MaxChecksumBytes
+            Invoke-SheepTskDownload -Uri "$base/SHA256SUMS" -Destination $sums -MaxBytes $MaxChecksumBytes
         } catch {
             Fail 'could not download checksums'
         }
@@ -815,17 +815,17 @@ function Main {
         }
         Write-Output 'Verifying checksum... ok'
         Write-Output ''
-        if ($env:TSK_UPDATE -and $env:TSK_CURRENT_VERSION) {
-            Write-Output "Current version $($env:TSK_CURRENT_VERSION)"
+        if ($env:SHEEPTSK_UPDATE -and $env:SHEEPTSK_CURRENT_VERSION) {
+            Write-Output "Current version $($env:SHEEPTSK_CURRENT_VERSION)"
         }
-        Write-Output "Installing tsk $version..."
+        Write-Output "Installing sheeptsk $version..."
         Write-Output ''
 
         Add-Type -AssemblyName System.IO.Compression.FileSystem
         $zip = [IO.Compression.ZipFile]::OpenRead($archive)
         try {
             $names = @($zip.Entries | ForEach-Object { $_.FullName })
-            if ($names.Count -ne 3 -or $names[0] -ne 'tsk.exe' -or $names[1] -ne 'LICENSE' -or $names[2] -ne 'README.md' -or $zip.Entries[0].Length -eq 0) {
+            if ($names.Count -ne 3 -or $names[0] -ne 'sheeptsk.exe' -or $names[1] -ne 'LICENSE' -or $names[2] -ne 'README.md' -or $zip.Entries[0].Length -eq 0) {
                 Fail 'release archive has unexpected contents'
             }
             [long]$expandedBytes = 0
@@ -841,39 +841,39 @@ function Main {
         # Not Expand-Archive: its module comes from PSModulePath, and on some hosts that copy
         # fails under Windows PowerShell 5.1 (no 3-argument ExtractToDirectory overload).
         [IO.Compression.ZipFile]::ExtractToDirectory($archive, $expanded)
-        $executable = Join-Path $expanded 'tsk.exe'
+        $executable = Join-Path $expanded 'sheeptsk.exe'
         if (-not (Test-Path -LiteralPath $executable -PathType Leaf) -or (Get-Item -LiteralPath $executable).Length -eq 0) {
             Fail 'release executable is missing or empty'
         }
 
         New-Item -ItemType Directory -Path $installDir -Force | Out-Null
         Assert-NoReparsePath $installDir
-        $staged = Join-Path $installDir ('.tsk-{0}.exe' -f [Guid]::NewGuid().ToString('N'))
+        $staged = Join-Path $installDir ('.sheeptsk-{0}.exe' -f [Guid]::NewGuid().ToString('N'))
         Copy-Item -LiteralPath $executable -Destination $staged
         if (-not (Move-Atomic $staged $destination)) {
-            $isUpdate = -not [String]::IsNullOrEmpty($env:TSK_UPDATE)
+            $isUpdate = -not [String]::IsNullOrEmpty($env:SHEEPTSK_UPDATE)
             $updatePid = 0
-            $validPid = [int]::TryParse($env:TSK_UPDATE_PID, [ref]$updatePid) -and $updatePid -gt 0
-            if ($isUpdate -and $validPid -and ($TskInstallerState.LastMoveError -eq 5 -or $TskInstallerState.LastMoveError -eq 32)) {
+            $validPid = [int]::TryParse($env:SHEEPTSK_UPDATE_PID, [ref]$updatePid) -and $updatePid -gt 0
+            if ($isUpdate -and $validPid -and ($SheepTskInstallerState.LastMoveError -eq 5 -or $SheepTskInstallerState.LastMoveError -eq 32)) {
                 $otherCopies = @(Find-OtherRunningCopies -Destination $destination -UpdatePid $updatePid)
                 if ($otherCopies.Count -gt 0) {
-                    Fail ('close every other running tsk board and retry; active process ids: ' + ($otherCopies -join ', '))
+                    Fail ('close every other running sheeptsk board and retry; active process ids: ' + ($otherCopies -join ', '))
                 }
                 $setupHerdr = Prepare-DeferredHerdrSetup $staged
                 $skillTargets = Prepare-DeferredAgentSkills $staged
                 Start-UpdateHelper -Source $staged -Destination $destination -UpdatePid $updatePid -InstallDirectory $installDir -SetupHerdr $setupHerdr -SkillTargets $skillTargets
                 $keepStaged = $true
-                Write-Output "Update staged. tsk $version will replace the running executable when process $updatePid exits."
-                Write-Output "If deferred setup fails, details are written to $(Join-Path $installDir '.tsk-update-error.log')."
+                Write-Output "Update staged. sheeptsk $version will replace the running executable when process $updatePid exits."
+                Write-Output "If deferred setup fails, details are written to $(Join-Path $installDir '.sheeptsk-update-error.log')."
                 Write-InstallClosing $destination $true
             } else {
-                Fail "could not replace $destination (Windows error $($TskInstallerState.LastMoveError)); existing installation unchanged"
+                Fail "could not replace $destination (Windows error $($SheepTskInstallerState.LastMoveError)); existing installation unchanged"
             }
         } else {
             $staged = $null
             Write-Output 'Installed:'
             Write-Output ''
-            Write-Output "    tsk $version to $destination"
+            Write-Output "    sheeptsk $version to $destination"
         }
         if (-not $NoPathUpdate) {
             try {
@@ -884,8 +884,8 @@ function Main {
             }
         }
         if (-not $keepStaged) {
-            $updateMode = -not [String]::IsNullOrEmpty($env:TSK_UPDATE)
-            $customInstallDirectory = -not [String]::IsNullOrEmpty($env:TSK_INSTALL_DIR)
+            $updateMode = -not [String]::IsNullOrEmpty($env:SHEEPTSK_UPDATE)
+            $customInstallDirectory = -not [String]::IsNullOrEmpty($env:SHEEPTSK_INSTALL_DIR)
             $postInstallSetup = -not $customInstallDirectory -or $updateMode
             Invoke-HerdrPostInstall $destination $postInstallSetup $updateMode
             Invoke-AgentSkillPostInstall $destination $postInstallSetup $updateMode
@@ -900,7 +900,7 @@ function Main {
 try {
     Main
 } catch {
-    throw ('tsk install: ' + $_.Exception.Message)
+    throw ('sheeptsk install: ' + $_.Exception.Message)
 }
 }
 

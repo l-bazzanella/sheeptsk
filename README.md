@@ -1,8 +1,10 @@
-# tsk
+# sheeptsk
 
-[![CI](https://github.com/smarzban/tsk/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/smarzban/tsk/actions/workflows/ci.yml)
+[![CI](https://github.com/l-bazzanella/sheeptsk/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/l-bazzanella/sheeptsk/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 [![Platforms: Linux • macOS • Windows](https://img.shields.io/badge/platforms-Linux%20%E2%80%A2%20macOS%20%E2%80%A2%20Windows-blue.svg)](https://gettsk.sh/docs/install/)
+
+Fork of [tsk](https://github.com/smarzban/tsk) by Saeed Marzban (MIT). sheeptsk reads the same board as tsk (`~/.tsk`).
 
 A terminal task board for you and your agents: one shared queue, a TUI for you, a CLI for them.
 
@@ -10,7 +12,7 @@ A terminal task board for you and your agents: one shared queue, a TUI for you, 
 | --- | --- | --- | --- |
 | [Herdr](https://herdr.dev) | `prefix+t` | `prefix+a` | ✓ |
 | [Rex](https://www.superlogical.com/rex/) | `alt+t` | `alt+a` | ✓ |
-| Any terminal: T3 Code, Cursor, VS Code, Ghostty, iTerm2 | `tsk` | `tsk capture` | — |
+| Any terminal: T3 Code, Cursor, VS Code, Ghostty, iTerm2 | `sheeptsk` | `sheeptsk capture` | — |
 
 Keep the next task, the work in progress, and the things waiting on you in view.
 Press `+` to capture a thought, add notes and steps when it needs a plan, and give
@@ -18,7 +20,7 @@ your agent the task number when you are ready. New tasks start in the open inbox
 
 ### Beside your agent
 
-![The tsk board beside an agent working on the selected Redis-to-Postgres migration task](docs/images/board-in-herdr.png)
+![The sheeptsk board beside an agent working on the selected Redis-to-Postgres migration task](docs/images/board-in-herdr.png)
 
 In Herdr, `prefix+t` opens or focuses your workspace's board, even across tabs.
 Other workspaces keep their own view of the same tasks. `prefix+a` opens quick capture.
@@ -27,7 +29,7 @@ Click a task's `T` number to copy it, then paste it into your agent conversation
 
 ### Room to think
 
-![A wide tsk board with the selected task's notes and steps open alongside it](docs/images/wide-task-page.png)
+![A wide sheeptsk board with the selected task's notes and steps open alongside it](docs/images/wide-task-page.png)
 
 In a wide pane, click a task or press `→` or `l` to open it beside the board; `←` or `h`
 brings you back. `Enter` opens the task full screen and `Esc` returns.
@@ -35,7 +37,7 @@ brings you back. `Enter` opens the task full screen and `Esc` returns.
 ### From task to implementation
 
 Define your agents once in `config.toml`, press `@` to assign a task, and press
-`ctrl+s` to start it. Starting an assigned task dispatches it: tsk creates a Git
+`ctrl+s` to start it. Starting an assigned task dispatches it: sheeptsk creates a Git
 worktree and a Herdr workspace or Rex tab for the task and launches the agent
 there. `ctrl+d` marks the task done; on a live dispatch it offers the cleanup card.
 Cleanup closes the workspace or tab and removes the worktree, and deletes the branch
@@ -55,7 +57,7 @@ curl -fsSL https://gettsk.sh/install.sh | sh
 Or with Homebrew:
 
 ```sh
-brew install smarzban/tap/tsk
+brew install smarzban/tap/sheeptsk
 ```
 
 Windows 10/11 (ARM64 or x86-64), in a PowerShell window:
@@ -64,7 +66,7 @@ Windows 10/11 (ARM64 or x86-64), in a PowerShell window:
 irm https://www.gettsk.sh/install.ps1 | iex
 ```
 
-The installers add tsk to your PATH and offer to set up Herdr, Rex, and your coding
+The installers add sheeptsk to your PATH and offer to set up Herdr, Rex, and your coding
 agents when they find them. If prompted, reopen your terminal. Options, upgrades, and
 uninstall are in the [install guide](https://gettsk.sh/docs/install/).
 
@@ -73,39 +75,39 @@ uninstall are in the [install guide](https://gettsk.sh/docs/install/).
 [Install Herdr](https://herdr.dev/docs/install/) first, then:
 
 ```sh
-tsk setup herdr
+sheeptsk setup herdr
 herdr server reload-config
 ```
 
 ### Add to Rex
 
-With [Rex](https://www.superlogical.com/rex/) running, `tsk setup rex` binds `alt+t` to the
+With [Rex](https://www.superlogical.com/rex/) running, `sheeptsk setup rex` binds `alt+t` to the
 board and `alt+a` to quick capture. [Rex setup](https://gettsk.sh/docs/install/#add-to-rex).
 
 ### Give your agent the skill
 
-Two skills: `tsk-cli` teaches your agent to read the board, add tasks, and update
-their status and steps. `tsk-coordinator` lets it brief builder agents, review their
+Two skills: `sheeptsk-cli` teaches your agent to read the board, add tasks, and update
+their status and steps. `sheeptsk-coordinator` lets it brief builder agents, review their
 pull requests, and report back on the board:
 
 ```sh
-tsk setup
+sheeptsk setup
 ```
 
-In a terminal, `tsk setup` finds your agents and asks once. To install for one agent,
-name it: `tsk setup pi`, or `omp`, `claude`, `cursor`, `grok`, `codex`, or `opencode`.
+In a terminal, `sheeptsk setup` finds your agents and asks once. To install for one agent,
+name it: `sheeptsk setup pi`, or `omp`, `claude`, `cursor`, `grok`, `codex`, or `opencode`.
 [Skill directories and options](https://gettsk.sh/docs/cli/#setup).
 
 ### Open the board
 
-Run `tsk`, or press `prefix+t` in Herdr or `alt+t` in Rex. No project setup needed: inside a Git
-repository, tsk opens that project. Outside Git, it opens your desk, with the current
+Run `sheeptsk`, or press `prefix+t` in Herdr or `alt+t` in Rex. No project setup needed: inside a Git
+repository, sheeptsk opens that project. Outside Git, it opens your desk, with the current
 directory one tab away.
 
 ### Add a task
 
 ```sh
-tsk add -t "your task title"
+sheeptsk add -t "your task title"
 ```
 
 Or press `+` on the board, `prefix+a` in Herdr, `alt+a` in Rex, or ask your agent: “Add a task to fix

@@ -6,8 +6,8 @@ use std::ffi::OsString;
 use std::fs;
 use std::time::Duration;
 
-use tsk_tui::domain::{DomainState, ProvenanceOrigin, TaskScope};
-use tsk_tui::store::TaskStore;
+use sheeptsk_tui::domain::{DomainState, ProvenanceOrigin, TaskScope};
+use sheeptsk_tui::store::TaskStore;
 
 #[test]
 fn t64_capture_ctrl_q_stays_inert_and_ctrl_c_still_exits_with_a_draft() {

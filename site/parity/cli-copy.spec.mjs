@@ -7,13 +7,13 @@ import { basename, isAbsolute, join, resolve } from "node:path";
 test("agent transcript matches the current CLI output contract", async ({
   page,
 }) => {
-  const scratch = mkdtempSync(join(tmpdir(), "tsk-cli-copy-"));
+  const scratch = mkdtempSync(join(tmpdir(), "sheeptsk-cli-copy-"));
   const project = join(scratch, "launchpad");
   mkdirSync(project);
-  const binary = resolve("../target/release/tsk");
+  const binary = resolve("../target/release/sheeptsk");
   const env = {
     ...process.env,
-    TSK_STATE_DIR: join(scratch, "state"),
+    SHEEPTSK_STATE_DIR: join(scratch, "state"),
   };
   try {
     await page.goto("http://127.0.0.1:4180/");

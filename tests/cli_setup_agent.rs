@@ -5,18 +5,18 @@ use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Mutex, MutexGuard, OnceLock};
 use std::time::{SystemTime, UNIX_EPOCH};
 
-use tsk_tui::cli::run_with;
+use sheeptsk_tui::cli::run_with;
 
 /// The plugin action IDs are platform-specific: `-windows` suffix on Windows,
 /// bare on Unix. `BINDINGS` in `src/setup.rs` mirrors this split.
 #[cfg(unix)]
-const OPEN_BOARD_ACTION: &str = "herdr-tsk.open-board";
+const OPEN_BOARD_ACTION: &str = "herdr-sheeptsk.open-board";
 #[cfg(unix)]
-const QUICK_CAPTURE_ACTION: &str = "herdr-tsk.quick-capture";
+const QUICK_CAPTURE_ACTION: &str = "herdr-sheeptsk.quick-capture";
 #[cfg(windows)]
-const OPEN_BOARD_ACTION: &str = "herdr-tsk.open-board-windows";
+const OPEN_BOARD_ACTION: &str = "herdr-sheeptsk.open-board-windows";
 #[cfg(windows)]
-const QUICK_CAPTURE_ACTION: &str = "herdr-tsk.quick-capture-windows";
+const QUICK_CAPTURE_ACTION: &str = "herdr-sheeptsk.quick-capture-windows";
 
 static TEMP_SEQ: AtomicU64 = AtomicU64::new(0);
 static ENV_LOCK: OnceLock<Mutex<()>> = OnceLock::new();
@@ -34,21 +34,21 @@ fn temp_dir(label: &str) -> PathBuf {
         .expect("clock after epoch")
         .as_nanos();
     let seq = TEMP_SEQ.fetch_add(1, Ordering::Relaxed);
-    let dir = std::env::temp_dir().join(format!("tsk-agent-site-setup-{label}-{nanos}-{seq}"));
+    let dir = std::env::temp_dir().join(format!("sheeptsk-agent-site-setup-{label}-{nanos}-{seq}"));
     fs::create_dir_all(&dir).expect("create temp dir");
     dir
 }
 
-fn cli(args: &[&str]) -> tsk_tui::cli::CliOutput {
+fn cli(args: &[&str]) -> sheeptsk_tui::cli::CliOutput {
     run_with(args.iter().copied(), Cursor::new(Vec::<u8>::new()), true)
 }
 
-fn cli_non_tty(args: &[&str]) -> tsk_tui::cli::CliOutput {
+fn cli_non_tty(args: &[&str]) -> sheeptsk_tui::cli::CliOutput {
     run_with(args.iter().copied(), Cursor::new(Vec::<u8>::new()), false)
 }
 
 fn skill_source() -> &'static str {
-    include_str!("../skills/tsk-cli/SKILL.md")
+    include_str!("../skills/sheeptsk-cli/SKILL.md")
 }
 
 /// Join path components with the native separator so assertions match `PathBuf::display()`
@@ -100,23 +100,23 @@ fn skill_dir_writes_full_skill_prints_path_exits_0() {
     let root = temp_dir("write");
     let skill_dir = root.join("skills");
     let output = cli(&[
-        "tsk",
+        "sheeptsk",
         "setup",
         "--skill-dir",
         skill_dir.to_str().expect("utf-8"),
     ]);
-    let written = skill_dir.join("tsk-cli").join("SKILL.md");
+    let written = skill_dir.join("sheeptsk-cli").join("SKILL.md");
     assert_eq!(output.code, 0);
     assert!(output.stderr.is_empty());
     assert_eq!(
         output.stdout,
         format!(
-            "{}  (tsk-cli, tsk-coordinator)\n",
+            "{}  (sheeptsk-cli, sheeptsk-coordinator)\n",
             skill_dir.to_str().expect("utf-8")
         ),
         "stdout should name the skills folder and both skills"
     );
-    assert!(skill_dir.join("tsk-coordinator").join("SKILL.md").exists());
+    assert!(skill_dir.join("sheeptsk-coordinator").join("SKILL.md").exists());
     assert_eq!(
         fs::read_to_string(&written).expect("read written skill"),
         skill_source()
@@ -130,15 +130,15 @@ fn equal_version_without_force_is_skill_exists_and_leaves_file() {
     let root = temp_dir("exists");
     let skill_dir = root.join("skills");
     let first = cli(&[
-        "tsk",
+        "sheeptsk",
         "setup",
         "--skill-dir",
         skill_dir.to_str().expect("utf-8"),
     ]);
     assert_eq!(first.code, 0);
-    let written = skill_dir.join("tsk-cli/SKILL.md");
+    let written = skill_dir.join("sheeptsk-cli/SKILL.md");
     let second = cli(&[
-        "tsk",
+        "sheeptsk",
         "setup",
         "--skill-dir",
         skill_dir.to_str().expect("utf-8"),
@@ -161,11 +161,11 @@ fn missing_or_mismatched_version_updates_without_force() {
     let _lock = env_lock();
     let root = temp_dir("update");
     let skill_dir = root.join("skills");
-    let written = skill_dir.join("tsk-cli/SKILL.md");
+    let written = skill_dir.join("sheeptsk-cli/SKILL.md");
     fs::create_dir_all(written.parent().expect("parent")).expect("mkdir");
     fs::write(&written, "stale-marker\n").expect("stamp missing version");
     let missing = cli(&[
-        "tsk",
+        "sheeptsk",
         "setup",
         "--skill-dir",
         skill_dir.to_str().expect("utf-8"),
@@ -177,10 +177,10 @@ fn missing_or_mismatched_version_updates_without_force() {
     );
 
     let outdated =
-        "---\nname: tsk-cli\ndescription: stale\nversion: 0.0.1\n---\n\nstale body\n".to_string();
+        "---\nname: sheeptsk-cli\ndescription: stale\nversion: 0.0.1\n---\n\nstale body\n".to_string();
     fs::write(&written, &outdated).expect("stamp old version");
     let updated = cli(&[
-        "tsk",
+        "sheeptsk",
         "setup",
         "--skill-dir",
         skill_dir.to_str().expect("utf-8"),
@@ -198,11 +198,11 @@ fn force_overwrites() {
     let _lock = env_lock();
     let root = temp_dir("force");
     let skill_dir = root.join("skills");
-    let written = skill_dir.join("tsk-cli/SKILL.md");
+    let written = skill_dir.join("sheeptsk-cli/SKILL.md");
     fs::create_dir_all(written.parent().expect("parent")).expect("mkdir");
     fs::write(&written, "stale-marker\n").expect("stamp file");
     let output = cli(&[
-        "tsk",
+        "sheeptsk",
         "setup",
         "--skill-dir",
         skill_dir.to_str().expect("utf-8"),
@@ -227,7 +227,7 @@ fn bare_setup_non_tty_lists_targets_and_writes_nothing() {
     let previous_xdg = std::env::var_os("XDG_CONFIG_HOME");
     std::env::set_var("HOME", &home);
     std::env::set_var("XDG_CONFIG_HOME", root.join("xdg"));
-    let output = cli_non_tty(&["tsk", "setup"]);
+    let output = cli_non_tty(&["sheeptsk", "setup"]);
     match previous_home {
         Some(value) => std::env::set_var("HOME", value),
         None => std::env::remove_var("HOME"),
@@ -274,7 +274,7 @@ fn bare_setup_non_tty_lists_targets_and_writes_nothing() {
         output.stdout
     );
     std::env::set_var("OMP_PROFILE", "research");
-    let profiled = cli_non_tty(&["tsk", "setup"]);
+    let profiled = cli_non_tty(&["sheeptsk", "setup"]);
     assert_eq!(profiled.code, 0, "{profiled:?}");
     assert!(
         profiled.stdout.contains(&native_path(&[
@@ -302,8 +302,8 @@ fn userprofile_only_drives_windows_skill_install_and_listing() {
     std::env::remove_var("HOME");
     std::env::set_var("USERPROFILE", &profile);
 
-    let listed = cli_non_tty(&["tsk", "setup"]);
-    let installed = cli(&["tsk", "setup", "claude"]);
+    let listed = cli_non_tty(&["sheeptsk", "setup"]);
+    let installed = cli(&["sheeptsk", "setup", "claude"]);
 
     match previous_home {
         Some(value) => std::env::set_var("HOME", value),
@@ -319,7 +319,7 @@ fn userprofile_only_drives_windows_skill_install_and_listing() {
         .display()
         .to_string()
         .replace('\\', "/");
-    let skill = profile.join(".claude/skills/tsk-cli/SKILL.md");
+    let skill = profile.join(".claude/skills/sheeptsk-cli/SKILL.md");
     assert_eq!(listed.code, 0, "{listed:?}");
     let listing = listed.stdout.replace('\\', "/");
     assert!(
@@ -327,17 +327,17 @@ fn userprofile_only_drives_windows_skill_install_and_listing() {
         "{listed:?}"
     );
     assert!(
-        listing.contains("tsk-cli, tsk-coordinator skills"),
+        listing.contains("sheeptsk-cli, sheeptsk-coordinator skills"),
         "{listed:?}"
     );
     assert_eq!(installed.code, 0, "{installed:?}");
     assert_eq!(
         installed.stdout.replace('\\', "/"),
-        format!("{skills_root}  (tsk-cli, tsk-coordinator)\n"),
+        format!("{skills_root}  (sheeptsk-cli, sheeptsk-coordinator)\n"),
         "{installed:?}"
     );
     assert!(profile
-        .join(".claude/skills/tsk-coordinator/SKILL.md")
+        .join(".claude/skills/sheeptsk-coordinator/SKILL.md")
         .exists());
     assert_eq!(
         fs::read_to_string(&skill).expect("installed skill"),
@@ -351,10 +351,10 @@ fn two_targets_or_herdr_plus_skill_dir_are_usage() {
     let _lock = env_lock();
     let root = temp_dir("usage");
     let skill_dir = root.join("skills");
-    let two = cli(&["tsk", "setup", "claude", "pi"]);
+    let two = cli(&["sheeptsk", "setup", "claude", "pi"]);
     assert_eq!(two.code, 2);
     let mixed = cli(&[
-        "tsk",
+        "sheeptsk",
         "setup",
         "herdr",
         "--skill-dir",
@@ -372,7 +372,7 @@ fn json_emits_written_exists_or_listed() {
     let root = temp_dir("json");
     let skill_dir = root.join("skills");
     let path = skill_dir.to_str().expect("utf-8");
-    let written = cli(&["tsk", "setup", "--skill-dir", path, "--json"]);
+    let written = cli(&["sheeptsk", "setup", "--skill-dir", path, "--json"]);
     assert_eq!(written.code, 0);
     let written_value: serde_json::Value =
         serde_json::from_str(written.stdout.trim()).expect("written json");
@@ -384,25 +384,25 @@ fn json_emits_written_exists_or_listed() {
         written_value["skills"],
         serde_json::json!([
             skill_dir
-                .join("tsk-cli")
+                .join("sheeptsk-cli")
                 .join("SKILL.md")
                 .display()
                 .to_string(),
             skill_dir
-                .join("tsk-coordinator")
+                .join("sheeptsk-coordinator")
                 .join("SKILL.md")
                 .display()
                 .to_string(),
         ])
     );
 
-    let exists = cli(&["tsk", "setup", "--skill-dir", path, "--json"]);
+    let exists = cli(&["sheeptsk", "setup", "--skill-dir", path, "--json"]);
     assert_eq!(exists.code, 1);
     let exists_value: serde_json::Value =
         serde_json::from_str(exists.stdout.trim()).expect("exists json");
     assert_eq!(exists_value["outcome"], "exists");
 
-    let detected = cli(&["tsk", "setup", "--json"]);
+    let detected = cli(&["sheeptsk", "setup", "--json"]);
     assert_eq!(detected.code, 0);
     let detected_value: serde_json::Value =
         serde_json::from_str(detected.stdout.trim()).expect("detected json");
@@ -414,12 +414,12 @@ fn json_emits_written_exists_or_listed() {
 
 #[test]
 fn setup_herdr_help_uses_the_shared_reference() {
-    let help = cli(&["tsk", "setup", "herdr", "--help"]);
+    let help = cli(&["sheeptsk", "setup", "herdr", "--help"]);
     assert_eq!(help.code, 0);
     assert!(help.stdout.contains("Actions"));
     assert!(help.stdout.contains("herdr"));
     assert!(help.stdout.contains("Exit:"));
-    let bad = cli(&["tsk", "setup", "herdr", "--force"]);
+    let bad = cli(&["sheeptsk", "setup", "herdr", "--force"]);
     assert_eq!(bad.code, 2);
 }
 
@@ -429,13 +429,13 @@ fn empty_skill_dir_is_usage_and_writes_nothing() {
     let root = temp_dir("empty-dir");
     let previous = std::env::current_dir().expect("cwd");
     std::env::set_current_dir(&root).expect("chdir temp");
-    let space = cli(&["tsk", "setup", "--skill-dir", ""]);
-    let equals = cli(&["tsk", "setup", "--skill-dir="]);
+    let space = cli(&["sheeptsk", "setup", "--skill-dir", ""]);
+    let equals = cli(&["sheeptsk", "setup", "--skill-dir="]);
     std::env::set_current_dir(&previous).expect("restore cwd");
     assert_eq!(space.code, 2, "{space:?}");
     assert_eq!(equals.code, 2, "{equals:?}");
     assert!(
-        !root.join("tsk-cli").exists(),
+        !root.join("sheeptsk-cli").exists(),
         "empty --skill-dir must not write into cwd"
     );
     let _ = fs::remove_dir_all(root);
@@ -460,8 +460,8 @@ fn named_agent_targets_write_under_home() {
         ("opencode", ".config/opencode/skills"),
     ];
     for (name, suffix) in cases {
-        let dest = home.join(suffix).join("tsk-cli/SKILL.md");
-        let output = cli(&["tsk", "setup", name, "--force"]);
+        let dest = home.join(suffix).join("sheeptsk-cli/SKILL.md");
+        let output = cli(&["sheeptsk", "setup", name, "--force"]);
         assert_eq!(output.code, 0, "{name}: {output:?}");
         assert_eq!(
             fs::read_to_string(&dest).expect("written skill"),
@@ -487,20 +487,20 @@ fn omp_target_resolves_profiles_and_directory_overrides() {
     let previous_home = std::env::var_os("HOME");
     std::env::set_var("HOME", &home);
 
-    let default = cli(&["tsk", "setup", "omp"]);
+    let default = cli(&["sheeptsk", "setup", "omp"]);
     assert_eq!(default.code, 0, "{default:?}");
-    let default_skill = home.join(".omp/agent/skills/tsk-cli/SKILL.md");
+    let default_skill = home.join(".omp/agent/skills/sheeptsk-cli/SKILL.md");
     assert_eq!(
         fs::read_to_string(&default_skill).expect("default skill"),
         skill_source()
     );
-    let current = cli(&["tsk", "setup", "omp"]);
+    let current = cli(&["sheeptsk", "setup", "omp"]);
     assert_eq!(
         current.code, 1,
         "matching version stays current: {current:?}"
     );
     fs::write(&default_skill, "stale without frontmatter\n").expect("stale skill");
-    let updated = cli(&["tsk", "setup", "omp"]);
+    let updated = cli(&["sheeptsk", "setup", "omp"]);
     assert_eq!(updated.code, 0, "outdated skill updates: {updated:?}");
     assert_eq!(
         fs::read_to_string(&default_skill).expect("updated skill"),
@@ -508,19 +508,19 @@ fn omp_target_resolves_profiles_and_directory_overrides() {
     );
 
     std::env::set_var("OMP_PROFILE", "  research  ");
-    let named = cli(&["tsk", "setup", "omp"]);
+    let named = cli(&["sheeptsk", "setup", "omp"]);
     assert_eq!(named.code, 0, "named profile: {named:?}");
     assert!(home
-        .join(".omp/profiles/research/agent/skills/tsk-cli/SKILL.md")
+        .join(".omp/profiles/research/agent/skills/sheeptsk-cli/SKILL.md")
         .exists());
 
     std::env::set_var("OMP_PROFILE", "");
     std::env::set_var("PI_PROFILE", "legacy-ignored");
-    let empty_wins = cli(&["tsk", "setup", "omp", "--force"]);
+    let empty_wins = cli(&["sheeptsk", "setup", "omp", "--force"]);
     assert_eq!(empty_wins.code, 0, "empty OMP profile wins: {empty_wins:?}");
     assert!(!home.join(".omp/profiles/legacy-ignored").exists());
     std::env::set_var("OMP_PROFILE", "   ");
-    let whitespace_wins = cli(&["tsk", "setup", "omp", "--force"]);
+    let whitespace_wins = cli(&["sheeptsk", "setup", "omp", "--force"]);
     assert_eq!(
         whitespace_wins.code, 0,
         "whitespace OMP profile wins: {whitespace_wins:?}"
@@ -530,41 +530,41 @@ fn omp_target_resolves_profiles_and_directory_overrides() {
         "PI_CODING_AGENT_DIR",
         home.join(".omp/profiles/legacy-ignored/agent"),
     );
-    let inherited_override = cli(&["tsk", "setup", "omp", "--force"]);
+    let inherited_override = cli(&["sheeptsk", "setup", "omp", "--force"]);
     assert_eq!(
         inherited_override.code, 0,
         "profile-derived override is suppressed: {inherited_override:?}"
     );
     assert!(
         !home
-            .join(".omp/profiles/legacy-ignored/agent/skills/tsk-cli/SKILL.md")
+            .join(".omp/profiles/legacy-ignored/agent/skills/sheeptsk-cli/SKILL.md")
             .exists(),
         "an inherited profile agent dir must not move the explicit default profile"
     );
 
     std::env::remove_var("OMP_PROFILE");
-    let legacy = cli(&["tsk", "setup", "omp"]);
+    let legacy = cli(&["sheeptsk", "setup", "omp"]);
     assert_eq!(legacy.code, 0, "legacy PI profile: {legacy:?}");
     assert!(home
-        .join(".omp/profiles/legacy-ignored/agent/skills/tsk-cli/SKILL.md")
+        .join(".omp/profiles/legacy-ignored/agent/skills/sheeptsk-cli/SKILL.md")
         .exists());
 
     std::env::set_var("OMP_PROFILE", "custom");
     std::env::set_var("PI_CONFIG_DIR", ".config/omp-test");
     std::env::set_var("PI_CODING_AGENT_DIR", root.join("ignored-agent-dir"));
-    let configured_named = cli(&["tsk", "setup", "omp"]);
+    let configured_named = cli(&["sheeptsk", "setup", "omp"]);
     assert_eq!(
         configured_named.code, 0,
         "configured profile: {configured_named:?}"
     );
     assert!(
-        home.join(".config/omp-test/profiles/custom/agent/skills/tsk-cli/SKILL.md")
+        home.join(".config/omp-test/profiles/custom/agent/skills/sheeptsk-cli/SKILL.md")
             .exists(),
         "named profiles use PI_CONFIG_DIR"
     );
     assert!(
         !root
-            .join("ignored-agent-dir/skills/tsk-cli/SKILL.md")
+            .join("ignored-agent-dir/skills/sheeptsk-cli/SKILL.md")
             .exists(),
         "named profiles ignore PI_CODING_AGENT_DIR"
     );
@@ -573,7 +573,7 @@ fn omp_target_resolves_profiles_and_directory_overrides() {
     let absolute_config = root.join("absolute-config");
     std::env::set_var("PI_CONFIG_DIR", &absolute_config);
     std::env::set_var("OMP_PROFILE", "absolute");
-    let absolute_config_output = cli(&["tsk", "setup", "omp"]);
+    let absolute_config_output = cli(&["sheeptsk", "setup", "omp"]);
     assert_eq!(
         absolute_config_output.code, 0,
         "absolute-looking config dir: {absolute_config_output:?}"
@@ -593,27 +593,27 @@ fn omp_target_resolves_profiles_and_directory_overrides() {
             .join("absolute")
             .join("agent")
             .join("skills")
-            .join("tsk-cli")
+            .join("sheeptsk-cli")
             .join("SKILL.md")
             .exists(),
         "PI_CONFIG_DIR follows OMP's home-relative path.join semantics"
     );
     assert!(
         !absolute_config
-            .join("profiles/absolute/agent/skills/tsk-cli/SKILL.md")
+            .join("profiles/absolute/agent/skills/sheeptsk-cli/SKILL.md")
             .exists(),
         "an absolute PI_CONFIG_DIR must not escape HOME"
     );
 
     std::env::set_var("PI_CONFIG_DIR", ".default-omp-test");
     std::env::set_var("OMP_PROFILE", "default");
-    let configured_default_root = cli(&["tsk", "setup", "omp"]);
+    let configured_default_root = cli(&["sheeptsk", "setup", "omp"]);
     assert_eq!(
         configured_default_root.code, 0,
         "configured default root: {configured_default_root:?}"
     );
     assert!(
-        home.join(".default-omp-test/agent/skills/tsk-cli/SKILL.md")
+        home.join(".default-omp-test/agent/skills/sheeptsk-cli/SKILL.md")
             .exists(),
         "the default profile honors PI_CONFIG_DIR without an agent override"
     );
@@ -621,13 +621,13 @@ fn omp_target_resolves_profiles_and_directory_overrides() {
     std::env::set_var("PI_CONFIG_DIR", ".config/omp-test");
     std::env::set_var("PI_CODING_AGENT_DIR", root.join("ignored-agent-dir"));
     std::env::set_var("OMP_PROFILE", "default");
-    let configured_default = cli(&["tsk", "setup", "omp"]);
+    let configured_default = cli(&["sheeptsk", "setup", "omp"]);
     assert_eq!(
         configured_default.code, 0,
         "configured default: {configured_default:?}"
     );
     assert!(
-        root.join("ignored-agent-dir/skills/tsk-cli/SKILL.md")
+        root.join("ignored-agent-dir/skills/sheeptsk-cli/SKILL.md")
             .exists(),
         "the default profile honors PI_CODING_AGENT_DIR"
     );
@@ -659,15 +659,15 @@ fn omp_relative_agent_override_is_lexically_normalized() {
     std::env::set_var("PI_CODING_AGENT_DIR", "link/..");
     std::env::set_current_dir(&work).expect("enter work dir");
 
-    let output = cli(&["tsk", "setup", "omp"]);
+    let output = cli(&["sheeptsk", "setup", "omp"]);
     std::env::set_current_dir(previous_cwd).expect("restore cwd");
     assert_eq!(output.code, 0, "{output:?}");
     assert!(
-        work.join("skills/tsk-cli/SKILL.md").exists(),
+        work.join("skills/sheeptsk-cli/SKILL.md").exists(),
         "path.resolve normalizes the override before filesystem traversal"
     );
     assert!(
-        !root.join("outside/skills/tsk-cli/SKILL.md").exists(),
+        !root.join("outside/skills/sheeptsk-cli/SKILL.md").exists(),
         "the symlink must not redirect a parent traversal"
     );
 
@@ -691,7 +691,7 @@ fn omp_target_rejects_invalid_profiles_without_writing() {
     let too_long = "a".repeat(65);
     for profile in ["../escape", "Upper", "name.", "con", too_long.as_str()] {
         std::env::set_var("OMP_PROFILE", profile);
-        let output = cli(&["tsk", "setup", "omp"]);
+        let output = cli(&["sheeptsk", "setup", "omp"]);
         assert_eq!(output.code, 1, "profile {profile:?}: {output:?}");
         assert!(
             output.stderr.contains("invalid OMP profile"),
@@ -699,7 +699,7 @@ fn omp_target_rejects_invalid_profiles_without_writing() {
         );
     }
     assert!(
-        !root.join("escape/agent/skills/tsk-cli/SKILL.md").exists(),
+        !root.join("escape/agent/skills/sheeptsk-cli/SKILL.md").exists(),
         "a profile cannot escape the OMP config root"
     );
 
@@ -725,13 +725,13 @@ fn invalid_omp_profile_does_not_block_other_agent_detection() {
     std::env::set_var("PATH", &empty_bin);
     std::env::set_var("OMP_PROFILE", "Invalid/Profile");
 
-    let detected = cli_non_tty(&["tsk", "setup", "--detected-ids"]);
+    let detected = cli_non_tty(&["sheeptsk", "setup", "--detected-ids"]);
     assert_eq!(detected.code, 0, "{detected:?}");
     assert_eq!(detected.stdout.trim(), "claude");
-    let installed = cli_non_tty(&["tsk", "setup", "agents", "--yes"]);
+    let installed = cli_non_tty(&["sheeptsk", "setup", "agents", "--yes"]);
     assert_eq!(installed.code, 0, "{installed:?}");
-    assert!(home.join(".claude/skills/tsk-cli/SKILL.md").exists());
-    let direct = cli_non_tty(&["tsk", "setup", "omp"]);
+    assert!(home.join(".claude/skills/sheeptsk-cli/SKILL.md").exists());
+    let direct = cli_non_tty(&["sheeptsk", "setup", "omp"]);
     assert_eq!(
         direct.code, 1,
         "explicit OMP setup still refuses: {direct:?}"
@@ -765,7 +765,7 @@ fn omp_detection_uses_configured_and_overridden_roots() {
 
     std::env::set_var("PI_CONFIG_DIR", ".custom-omp");
     fs::create_dir_all(home.join(".custom-omp")).expect("custom config root");
-    let configured = cli_non_tty(&["tsk", "setup", "--detected-ids"]);
+    let configured = cli_non_tty(&["sheeptsk", "setup", "--detected-ids"]);
     assert_eq!(configured.code, 0, "{configured:?}");
     assert_eq!(configured.stdout.trim(), "omp");
 
@@ -774,7 +774,7 @@ fn omp_detection_uses_configured_and_overridden_roots() {
     let agent_dir = root.join("active-agent");
     fs::create_dir_all(&agent_dir).expect("active agent dir");
     std::env::set_var("PI_CODING_AGENT_DIR", &agent_dir);
-    let overridden = cli_non_tty(&["tsk", "setup", "--detected-ids"]);
+    let overridden = cli_non_tty(&["sheeptsk", "setup", "--detected-ids"]);
     assert_eq!(overridden.code, 0, "{overridden:?}");
     assert_eq!(overridden.stdout.trim(), "omp");
 
@@ -806,18 +806,18 @@ fn omp_detection_and_batch_install_use_the_active_profile() {
     std::env::set_var("PATH", &empty_bin);
     std::env::set_var("OMP_PROFILE", "research");
 
-    let detected = cli_non_tty(&["tsk", "setup", "--detected-ids"]);
+    let detected = cli_non_tty(&["sheeptsk", "setup", "--detected-ids"]);
     assert_eq!(detected.code, 0, "{detected:?}");
     assert_eq!(detected.stdout.trim(), "omp");
-    let installed = cli_non_tty(&["tsk", "setup", "agents", "--yes"]);
+    let installed = cli_non_tty(&["sheeptsk", "setup", "agents", "--yes"]);
     assert_eq!(installed.code, 0, "{installed:?}");
-    let skill = home.join(".omp/profiles/research/agent/skills/tsk-cli/SKILL.md");
+    let skill = home.join(".omp/profiles/research/agent/skills/sheeptsk-cli/SKILL.md");
     assert_eq!(
         fs::read_to_string(&skill).expect("batch skill"),
         skill_source()
     );
 
-    let report = cli_non_tty(&["tsk", "setup", "--json"]);
+    let report = cli_non_tty(&["sheeptsk", "setup", "--json"]);
     assert_eq!(report.code, 0, "{report:?}");
     let report: serde_json::Value =
         serde_json::from_str(report.stdout.trim()).expect("detection report");
@@ -838,7 +838,7 @@ fn omp_detection_and_batch_install_use_the_active_profile() {
     std::env::remove_var("OMP_PROFILE");
     let omp_bin = empty_bin.join("omp");
     fs::write(&omp_bin, "#!/bin/sh\n").expect("stub OMP binary");
-    let non_executable = cli_non_tty(&["tsk", "setup", "--detected-ids"]);
+    let non_executable = cli_non_tty(&["sheeptsk", "setup", "--detected-ids"]);
     assert_eq!(non_executable.code, 0, "{non_executable:?}");
     assert!(
         non_executable.stdout.trim().is_empty(),
@@ -854,7 +854,7 @@ fn omp_detection_and_batch_install_use_the_active_profile() {
     permissions.set_mode(0o755);
     fs::set_permissions(&real_omp, permissions).expect("chmod");
     std::os::unix::fs::symlink(&real_omp, &omp_bin).expect("OMP PATH symlink");
-    let path_detected = cli_non_tty(&["tsk", "setup", "--detected-ids"]);
+    let path_detected = cli_non_tty(&["sheeptsk", "setup", "--detected-ids"]);
     assert_eq!(path_detected.code, 0, "{path_detected:?}");
     assert_eq!(path_detected.stdout.trim(), "omp");
 
@@ -881,10 +881,10 @@ fn force_refuses_a_symlinked_skill_file_and_directory() {
     let planted = outside.join("SKILL.md");
     fs::write(&planted, "do-not-clobber\n").expect("plant");
 
-    fs::create_dir_all(skill_dir.join("tsk-cli")).expect("skill folder");
-    std::os::unix::fs::symlink(&planted, skill_dir.join("tsk-cli/SKILL.md")).expect("link file");
+    fs::create_dir_all(skill_dir.join("sheeptsk-cli")).expect("skill folder");
+    std::os::unix::fs::symlink(&planted, skill_dir.join("sheeptsk-cli/SKILL.md")).expect("link file");
     let file = cli(&[
-        "tsk",
+        "sheeptsk",
         "setup",
         "--skill-dir",
         skill_dir.to_str().expect("utf-8"),
@@ -901,10 +901,10 @@ fn force_refuses_a_symlinked_skill_file_and_directory() {
         "do-not-clobber\n"
     );
 
-    let _ = fs::remove_dir_all(skill_dir.join("tsk-cli"));
-    std::os::unix::fs::symlink(&outside, skill_dir.join("tsk-cli")).expect("link dir");
+    let _ = fs::remove_dir_all(skill_dir.join("sheeptsk-cli"));
+    std::os::unix::fs::symlink(&outside, skill_dir.join("sheeptsk-cli")).expect("link dir");
     let dir = cli(&[
-        "tsk",
+        "sheeptsk",
         "setup",
         "--skill-dir",
         skill_dir.to_str().expect("utf-8"),
@@ -937,7 +937,7 @@ fn detected_ids_prints_space_separated_agents() {
     std::env::set_var("HOME", &home);
     std::env::set_var("PATH", root.join("empty-bin"));
     fs::create_dir_all(root.join("empty-bin")).expect("empty bin");
-    let output = cli_non_tty(&["tsk", "setup", "--detected-ids"]);
+    let output = cli_non_tty(&["sheeptsk", "setup", "--detected-ids"]);
     match previous_home {
         Some(value) => std::env::set_var("HOME", value),
         None => std::env::remove_var("HOME"),
@@ -971,7 +971,7 @@ fn opencode_detects_via_path_binary() {
     let previous_path = std::env::var_os("PATH");
     std::env::set_var("HOME", &home);
     std::env::set_var("PATH", &bin);
-    let non_executable = cli_non_tty(&["tsk", "setup", "--detected-ids"]);
+    let non_executable = cli_non_tty(&["sheeptsk", "setup", "--detected-ids"]);
     assert_eq!(non_executable.code, 0, "{non_executable:?}");
     assert_eq!(
         non_executable.stdout.trim(),
@@ -984,7 +984,7 @@ fn opencode_detects_via_path_binary() {
         .permissions();
     perms.set_mode(0o755);
     fs::set_permissions(bin.join("opencode"), perms).expect("chmod");
-    let output = cli_non_tty(&["tsk", "setup", "--detected-ids"]);
+    let output = cli_non_tty(&["sheeptsk", "setup", "--detected-ids"]);
     match previous_home {
         Some(value) => std::env::set_var("HOME", value),
         None => std::env::remove_var("HOME"),
@@ -1011,7 +1011,7 @@ fn agents_yes_installs_without_asking() {
     std::env::set_var("HOME", &home);
     std::env::set_var("PATH", root.join("empty-bin"));
     fs::create_dir_all(root.join("empty-bin")).expect("empty bin");
-    let output = cli_non_tty(&["tsk", "setup", "agents", "--yes"]);
+    let output = cli_non_tty(&["sheeptsk", "setup", "agents", "--yes"]);
     match previous_home {
         Some(value) => std::env::set_var("HOME", value),
         None => std::env::remove_var("HOME"),
@@ -1022,7 +1022,7 @@ fn agents_yes_installs_without_asking() {
     }
     assert_eq!(output.code, 0, "{output:?}");
     assert_eq!(
-        fs::read_to_string(home.join(".claude/skills/tsk-cli/SKILL.md")).expect("written"),
+        fs::read_to_string(home.join(".claude/skills/sheeptsk-cli/SKILL.md")).expect("written"),
         skill_source()
     );
     let _ = fs::remove_dir_all(root);
@@ -1034,20 +1034,20 @@ fn agents_yes_force_rewrites_a_current_skill() {
     let _omp_env = OmpEnvGuard::cleared();
     let root = temp_dir("agents-yes-force");
     let home = root.join("home");
-    let skill = home.join(".claude/skills/tsk-cli/SKILL.md");
-    let cursor_skill = home.join(".cursor/skills/tsk-cli/SKILL.md");
+    let skill = home.join(".claude/skills/sheeptsk-cli/SKILL.md");
+    let cursor_skill = home.join(".cursor/skills/sheeptsk-cli/SKILL.md");
     for path in [&skill, &cursor_skill] {
         fs::create_dir_all(path.parent().expect("skill dir")).expect("skills dir");
     }
     // Same frontmatter version as the embedded skill, different body: the version check
     // alone would call these current and skip them.
-    let stale = skill_source().replacen("# tsk", "# stale body", 1);
+    let stale = skill_source().replacen("# sheeptsk", "# stale body", 1);
     assert_ne!(stale, skill_source());
     fs::write(&skill, &stale).expect("seed stale claude skill");
     fs::write(&cursor_skill, &stale).expect("seed stale cursor skill");
     // The coordinator skill installs beside it; only both current count as current.
     for agent in [".claude", ".cursor"] {
-        let coordinator = home.join(agent).join("skills/tsk-coordinator/SKILL.md");
+        let coordinator = home.join(agent).join("skills/sheeptsk-coordinator/SKILL.md");
         fs::create_dir_all(coordinator.parent().expect("skill dir")).expect("skills dir");
         fs::write(&coordinator, &stale).expect("seed stale coordinator skill");
     }
@@ -1056,9 +1056,9 @@ fn agents_yes_force_rewrites_a_current_skill() {
     std::env::set_var("HOME", &home);
     std::env::set_var("PATH", root.join("empty-bin"));
     fs::create_dir_all(root.join("empty-bin")).expect("empty bin");
-    let skipped = cli_non_tty(&["tsk", "setup", "agents", "--yes", "--json"]);
-    let forced = cli_non_tty(&["tsk", "setup", "agents", "--yes", "--force", "--json"]);
-    let interactive_force = cli_non_tty(&["tsk", "setup", "agents", "--force"]);
+    let skipped = cli_non_tty(&["sheeptsk", "setup", "agents", "--yes", "--json"]);
+    let forced = cli_non_tty(&["sheeptsk", "setup", "agents", "--yes", "--force", "--json"]);
+    let interactive_force = cli_non_tty(&["sheeptsk", "setup", "agents", "--force"]);
     match previous_home {
         Some(value) => std::env::set_var("HOME", value),
         None => std::env::remove_var("HOME"),
@@ -1093,7 +1093,7 @@ fn agents_yes_force_rewrites_a_current_skill() {
     for path in [&skill, &cursor_skill] {
         assert_eq!(fs::read_to_string(path).expect("rewritten"), skill_source());
     }
-    let coordinator = home.join(".claude/skills/tsk-coordinator/SKILL.md");
+    let coordinator = home.join(".claude/skills/sheeptsk-coordinator/SKILL.md");
     assert_ne!(fs::read_to_string(coordinator).expect("rewritten"), stale);
     assert_eq!(
         interactive_force.code, 2,
@@ -1114,7 +1114,7 @@ fn agents_yes_json_is_machine_readable() {
     std::env::set_var("HOME", &home);
     std::env::set_var("PATH", root.join("empty-bin"));
     fs::create_dir_all(root.join("empty-bin")).expect("empty bin");
-    let output = cli_non_tty(&["tsk", "setup", "agents", "--yes", "--json"]);
+    let output = cli_non_tty(&["sheeptsk", "setup", "agents", "--yes", "--json"]);
     match previous_home {
         Some(value) => std::env::set_var("HOME", value),
         None => std::env::remove_var("HOME"),
@@ -1132,7 +1132,7 @@ fn agents_yes_json_is_machine_readable() {
     assert_eq!(skills.len(), 2, "{payload}");
     assert!(skills[1]
         .as_str()
-        .is_some_and(|path| path.contains("tsk-coordinator")));
+        .is_some_and(|path| path.contains("sheeptsk-coordinator")));
     let _ = fs::remove_dir_all(root);
 }
 
@@ -1153,7 +1153,7 @@ fn agents_yes_reports_blocked_skill_roots() {
     std::env::set_var("HOME", &home);
     std::env::set_var("PATH", root.join("empty-bin"));
     fs::create_dir_all(root.join("empty-bin")).expect("empty bin");
-    let output = cli_non_tty(&["tsk", "setup", "agents", "--yes", "--json"]);
+    let output = cli_non_tty(&["sheeptsk", "setup", "agents", "--yes", "--json"]);
     match previous_home {
         Some(value) => std::env::set_var("HOME", value),
         None => std::env::remove_var("HOME"),
@@ -1167,7 +1167,7 @@ fn agents_yes_reports_blocked_skill_roots() {
     let payload: serde_json::Value =
         serde_json::from_str(output.stdout.trim()).expect("batch json");
     assert_eq!(payload["blocked"], serde_json::json!(["claude"]));
-    assert!(!outside.join("tsk-cli/SKILL.md").exists());
+    assert!(!outside.join("sheeptsk-cli/SKILL.md").exists());
     let _ = fs::remove_dir_all(root);
 }
 
@@ -1183,7 +1183,7 @@ fn bare_setup_non_tty_with_detected_agents_prints_guidance_without_writing() {
     std::env::set_var("HOME", &home);
     std::env::set_var("PATH", root.join("empty-bin"));
     fs::create_dir_all(root.join("empty-bin")).expect("empty bin");
-    let output = cli_non_tty(&["tsk", "setup"]);
+    let output = cli_non_tty(&["sheeptsk", "setup"]);
     match previous_home {
         Some(value) => std::env::set_var("HOME", value),
         None => std::env::remove_var("HOME"),
@@ -1194,7 +1194,7 @@ fn bare_setup_non_tty_with_detected_agents_prints_guidance_without_writing() {
     }
     assert_eq!(output.code, 0, "{output:?}");
     assert!(
-        !home.join(".cursor/skills/tsk-cli/SKILL.md").exists(),
+        !home.join(".cursor/skills/sheeptsk-cli/SKILL.md").exists(),
         "non-TTY bare setup must not write skills"
     );
     let _ = fs::remove_dir_all(root);
@@ -1209,27 +1209,27 @@ fn skill_states_probe_lists_each_detected_agent_with_state_version_and_path() {
     let home = root.join("home");
     fs::create_dir_all(home.join(".claude")).expect("Claude marker");
     fs::create_dir_all(home.join(".codex")).expect("Codex marker");
-    fs::create_dir_all(home.join(".agents/skills/tsk-cli")).expect("Codex skill folder");
+    fs::create_dir_all(home.join(".agents/skills/sheeptsk-cli")).expect("Codex skill folder");
     fs::write(
-        home.join(".agents/skills/tsk-cli/SKILL.md"),
-        "---\nname: tsk-cli\nversion: 0.0.1\n---\nold\n",
+        home.join(".agents/skills/sheeptsk-cli/SKILL.md"),
+        "---\nname: sheeptsk-cli\nversion: 0.0.1\n---\nold\n",
     )
     .expect("stale codex skill");
-    fs::create_dir_all(home.join(".cursor/skills/tsk-cli")).expect("Cursor skill folder");
+    fs::create_dir_all(home.join(".cursor/skills/sheeptsk-cli")).expect("Cursor skill folder");
     fs::write(
-        home.join(".cursor/skills/tsk-cli/SKILL.md"),
+        home.join(".cursor/skills/sheeptsk-cli/SKILL.md"),
         format!(
-            "---\nname: tsk-cli\nversion: {}\n---\ncurrent\n",
-            tsk_tui::setup_agent::embedded_skill_version()
+            "---\nname: sheeptsk-cli\nversion: {}\n---\ncurrent\n",
+            sheeptsk_tui::setup_agent::embedded_skill_version()
         ),
     )
     .expect("current cursor skill");
-    fs::create_dir_all(home.join(".cursor/skills/tsk-coordinator")).expect("coordinator folder");
+    fs::create_dir_all(home.join(".cursor/skills/sheeptsk-coordinator")).expect("coordinator folder");
     fs::write(
-        home.join(".cursor/skills/tsk-coordinator/SKILL.md"),
+        home.join(".cursor/skills/sheeptsk-coordinator/SKILL.md"),
         format!(
-            "---\nname: tsk-coordinator\nversion: {}\n---\ncurrent\n",
-            tsk_tui::setup_agent::embedded_skill_version()
+            "---\nname: sheeptsk-coordinator\nversion: {}\n---\ncurrent\n",
+            sheeptsk_tui::setup_agent::embedded_skill_version()
         ),
     )
     .expect("current cursor coordinator skill");
@@ -1237,13 +1237,13 @@ fn skill_states_probe_lists_each_detected_agent_with_state_version_and_path() {
     fs::create_dir_all(root.join("elsewhere\ttab")).expect("symlink target with a tab");
     std::os::unix::fs::symlink(
         root.join("elsewhere\ttab"),
-        home.join(".grok/skills/tsk-cli"),
+        home.join(".grok/skills/sheeptsk-cli"),
     )
     .expect("blocked grok skill folder");
     let previous_home = std::env::var_os("HOME");
     std::env::set_var("HOME", &home);
 
-    let probe = cli_non_tty(&["tsk", "setup", "--skill-states"]);
+    let probe = cli_non_tty(&["sheeptsk", "setup", "--skill-states"]);
     assert_eq!(probe.code, 0, "{probe:?}");
     let lines: Vec<Vec<&str>> = probe
         .stdout
@@ -1251,12 +1251,12 @@ fn skill_states_probe_lists_each_detected_agent_with_state_version_and_path() {
         .map(|line| line.split('\t').collect())
         .collect();
     assert_eq!(lines[0][0], "embedded");
-    assert_eq!(lines[0][1], tsk_tui::setup_agent::embedded_skill_version());
+    assert_eq!(lines[0][1], sheeptsk_tui::setup_agent::embedded_skill_version());
     let claude = lines.iter().find(|l| l[0] == "claude").expect("claude row");
     assert_eq!(claude[1], "missing");
     assert_eq!(claude[2], "-");
     assert!(
-        claude[3].ends_with(".claude/skills/tsk-cli/SKILL.md"),
+        claude[3].ends_with(".claude/skills/sheeptsk-cli/SKILL.md"),
         "{claude:?}"
     );
     let codex = lines.iter().find(|l| l[0] == "codex").expect("codex row");
@@ -1264,7 +1264,7 @@ fn skill_states_probe_lists_each_detected_agent_with_state_version_and_path() {
     assert_eq!(codex[2], "0.0.1");
     let cursor = lines.iter().find(|l| l[0] == "cursor").expect("cursor row");
     assert_eq!(cursor[1], "current");
-    assert_eq!(cursor[2], tsk_tui::setup_agent::embedded_skill_version());
+    assert_eq!(cursor[2], sheeptsk_tui::setup_agent::embedded_skill_version());
     let grok = lines.iter().find(|l| l[0] == "grok").expect("grok row");
     assert_eq!(grok[1], "blocked-symlink");
     assert_eq!(
@@ -1277,9 +1277,9 @@ fn skill_states_probe_lists_each_detected_agent_with_state_version_and_path() {
         "{lines:?}"
     );
 
-    let both = cli_non_tty(&["tsk", "setup", "--skill-states", "--detected-ids"]);
+    let both = cli_non_tty(&["sheeptsk", "setup", "--skill-states", "--detected-ids"]);
     assert_eq!(both.code, 2, "{both:?}");
-    let stray_check = cli_non_tty(&["tsk", "setup", "--check"]);
+    let stray_check = cli_non_tty(&["sheeptsk", "setup", "--check"]);
     assert_eq!(stray_check.code, 2, "{stray_check:?}");
 
     match previous_home {
@@ -1298,7 +1298,7 @@ fn herdr_check_reports_bound_only_when_both_commands_are_in_the_config() {
     let previous = std::env::var_os("HERDR_CONFIG_PATH");
     std::env::set_var("HERDR_CONFIG_PATH", &config);
 
-    let missing = cli_non_tty(&["tsk", "setup", "herdr", "--check"]);
+    let missing = cli_non_tty(&["sheeptsk", "setup", "herdr", "--check"]);
     assert_eq!(
         (missing.code, missing.stdout.trim()),
         (0, "unbound"),
@@ -1313,11 +1313,11 @@ fn herdr_check_reports_bound_only_when_both_commands_are_in_the_config() {
         ),
     )
     .expect("write config");
-    let bound = cli_non_tty(&["tsk", "setup", "herdr", "--check"]);
+    let bound = cli_non_tty(&["sheeptsk", "setup", "herdr", "--check"]);
     assert_eq!((bound.code, bound.stdout.trim()), (0, "bound"), "{bound:?}");
 
     fs::write(&config, "[keys]\nprefix = 'ctrl+b'\n").expect("write config");
-    let unbound = cli_non_tty(&["tsk", "setup", "herdr", "--check"]);
+    let unbound = cli_non_tty(&["sheeptsk", "setup", "herdr", "--check"]);
     assert_eq!(
         (unbound.code, unbound.stdout.trim()),
         (0, "unbound"),
@@ -1340,14 +1340,14 @@ fn herdr_check_reports_bound_only_when_both_commands_are_in_the_config() {
         fs::remove_file(&config).expect("remove config");
         symlink(&outside, &config).expect("linked config");
         // A dotfiles-linked config is followed (#129).
-        let linked = cli_non_tty(&["tsk", "setup", "herdr", "--check"]);
+        let linked = cli_non_tty(&["sheeptsk", "setup", "herdr", "--check"]);
         assert_eq!(
             (linked.code, linked.stdout.trim()),
             (0, "bound"),
             "{linked:?}"
         );
         fs::remove_file(&outside).expect("dangle the link");
-        let dangling = cli_non_tty(&["tsk", "setup", "herdr", "--check"]);
+        let dangling = cli_non_tty(&["sheeptsk", "setup", "herdr", "--check"]);
         assert_ne!(dangling.code, 0, "a dangling link is refused: {dangling:?}");
         assert!(dangling.stdout.trim().is_empty(), "{dangling:?}");
     }
@@ -1368,24 +1368,24 @@ fn skill_updates_stage_and_rename_without_following_a_planted_symlink() {
     let _lock = env_lock();
     let root = temp_dir("stage-replace");
     let skills = root.join("skills");
-    let folder = skills.join("tsk-cli");
+    let folder = skills.join("sheeptsk-cli");
     fs::create_dir_all(&folder).expect("skill folder");
     fs::write(
         folder.join("SKILL.md"),
-        "---\nname: tsk-cli\nversion: 0.0.1\n---\nold\n",
+        "---\nname: sheeptsk-cli\nversion: 0.0.1\n---\nold\n",
     )
     .expect("stale skill");
     // A leftover from an interrupted earlier run, at the exact name this pid would pick.
     let stale = folder.join(format!(".SKILL.md.tmp.{}", std::process::id()));
     fs::write(&stale, "half-written").expect("stale staging file");
 
-    let updated = cli(&["tsk", "setup", "--skill-dir", skills.to_str().unwrap()]);
+    let updated = cli(&["sheeptsk", "setup", "--skill-dir", skills.to_str().unwrap()]);
     assert_eq!(updated.code, 0, "{updated:?}");
     let installed = fs::read_to_string(folder.join("SKILL.md")).expect("installed skill");
     assert!(
         installed.contains(&format!(
             "version: {}",
-            tsk_tui::setup_agent::embedded_skill_version()
+            sheeptsk_tui::setup_agent::embedded_skill_version()
         )),
         "{installed}"
     );
@@ -1405,7 +1405,7 @@ fn skill_updates_stage_and_rename_without_following_a_planted_symlink() {
     std::os::unix::fs::symlink(&target, &planted).expect("planted symlink");
     let before = fs::read_to_string(folder.join("SKILL.md")).expect("live skill");
     let refused = cli(&[
-        "tsk",
+        "sheeptsk",
         "setup",
         "--skill-dir",
         skills.to_str().unwrap(),
@@ -1427,7 +1427,7 @@ fn skill_updates_stage_and_rename_without_following_a_planted_symlink() {
 }
 
 fn coordinator_source() -> &'static str {
-    include_str!("../skills/tsk-coordinator/SKILL.md")
+    include_str!("../skills/sheeptsk-coordinator/SKILL.md")
 }
 
 #[test]
@@ -1438,21 +1438,21 @@ fn coordinator_symlinks_block_the_agent_and_setup_refuses_them() {
     let root = temp_dir("coordinator-symlink");
     let home = root.join("home");
     for agent in [".cursor", ".grok"] {
-        let tsk_cli = home.join(agent).join("skills/tsk-cli");
-        fs::create_dir_all(&tsk_cli).expect("tsk-cli folder");
-        fs::write(tsk_cli.join("SKILL.md"), skill_source()).expect("current tsk-cli skill");
+        let sheeptsk_cli = home.join(agent).join("skills/sheeptsk-cli");
+        fs::create_dir_all(&sheeptsk_cli).expect("sheeptsk-cli folder");
+        fs::write(sheeptsk_cli.join("SKILL.md"), skill_source()).expect("current sheeptsk-cli skill");
     }
     // Cursor: the coordinator folder is a symlink. Grok: its SKILL.md is.
     let elsewhere = root.join("elsewhere");
     fs::create_dir_all(&elsewhere).expect("symlink target dir");
-    std::os::unix::fs::symlink(&elsewhere, home.join(".cursor/skills/tsk-coordinator"))
+    std::os::unix::fs::symlink(&elsewhere, home.join(".cursor/skills/sheeptsk-coordinator"))
         .expect("folder symlink");
     let target_file = root.join("target.md");
     fs::write(&target_file, "not a skill\n").expect("symlink target file");
-    fs::create_dir_all(home.join(".grok/skills/tsk-coordinator")).expect("coordinator folder");
+    fs::create_dir_all(home.join(".grok/skills/sheeptsk-coordinator")).expect("coordinator folder");
     std::os::unix::fs::symlink(
         &target_file,
-        home.join(".grok/skills/tsk-coordinator/SKILL.md"),
+        home.join(".grok/skills/sheeptsk-coordinator/SKILL.md"),
     )
     .expect("file symlink");
     fs::create_dir_all(root.join("empty-bin")).expect("empty bin");
@@ -1460,9 +1460,9 @@ fn coordinator_symlinks_block_the_agent_and_setup_refuses_them() {
     let previous_path = std::env::var_os("PATH");
     std::env::set_var("HOME", &home);
     std::env::set_var("PATH", root.join("empty-bin"));
-    let probe = cli_non_tty(&["tsk", "setup", "--skill-states"]);
-    let cursor = cli_non_tty(&["tsk", "setup", "cursor"]);
-    let grok = cli_non_tty(&["tsk", "setup", "grok", "--force"]);
+    let probe = cli_non_tty(&["sheeptsk", "setup", "--skill-states"]);
+    let cursor = cli_non_tty(&["sheeptsk", "setup", "cursor"]);
+    let grok = cli_non_tty(&["sheeptsk", "setup", "grok", "--force"]);
     match previous_home {
         Some(value) => std::env::set_var("HOME", value),
         None => std::env::remove_var("HOME"),
@@ -1481,7 +1481,7 @@ fn coordinator_symlinks_block_the_agent_and_setup_refuses_them() {
             .split('\t')
             .collect();
         assert_eq!(row[1], "blocked-symlink", "{row:?}");
-        assert!(row[3].ends_with("tsk-cli/SKILL.md"), "{row:?}");
+        assert!(row[3].ends_with("sheeptsk-cli/SKILL.md"), "{row:?}");
     }
     for output in [&cursor, &grok] {
         assert_ne!(output.code, 0, "{output:?}");
@@ -1515,9 +1515,9 @@ fn setup_json_lists_each_skill_per_agent() {
     std::env::set_var("HOME", &home);
     std::env::set_var("USERPROFILE", &home);
     std::env::set_var("PATH", root.join("empty-bin"));
-    let before = cli_non_tty(&["tsk", "setup", "--json"]);
-    let install = cli_non_tty(&["tsk", "setup", "cursor"]);
-    let after = cli_non_tty(&["tsk", "setup", "--json"]);
+    let before = cli_non_tty(&["sheeptsk", "setup", "--json"]);
+    let install = cli_non_tty(&["sheeptsk", "setup", "cursor"]);
+    let after = cli_non_tty(&["sheeptsk", "setup", "--json"]);
     match previous_home {
         Some(value) => std::env::set_var("HOME", value),
         None => std::env::remove_var("HOME"),
@@ -1531,7 +1531,7 @@ fn setup_json_lists_each_skill_per_agent() {
         None => std::env::remove_var("PATH"),
     }
     assert_eq!(install.code, 0, "{install:?}");
-    let version = tsk_tui::setup_agent::embedded_skill_version();
+    let version = sheeptsk_tui::setup_agent::embedded_skill_version();
     for (output, state, installed) in [
         (&before, "missing", serde_json::Value::Null),
         (&after, "current", serde_json::Value::from(version.clone())),
@@ -1547,7 +1547,7 @@ fn setup_json_lists_each_skill_per_agent() {
             .iter()
             .map(|skill| skill["name"].as_str().expect("name"))
             .collect();
-        assert_eq!(names, ["tsk-cli", "tsk-coordinator"]);
+        assert_eq!(names, ["sheeptsk-cli", "sheeptsk-coordinator"]);
         for skill in skills {
             let mut keys: Vec<&str> = skill
                 .as_object()
@@ -1574,7 +1574,7 @@ fn setup_json_lists_each_skill_per_agent() {
         assert_eq!(agent["skill_path"], skills[0]["path"]);
     }
     assert_eq!(
-        fs::read_to_string(home.join(".cursor/skills/tsk-coordinator/SKILL.md")).expect("written"),
+        fs::read_to_string(home.join(".cursor/skills/sheeptsk-coordinator/SKILL.md")).expect("written"),
         coordinator_source()
     );
     let _ = fs::remove_dir_all(root);
@@ -1589,7 +1589,7 @@ fn rex_check_reports_bound_only_when_init_lua_loads_the_managed_file() {
     fs::create_dir_all(config.parent().unwrap()).expect("config dir");
     let previous = std::env::var_os("REX_CONFIG");
     std::env::set_var("REX_CONFIG", &config);
-    let check = || cli_non_tty(&["tsk", "setup", "rex", "--check"]);
+    let check = || cli_non_tty(&["sheeptsk", "setup", "rex", "--check"]);
 
     let missing = check();
     assert_eq!(
@@ -1598,23 +1598,23 @@ fn rex_check_reports_bound_only_when_init_lua_loads_the_managed_file() {
         "{missing:?}"
     );
 
-    fs::write(&config, "require(\"tsk\") -- tsk setup rex\n").expect("init");
+    fs::write(&config, "require(\"sheeptsk\") -- sheeptsk setup rex\n").expect("init");
     let no_module = check();
     assert_eq!(no_module.stdout.trim(), "unbound", "{no_module:?}");
 
-    fs::write(root.join("rex/tsk.lua"), "-- my own module\n").expect("unmanaged");
+    fs::write(root.join("rex/sheeptsk.lua"), "-- my own module\n").expect("unmanaged");
     let unmanaged = check();
     assert_eq!(unmanaged.stdout.trim(), "unbound", "{unmanaged:?}");
 
     fs::write(
-        root.join("rex/tsk.lua"),
-        "-- Managed by tsk setup rex. Rerun `tsk setup rex` to update it.\n",
+        root.join("rex/sheeptsk.lua"),
+        "-- Managed by sheeptsk setup rex. Rerun `sheeptsk setup rex` to update it.\n",
     )
     .expect("managed");
     let bound = check();
     assert_eq!((bound.code, bound.stdout.trim()), (0, "bound"), "{bound:?}");
 
-    fs::write(&config, "-- require(\"tsk\")\n").expect("commented");
+    fs::write(&config, "-- require(\"sheeptsk\")\n").expect("commented");
     let commented = check();
     assert_eq!(commented.stdout.trim(), "unbound", "{commented:?}");
 
@@ -1627,9 +1627,9 @@ fn rex_check_reports_bound_only_when_init_lua_loads_the_managed_file() {
 
 #[test]
 fn rex_key_flags_only_pair_with_rex() {
-    use tsk_tui::setup_agent::{parse, Command};
+    use sheeptsk_tui::setup_agent::{parse, Command};
     let args = |tail: &[&str]| {
-        let mut all = vec!["tsk".to_string(), "setup".to_string()];
+        let mut all = vec!["sheeptsk".to_string(), "setup".to_string()];
         all.extend(tail.iter().map(|s| s.to_string()));
         all
     };
@@ -1641,7 +1641,7 @@ fn rex_key_flags_only_pair_with_rex() {
             "--capture-key=none"
         ]))
         .unwrap(),
-        Command::Rex(tsk_tui::setup::rex::Options {
+        Command::Rex(sheeptsk_tui::setup::rex::Options {
             board_key: Some("ctrl+b>t".into()),
             capture_key: Some("none".into()),
         })

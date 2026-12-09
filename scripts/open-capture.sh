@@ -2,7 +2,7 @@
 # Quick-capture launcher: short-lived popup holding the expanded quick-add page.
 #
 # Opens the board entrypoint as a fixed-size popup (width/height in cells) and sets
-# TSK_MODE=capture so the binary seeds the capture session: the task page with the
+# SHEEPTSK_MODE=capture so the binary seeds the capture session: the task page with the
 # cursor in Title. Saving or discarding the draft exits the process, which closes the
 # popup; a single Esc discards. Board focus idempotency is in open-board.sh.
 #
@@ -13,7 +13,7 @@
 set -uo pipefail
 
 herdr_bin="${HERDR_BIN_PATH:-herdr}"
-plugin_id="herdr-tsk"
+plugin_id="herdr-sheeptsk"
 entrypoint="board"
 
 exec "$herdr_bin" plugin pane open \
@@ -23,4 +23,4 @@ exec "$herdr_bin" plugin pane open \
   --width 80 \
   --height 15 \
   --focus \
-  --env TSK_MODE=capture
+  --env SHEEPTSK_MODE=capture

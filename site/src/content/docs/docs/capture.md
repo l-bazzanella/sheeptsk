@@ -3,7 +3,7 @@ title: Capture
 description: Add a task from the board, a Herdr or Rex popup, or the terminal.
 ---
 
-Add a task without leaving your work: quick-add on the board, the Herdr or Rex popup, or `tsk capture`. New tasks land in the **inbox** with status `open`. Every key: [Quick-add keys](/docs/keys/#quick-add).
+Add a task without leaving your work: quick-add on the board, the Herdr or Rex popup, or `sheeptsk capture`. New tasks land in the **inbox** with status `open`. Every key: [Quick-add keys](/docs/keys/#quick-add).
 
 ## Quick-add
 
@@ -86,23 +86,23 @@ To open the popup from a script, invoke the plugin action for your platform:
 
 | Platform | Command |
 | --- | --- |
-| macOS, Linux | `herdr plugin action invoke quick-capture --plugin herdr-tsk` |
-| Windows | `herdr plugin action invoke quick-capture-windows --plugin herdr-tsk` |
+| macOS, Linux | `herdr plugin action invoke quick-capture --plugin herdr-sheeptsk` |
+| Windows | `herdr plugin action invoke quick-capture-windows --plugin herdr-sheeptsk` |
 
 ## Rex quick capture
 
 In Rex, press `alt+a` after [setup](/docs/install/#add-to-rex). A floating popup opens over the focused pane with the title focused. Its keys are the Herdr popup's.
 
-The title starts empty: Rex cannot pass along selected text. To open the popup from a script, run `rex do tsk_capture`.
+The title starts empty: Rex cannot pass along selected text. To open the popup from a script, run `rex do sheeptsk_capture`.
 
 ## In the terminal
 
-`tsk capture` opens the same capture flow in your terminal, as does `TSK_MODE=capture tsk`. It exits after a save or a discard. `--state-dir <dir>` saves into another store ([`tsk capture`](/docs/cli/#commands)).
+`sheeptsk capture` opens the same capture flow in your terminal, as does `SHEEPTSK_MODE=capture sheeptsk`. It exits after a save or a discard. `--state-dir <dir>` saves into another store ([`sheeptsk capture`](/docs/cli/#commands)).
 
 ## From an agent or script
 
 ```sh
-tsk add -t "Fix login timeout" --thread auth
+sheeptsk add -t "Fix login timeout" --thread auth
 ```
 
-The task starts `open`. [`tsk add`](/docs/cli/#add) lists every option.
+The task starts `open`. [`sheeptsk add`](/docs/cli/#add) lists every option.

@@ -1,6 +1,6 @@
 # Native distribution
 
-How tsk is built, packaged, and released, for maintainers. This file owns the release
+How sheeptsk is built, packaged, and released, for maintainers. This file owns the release
 steps. The user-facing install guide is [install.md](https://gettsk.sh/docs/install/).
 
 ## Artifacts
@@ -16,15 +16,15 @@ Each stable `vX.Y.Z` release carries six archives, each built natively:
 | `aarch64-pc-windows-msvc` | `windows-11-arm` | `.zip` |
 | `x86_64-pc-windows-msvc` | `windows-2025` | `.zip` |
 
-- Unix archives are `tsk-vX.Y.Z-<target>.tar.gz`, holding `tsk`, `LICENSE`, and `README.md`
-  at the root. Windows archives are `tsk-vX.Y.Z-<target>.zip`, holding `tsk.exe`,
+- Unix archives are `sheeptsk-vX.Y.Z-<target>.tar.gz`, holding `sheeptsk`, `LICENSE`, and `README.md`
+  at the root. Windows archives are `sheeptsk-vX.Y.Z-<target>.zip`, holding `sheeptsk.exe`,
   `LICENSE`, and `README.md`.
 - macOS builds set `MACOSX_DEPLOYMENT_TARGET=11.0`. Linux builds use a native musl
   compiler, independent of the runner's glibc. Both Windows architectures build and test
   natively with MSVC.
 - `SHA256SUMS` covers the six archives plus `install.sh` and `install.ps1`.
-- `tsk.rb`, the Homebrew formula, pins the four Unix archives by URL and SHA-256.
-- tsk is not published to crates.io: `Cargo.toml` keeps `publish = false`.
+- `sheeptsk.rb`, the Homebrew formula, pins the four Unix archives by URL and SHA-256.
+- sheeptsk is not published to crates.io: `Cargo.toml` keeps `publish = false`.
 
 ## Build locally
 
@@ -36,10 +36,10 @@ shellcheck site/public/install.sh
 python3 scripts/release.py check-version vX.Y.Z
 ```
 
-- `check-version` requires the tag to match `Cargo.toml`, the `tsk-tui` entry in
+- `check-version` requires the tag to match `Cargo.toml`, the `sheeptsk-tui` entry in
   `Cargo.lock`, `herdr-plugin.toml`, and `site/src/version.mjs`. The workflow runs it
   first, so a partial bump fails before anything is built.
-- Set `TSK_TEST_BINARY` to a built binary to add the installer binary smoke and the setup
+- Set `SHEEPTSK_TEST_BINARY` to a built binary to add the installer binary smoke and the setup
   PTY test.
 - The `Installer` workflow runs the packaging tests and ShellCheck on installer,
   release-script, or packaging-test changes, without rebuilding Rust. Rust CI runs the
@@ -56,7 +56,7 @@ python3 scripts/release.py assemble <tag> <output-directory>
 - `package` refuses to overwrite an archive.
 - `assemble` requires all six archives and validates their contents before writing
   checksums or a formula. It refuses an existing file or symlink at every output
-  (`install.sh`, `install.ps1`, `SHA256SUMS`, `tsk.rb`): use a clean output directory.
+  (`install.sh`, `install.ps1`, `SHA256SUMS`, `sheeptsk.rb`): use a clean output directory.
 - Neither checks a binary's machine architecture; the workflow's native build matrix owns
   that. Never feed one host binary into several targets for a real release.
 
@@ -73,7 +73,7 @@ python3 scripts/release.py assemble <tag> <output-directory>
 3. **Build the draft.** Confirm Actions runner availability and billing, then dispatch
    `Prepare release` with the existing tag. It pins the tag to one commit, tests and builds
    the six targets from it, and creates a **draft** holding the archives, `SHA256SUMS`,
-   both installers, and a version-pinned `tsk.rb`. It refuses a moved tag or an existing
+   both installers, and a version-pinned `sheeptsk.rb`. It refuses a moved tag or an existing
    release, and never publishes or updates the tap. The draft is named with
    `--title "$TAG"`: an unnamed GitHub release shows the tagged commit's subject instead.
 4. **Check the draft.** Review the `release-bundle` workflow artifact and the draft assets,
@@ -88,34 +88,34 @@ python3 scripts/release.py assemble <tag> <output-directory>
    Unix installer, then the formula from the release asset:
 
    ```sh
-   TSK_VERSION=vX.Y.Z TSK_INSTALL_DIR=/tmp/tsk-rc/bin sh -c "$(curl -fsSL https://gettsk.sh/install.sh)"
-   env TSK_STATE_DIR=/tmp/tsk-rc/state /tmp/tsk-rc/bin/tsk
-   gh release download vX.Y.Z -p tsk.rb -D /tmp/tsk-rc && HOMEBREW_DEVELOPER=1 brew install --formula /tmp/tsk-rc/tsk.rb
+   SHEEPTSK_VERSION=vX.Y.Z SHEEPTSK_INSTALL_DIR=/tmp/sheeptsk-rc/bin sh -c "$(curl -fsSL https://gettsk.sh/install.sh)"
+   env SHEEPTSK_STATE_DIR=/tmp/sheeptsk-rc/state /tmp/sheeptsk-rc/bin/sheeptsk
+   gh release download vX.Y.Z -p sheeptsk.rb -D /tmp/sheeptsk-rc && HOMEBREW_DEVELOPER=1 brew install --formula /tmp/sheeptsk-rc/sheeptsk.rb
    ```
 
    Windows 10/11, ARM64 and x64, from the release asset:
 
    ```powershell
-   Invoke-WebRequest https://github.com/smarzban/tsk/releases/download/vX.Y.Z/install.ps1 -OutFile "$env:TEMP\install-tsk.ps1"
-   $env:TSK_VERSION='vX.Y.Z'; $env:TSK_INSTALL_DIR="$env:TEMP\tsk-rc\bin"
-   powershell.exe -NoProfile -ExecutionPolicy Bypass -File "$env:TEMP\install-tsk.ps1"
+   Invoke-WebRequest https://github.com/l-bazzanella/sheeptsk/releases/download/vX.Y.Z/install.ps1 -OutFile "$env:TEMP\install-sheeptsk.ps1"
+   $env:SHEEPTSK_VERSION='vX.Y.Z'; $env:SHEEPTSK_INSTALL_DIR="$env:TEMP\sheeptsk-rc\bin"
+   powershell.exe -NoProfile -ExecutionPolicy Bypass -File "$env:TEMP\install-sheeptsk.ps1"
    ```
 
    - The site serves both installers from `main`. If one changed in this release, fetch
      that installer from `releases/download/vX.Y.Z/` instead.
-   - Smoke `tsk setup herdr` under isolated roots ([AGENTS.md](../AGENTS.md#isolated-state)).
+   - Smoke `sheeptsk setup herdr` under isolated roots ([AGENTS.md](../AGENTS.md#isolated-state)).
    - Rehearse the update path against a throwaway `HOME` holding an outdated skill and a
      Herdr config on a custom key. Isolate every root the update touches: `HOME`,
-     `TSK_STATE_DIR`, `HERDR_CONFIG_PATH`, `XDG_CONFIG_HOME`, `XDG_STATE_HOME`, and
+     `SHEEPTSK_STATE_DIR`, `HERDR_CONFIG_PATH`, `XDG_CONFIG_HOME`, `XDG_STATE_HOME`, and
      `HERDR_SOCKET_PATH`. Any one left out lets the refresh reach the daily Herdr plugin,
      skills, or store:
 
      ```sh
-     env HOME=/tmp/x/home TSK_STATE_DIR=/tmp/x/state \
+     env HOME=/tmp/x/home SHEEPTSK_STATE_DIR=/tmp/x/state \
        HERDR_CONFIG_PATH=/tmp/x/home/.config/herdr/config.toml \
        XDG_CONFIG_HOME=/tmp/x/home/.config XDG_STATE_HOME=/tmp/x/home/.local/state \
        HERDR_SOCKET_PATH=/tmp/x/none.sock \
-       TSK_VERSION=vX.Y.Z TSK_UPDATE=1 TSK_CURRENT_VERSION=vPREV TSK_INSTALL_DIR=/tmp/x/bin \
+       SHEEPTSK_VERSION=vX.Y.Z SHEEPTSK_UPDATE=1 SHEEPTSK_CURRENT_VERSION=vPREV SHEEPTSK_INSTALL_DIR=/tmp/x/bin \
        sh /tmp/x/install.sh
      ```
 
@@ -128,10 +128,10 @@ python3 scripts/release.py assemble <tag> <output-directory>
    section.
 9. **Promote** the tested assets, no rebuild:
    `gh release edit vX.Y.Z --prerelease=false --latest`. Confirm
-   `https://github.com/smarzban/tsk/releases/latest` redirects to the new tag: installers
+   `https://github.com/l-bazzanella/sheeptsk/releases/latest` redirects to the new tag: installers
    follow that redirect, not a version sort or `main`.
-10. **Update the tap.** Then, and only then, copy the generated `tsk.rb` to
-    `Formula/tsk.rb` in `smarzban/homebrew-tap`, test it, and push. A release alone never
+10. **Update the tap.** Then, and only then, copy the generated `sheeptsk.rb` to
+    `Formula/sheeptsk.rb` in `smarzban/homebrew-tap`, test it, and push. A release alone never
     updates Homebrew, and no cross-repository token is configured here.
     `packaging/homebrew/README.md` is the tap's README and maintenance checklist.
 11. **Smoke the public flows** on clean machines:
@@ -139,20 +139,20 @@ python3 scripts/release.py assemble <tag> <output-directory>
     - `curl -fsSL https://gettsk.sh/install.sh | sh`
     - In a Windows PowerShell 5.1 window, `irm https://www.gettsk.sh/install.ps1 | iex`.
       The URL returns the script with HTTP 200, not a redirect or HTML.
-    - `brew install smarzban/tap/tsk`
+    - `brew install smarzban/tap/sheeptsk`
 
 ### Rehearsal traps
 
-- Never run `tsk update` on a pre-release copy before promotion. It follows
+- Never run `sheeptsk update` on a pre-release copy before promotion. It follows
   `releases/latest`, still the previous stable, so it downgrades the binary, and the
   downgraded binary then refuses the store the pre-release migrated.
 - Never point a candidate binary at a store you did not create for the rehearsal. Pass the
-  state override as `env TSK_STATE_DIR=… /path/tsk`. In a Herdr pane, read until an idle
+  state override as `env SHEEPTSK_STATE_DIR=… /path/sheeptsk`. In a Herdr pane, read until an idle
   prompt first: a pending shell prompt can eat the first character of a `VAR=value`
   prefix, and the candidate then opens and migrates the real `~/.tsk`.
-- `brew install --formula tsk.rb` on a machine with the tap's `tsk` installed replaces the
+- `brew install --formula sheeptsk.rb` on a machine with the tap's `sheeptsk` installed replaces the
   daily copy (same formula name) and removes the old keg. Use a throwaway machine, or
-  `brew unlink` first and expect to `brew reinstall smarzban/tap/tsk` afterwards.
+  `brew unlink` first and expect to `brew reinstall smarzban/tap/sheeptsk` afterwards.
 
 ### Who runs what
 
@@ -164,47 +164,47 @@ python3 scripts/release.py assemble <tag> <output-directory>
 
 ## Installer contracts
 
-What the installers promise; `tsk update` and support answers rely on it. The user-facing
+What the installers promise; `sheeptsk update` and support answers rely on it. The user-facing
 description lives in [install.md](https://gettsk.sh/docs/install/).
 
 | Contract | `install.sh` (macOS, Linux) | `install.ps1` (Windows 10/11) |
 | --- | --- | --- |
 | Needs | `curl`, `tar`, `sha256sum` or `shasum`, and standard POSIX tools | Windows PowerShell 5.1 or PowerShell 7, 64-bit |
 | Platform | From `uname`; an Intel or Rosetta shell selects Intel | Native architecture, even from an emulated x64 PowerShell |
-| Default directory | `~/.local/bin` | `%LOCALAPPDATA%\Programs\tsk\bin` |
-| Options | `TSK_INSTALL_DIR` (absolute), `TSK_VERSION=vX.Y.Z` (a public release tag) | The same, plus `-Help` (offline syntax) and `-NoPathUpdate` |
+| Default directory | `~/.local/bin` | `%LOCALAPPDATA%\Programs\sheeptsk\bin` |
+| Options | `SHEEPTSK_INSTALL_DIR` (absolute), `SHEEPTSK_VERSION=vX.Y.Z` (a public release tag) | The same, plus `-Help` (offline syntax) and `-NoPathUpdate` |
 | Download | Archive verified against `SHA256SUMS` before staging | Redirects, time, downloaded and expanded bytes bounded; ZIP verified against `SHA256SUMS` before extraction |
 | Replace | Atomic | Same-volume atomic |
 | Refuses | A symlink or directory at the destination; a path containing `:` or a newline | A reparse point or directory at the destination; a path containing `;`, CR, or a newline |
 | PATH | A duplicate-safe entry for Bash (`~/.bashrc` and the first existing login profile, default `~/.profile`) or Zsh (`${ZDOTDIR-$HOME}/.zshrc`). Never sources or overwrites startup files. Symlinked, non-regular, or unwritable files and other shells get manual guidance | User PATH only, without duplicates, keeping the raw value and its registry string kind. A failed write prints guidance; the install still succeeds |
-| Asks | When interactive (stdin TTY or a usable `/dev/tty`): run `tsk setup herdr` if `herdr` is on PATH, and install or update the agent skill once if skill roots exist. `CI` or no TTY skips the asks; a custom `TSK_INSTALL_DIR` skips both on install | The same |
+| Asks | When interactive (stdin TTY or a usable `/dev/tty`): run `sheeptsk setup herdr` if `herdr` is on PATH, and install or update the agent skill once if skill roots exist. `CI` or no TTY skips the asks; a custom `SHEEPTSK_INSTALL_DIR` skips both on install | The same |
 | Finish | One `Done.` line, then setup nudges | The same |
 | Never | Undoes the binary when setup fails; touches task data | The same |
 
-`tsk update` downloads the platform installer and runs it with `TSK_UPDATE=1`,
-`TSK_CURRENT_VERSION`, and `TSK_INSTALL_DIR` set to the running binary's directory. A
+`sheeptsk update` downloads the platform installer and runs it with `SHEEPTSK_UPDATE=1`,
+`SHEEPTSK_CURRENT_VERSION`, and `SHEEPTSK_INSTALL_DIR` set to the running binary's directory. A
 Homebrew install gets `brew upgrade` guidance instead.
 
 - In update mode the installer refreshes integrations: a Herdr registration that binds
   both plugin commands is refreshed without asking, even under `CI`; otherwise the usual
-  ask applies. It reads `tsk setup herdr --check` and `tsk setup --skill-states` for this
+  ask applies. It reads `sheeptsk setup herdr --check` and `sheeptsk setup --skill-states` for this
   (stable probes; see AGENTS.md, Host integration).
-- On Windows, when the running `tsk.exe` is locked, the installer stages the verified
+- On Windows, when the running `sheeptsk.exe` is locked, the installer stages the verified
   binary and starts a detached Windows PowerShell helper. The helper waits for
-  `TSK_UPDATE_PID` to exit, then replaces `tsk.exe` atomically. The installer refuses while
-  other `tsk.exe` processes run from the same path.
+  `SHEEPTSK_UPDATE_PID` to exit, then replaces `sheeptsk.exe` atomically. The installer refuses while
+  other `sheeptsk.exe` processes run from the same path.
 
 ### Homebrew
 
 - The formula follows explicit release URLs and SHA-256 values.
 - Homebrew installs are noninteractive and never run the curl installer's asks. The
-  formula caveat tells users to run `tsk setup herdr` and `tsk setup agents`.
-- Uninstall through the channel used to install: `brew uninstall tsk`, or remove the
+  formula caveat tells users to run `sheeptsk setup herdr` and `sheeptsk setup agents`.
+- Uninstall through the channel used to install: `brew uninstall sheeptsk`, or remove the
   installer-created executable. Neither deletes `~/.tsk`.
 
 ## Herdr setup internals
 
-How `tsk setup herdr` edits Herdr's config and registers the plugin. What users see is in
+How `sheeptsk setup herdr` edits Herdr's config and registers the plugin. What users see is in
 [install.md](https://gettsk.sh/docs/install/#herdr-setup-details).
 
 ### Config and safe writes
@@ -222,13 +222,13 @@ How `tsk setup herdr` edits Herdr's config and registers the plugin. What users 
 - On Unix an open directory descriptor anchors every write, backup, rename, and cleanup,
   so a replaced parent cannot redirect them. Windows refuses reparse-point ancestors and
   final paths around each operation.
-- A kernel lock on `.tsk-setup.lock` serializes setup: a concurrent run fails at once, and
+- A kernel lock on `.sheeptsk-setup.lock` serializes setup: a concurrent run fails at once, and
   the lock is released on process death. The file stays on disk and does not mean a setup
   is running.
 
 ### Plugin assets
 
-- The embedded manifest and launchers are written to `tsk-plugins/<content-hash>` beside
+- The embedded manifest and launchers are written to `sheeptsk-plugins/<content-hash>` beside
   the config. The hash is FNV-1a-64 over versioned, length-prefixed UTF-8 asset names and
   contents, not Rust's implementation-dependent `DefaultHasher`. The manifest includes the
   crate version, so an upgrade changes the root.
@@ -236,8 +236,8 @@ How `tsk setup herdr` edits Herdr's config and registers the plugin. What users 
   ID-keyed map, and the offline CLI removes entries with that ID before inserting the
   replacement. Setup checks the new registration before removing the intact old managed
   root.
-- Setup never calls `plugin unlink herdr-tsk` after linking: that would unlink the new
-  registration. Explicit setup replaces an existing `herdr-tsk` link.
+- Setup never calls `plugin unlink herdr-sheeptsk` after linking: that would unlink the new
+  registration. Explicit setup replaces an existing `herdr-sheeptsk` link.
 - Source-checkout and other installation roots are never removed, and a missing prior root
   needs no cleanup. Modified stale assets are kept and reported with their path.
 - When the previously registered root no longer exists (a rehearsal that relinked the live
@@ -259,7 +259,7 @@ and [`persist_plugin_offline`](https://github.com/herdrdev/herdr/blob/v0.9.0/src
   default.
 - Herdr checks the candidate config before registration. The existing config is staged as
   a temporary backup before linking and the config is replaced atomically afterwards.
-  Then the backup is promoted to `config.toml.tsk-backup-<YYYYMMDD-HHMMSS>` in UTC (`-1`,
+  Then the backup is promoted to `config.toml.sheeptsk-backup-<YYYYMMDD-HHMMSS>` in UTC (`-1`,
   `-2`, … when that second already has one).
 - A failed link removes the temporary backup. A failed config replace or backup promotion
   names any recovery copy it kept.
@@ -270,8 +270,8 @@ and [`persist_plugin_offline`](https://github.com/herdrdev/herdr/blob/v0.9.0/src
 
 ### Upgrades
 
-`tsk update` refreshes a registration that already binds both plugin commands without
-asking. Otherwise its installer asks as on a fresh install; `tsk setup herdr` updates the
+`sheeptsk update` refreshes a registration that already binds both plugin commands without
+asking. Otherwise its installer asks as on a fresh install; `sheeptsk setup herdr` updates the
 manifest and launchers at any time.
 
 ### Remove or recover
@@ -279,7 +279,7 @@ manifest and launchers at any time.
 To remove the integration:
 
 1. Close the board and its popups.
-2. Run `herdr plugin unlink herdr-tsk`.
+2. Run `herdr plugin unlink herdr-sheeptsk`.
 3. Remove its two command bindings.
 4. Reload the config.
 
@@ -305,8 +305,8 @@ To remove the integration:
 - **Herdr config ancestors.** On Unix, existing symlinks among the config path's ancestors
   are trusted; a linked config file or directory is resolved first, then fd-pinned.
   Rejecting a symlinked `~/.config` would break common dotfile setups, and Herdr follows
-  that ancestor too. Symlinks inside `tsk-plugins` and at `.tsk-setup.lock` are refused.
-- **Install directory.** `TSK_INSTALL_DIR` is a trusted location: anyone who can swap it
+  that ancestor too. Symlinks inside `sheeptsk-plugins` and at `.sheeptsk-setup.lock` are refused.
+- **Install directory.** `SHEEPTSK_INSTALL_DIR` is a trusted location: anyone who can swap it
   can replace the executable directly, so protecting it is the user's boundary.
 - **Plugin root hash.** FNV-1a detects changes; it is not cryptographic authentication.
 

@@ -33,7 +33,7 @@ class ReleaseTests(unittest.TestCase):
         self.package_all()
         victim = self.root / "victim"
         victim.write_text("keep me")
-        for name in ["install.sh", "install.ps1", "SHA256SUMS", "tsk.rb"]:
+        for name in ["install.sh", "install.ps1", "SHA256SUMS", "sheeptsk.rb"]:
             for kind in ["file", "symlink", "dangling"]:
                 with self.subTest(name=name, kind=kind):
                     path = self.out / name
@@ -46,56 +46,56 @@ class ReleaseTests(unittest.TestCase):
                         self.assertFalse((self.root / "absent").exists())
                         self.assertEqual({p.name for p in self.out.iterdir() if not p.name.endswith((".tar.gz", ".zip"))}, {name})
                     finally:
-                        for output in ["install.sh", "install.ps1", "SHA256SUMS", "tsk.rb"]:
+                        for output in ["install.sh", "install.ps1", "SHA256SUMS", "sheeptsk.rb"]:
                             (self.out / output).unlink(missing_ok=True)
 
     def test_package_and_formula_pin_all_platforms(self):
         self.package_all()
         release.assemble("v1.2.3", self.out)
-        archives = list(self.out.glob("tsk-v1.2.3-*.tar.gz")) + list(self.out.glob("tsk-v1.2.3-*.zip"))
+        archives = list(self.out.glob("sheeptsk-v1.2.3-*.tar.gz")) + list(self.out.glob("sheeptsk-v1.2.3-*.zip"))
         self.assertEqual(len(archives), 6)
-        formula = (self.out / "tsk.rb").read_text(encoding="utf-8")
+        formula = (self.out / "sheeptsk.rb").read_text(encoding="utf-8")
         checksums = (self.out / "SHA256SUMS").read_text(encoding="utf-8")
         for target in release.TARGETS:
-            name = f"tsk-v1.2.3-{target}.tar.gz"
+            name = f"sheeptsk-v1.2.3-{target}.tar.gz"
             archive = self.out / name
             digest = hashlib.sha256(archive.read_bytes()).hexdigest()
             self.assertIn(f"/releases/download/v1.2.3/{name}", formula)
             self.assertIn(digest, formula)
             self.assertIn(f"{digest}  {name}", checksums)
             with tarfile.open(archive) as contents:
-                self.assertEqual(contents.getnames(), ["tsk", "LICENSE", "README.md"])
-                self.assertEqual(contents.getmember("tsk").mode, 0o755)
+                self.assertEqual(contents.getnames(), ["sheeptsk", "LICENSE", "README.md"])
+                self.assertEqual(contents.getmember("sheeptsk").mode, 0o755)
         self.assertNotIn("/latest/", formula)
         self.assertNotIn("/main/", formula)
         self.assertNotIn('version "', formula, "brew audit --strict: version is redundant with the URL")
-        self.assertIn("tsk-v1.2.3-", formula)
+        self.assertIn("sheeptsk-v1.2.3-", formula)
         self.assertNotRegex(formula, r'desc "(A|An|The) ', "brew audit --strict: no leading article")
-        self.assertIn('bin.install "tsk"', formula)
+        self.assertIn('bin.install "sheeptsk"', formula)
         self.assertIn('def caveats', formula)
-        self.assertIn('tsk setup herdr', formula)
-        self.assertIn('tsk setup agents', formula)
+        self.assertIn('sheeptsk setup herdr', formula)
+        self.assertIn('sheeptsk setup agents', formula)
         self.assertIn('Homebrew installs are noninteractive', formula)
-        self.assertIn('TSK_STATE_DIR', formula)
+        self.assertIn('SHEEPTSK_STATE_DIR', formula)
         self.assertEqual(
             release.WINDOWS_TARGETS,
             ("aarch64-pc-windows-msvc", "x86_64-pc-windows-msvc"),
         )
         for target in release.WINDOWS_TARGETS:
-            windows = self.out / f"tsk-v1.2.3-{target}.zip"
+            windows = self.out / f"sheeptsk-v1.2.3-{target}.zip"
             windows_digest = hashlib.sha256(windows.read_bytes()).hexdigest()
             self.assertIn(f"{windows_digest}  {windows.name}", checksums)
             self.assertNotIn(windows.name, formula)
             with zipfile.ZipFile(windows) as contents:
-                self.assertEqual(contents.namelist(), ["tsk.exe", "LICENSE", "README.md"])
-                self.assertGreater(contents.getinfo("tsk.exe").file_size, 0)
+                self.assertEqual(contents.namelist(), ["sheeptsk.exe", "LICENSE", "README.md"])
+                self.assertGreater(contents.getinfo("sheeptsk.exe").file_size, 0)
 
     def test_formula_platform_blocks_pair_the_correct_url_and_digest(self):
         for target in release.RELEASE_TARGETS:
             self.binary.write_text(f"distinct fixture for {target}")
             release.package("v1.2.3", target, self.binary, self.out)
         release.assemble("v1.2.3", self.out)
-        formula = (self.out / "tsk.rb").read_text(encoding="utf-8")
+        formula = (self.out / "sheeptsk.rb").read_text(encoding="utf-8")
         expected = {
             "macos": {"arm": "aarch64-apple-darwin", "intel": "x86_64-apple-darwin"},
             "linux": {"arm": "aarch64-unknown-linux-musl", "intel": "x86_64-unknown-linux-musl"},
@@ -107,9 +107,9 @@ class ReleaseTests(unittest.TestCase):
                 with self.subTest(system=system, cpu=cpu):
                     blocks = re.findall(rf"^    on_{cpu} do\n(.*?)^    end$", os_blocks[0], re.M | re.S)
                     self.assertEqual(len(blocks), 1)
-                    archive = self.out / f"tsk-v1.2.3-{target}.tar.gz"
+                    archive = self.out / f"sheeptsk-v1.2.3-{target}.tar.gz"
                     digest = hashlib.sha256(archive.read_bytes()).hexdigest()
-                    self.assertEqual(re.findall(r'url "([^"\n]+)"', blocks[0]), [f"https://github.com/smarzban/tsk/releases/download/v1.2.3/{archive.name}"])
+                    self.assertEqual(re.findall(r'url "([^"\n]+)"', blocks[0]), [f"https://github.com/l-bazzanella/sheeptsk/releases/download/v1.2.3/{archive.name}"])
                     self.assertEqual(re.findall(r'sha256 "([^"\n]+)"', blocks[0]), [digest])
 
     def test_installer_assets_are_exact_and_have_one_matching_checksum_each(self):
@@ -124,13 +124,13 @@ class ReleaseTests(unittest.TestCase):
 
     def test_assemble_refuses_invalid_archive_contents_before_output(self):
         self.package_all()
-        archive = self.out / f"tsk-v1.2.3-{release.TARGETS[0]}.tar.gz"
+        archive = self.out / f"sheeptsk-v1.2.3-{release.TARGETS[0]}.tar.gz"
         for invalid in ["missing", "extra", "traversal", "symlink", "hardlink", "directory", "empty", "nonexecutable"]:
             with self.subTest(invalid=invalid):
-                names = ["tsk", "LICENSE", "README.md"]
+                names = ["sheeptsk", "LICENSE", "README.md"]
                 if invalid == "missing": names.pop()
                 if invalid == "extra": names.append("unexpected")
-                if invalid == "traversal": names[0] = "../tsk"
+                if invalid == "traversal": names[0] = "../sheeptsk"
                 with tarfile.open(archive, "w:gz") as bundle:
                     for index, name in enumerate(names):
                         info = tarfile.TarInfo(name)
@@ -146,28 +146,28 @@ class ReleaseTests(unittest.TestCase):
                         bundle.addfile(info, io.BytesIO(data) if info.isfile() else None)
                 with self.assertRaisesRegex(ValueError, "unexpected archive contents|invalid executable"):
                     release.assemble("v1.2.3", self.out)
-                for name in ["tsk.rb", "SHA256SUMS", "install.sh", "install.ps1"]:
+                for name in ["sheeptsk.rb", "SHA256SUMS", "install.sh", "install.ps1"]:
                     self.assertFalse((self.out / name).exists())
 
     def test_assemble_refuses_invalid_windows_zip_before_output(self):
         self.package_all()
         for target in release.WINDOWS_TARGETS:
-            archive = self.out / f"tsk-v1.2.3-{target}.zip"
+            archive = self.out / f"sheeptsk-v1.2.3-{target}.zip"
             for invalid in ["missing", "extra", "empty", "directory"]:
                 with self.subTest(target=target, invalid=invalid):
-                    names = ["tsk.exe", "LICENSE", "README.md"]
+                    names = ["sheeptsk.exe", "LICENSE", "README.md"]
                     if invalid == "missing":
                         names.pop()
                     if invalid == "extra":
                         names.append("unexpected")
                     with zipfile.ZipFile(archive, "w") as bundle:
                         for name in names:
-                            if invalid == "directory" and name == "tsk.exe":
-                                name = "tsk.exe/"
-                            bundle.writestr(name, b"" if invalid == "empty" and name == "tsk.exe" else b"fixture")
+                            if invalid == "directory" and name == "sheeptsk.exe":
+                                name = "sheeptsk.exe/"
+                            bundle.writestr(name, b"" if invalid == "empty" and name == "sheeptsk.exe" else b"fixture")
                     with self.assertRaisesRegex(ValueError, "unexpected archive contents|invalid executable"):
                         release.assemble("v1.2.3", self.out)
-                    for name in ["tsk.rb", "SHA256SUMS", "install.sh", "install.ps1"]:
+                    for name in ["sheeptsk.rb", "SHA256SUMS", "install.sh", "install.ps1"]:
                         self.assertFalse((self.out / name).exists())
             archive.unlink()
             release.package("v1.2.3", target, self.binary, self.out)
@@ -181,7 +181,7 @@ class ReleaseTests(unittest.TestCase):
         release.package("v1.2.3", release.TARGETS[0], self.binary, self.out)
         with self.assertRaises(ValueError):
             release.assemble("v1.2.3", self.out)
-        self.assertFalse((self.out / "tsk.rb").exists())
+        self.assertFalse((self.out / "sheeptsk.rb").exists())
 
     def test_package_refuses_overwrite_and_nonexecutable(self):
         release.package("v1.2.3", release.TARGETS[0], self.binary, self.out)
@@ -193,12 +193,12 @@ class ReleaseTests(unittest.TestCase):
                 release.package("v1.2.3", release.TARGETS[1], self.binary, self.out)
 
     def write_versions(self, cargo="1.2.3", lock="1.2.3", plugin="1.2.3", site="1.2.3"):
-        (self.root / "Cargo.toml").write_text(f'[package]\nname = "tsk-tui"\nversion = "{cargo}"\n', encoding="utf-8")
+        (self.root / "Cargo.toml").write_text(f'[package]\nname = "sheeptsk-tui"\nversion = "{cargo}"\n', encoding="utf-8")
         (self.root / "Cargo.lock").write_text(
-            f'[[package]]\nname = "serde"\nversion = "9.9.9"\n\n[[package]]\nname = "tsk-tui"\nversion = "{lock}"\n',
+            f'[[package]]\nname = "serde"\nversion = "9.9.9"\n\n[[package]]\nname = "sheeptsk-tui"\nversion = "{lock}"\n',
             encoding="utf-8",
         )
-        (self.root / "herdr-plugin.toml").write_text(f'id = "herdr-tsk"\nversion = "{plugin}"\n', encoding="utf-8")
+        (self.root / "herdr-plugin.toml").write_text(f'id = "herdr-sheeptsk"\nversion = "{plugin}"\n', encoding="utf-8")
         (self.root / "site" / "src").mkdir(parents=True, exist_ok=True)
         (self.root / "site" / "src" / "version.mjs").write_text(f"export const VERSION = '{site}';\n", encoding="utf-8")
 

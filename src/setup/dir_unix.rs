@@ -130,7 +130,7 @@ impl Dir {
         file.sync_all()
     }
     pub fn lock(&self) -> io::Result<File> {
-        let file = self.file(Path::new(".tsk-setup.lock"), libc::O_RDWR | libc::O_CREAT)?;
+        let file = self.file(Path::new(".sheeptsk-setup.lock"), libc::O_RDWR | libc::O_CREAT)?;
         file.try_lock()
             .map_err(|e| io::Error::other(format!("could not acquire setup lock: {e}")))?;
         // Keep the inode, including after unlock. Removing it lets a second opener lock a new inode.

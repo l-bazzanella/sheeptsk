@@ -6,11 +6,11 @@ use std::path::{Path, PathBuf};
 use std::time::SystemTime;
 
 use crossterm::event::{KeyCode, KeyEvent, KeyModifiers};
-use tsk_tui::domain::{
+use sheeptsk_tui::domain::{
     BlockDraft, Dispatch, DomainState, HumanStatus, ProvenanceOrigin, TaskScope,
 };
-use tsk_tui::ui::board::{apply_intent, BoardInputMode, BoardModel};
-use tsk_tui::ui::input::{map_key, BoardIntent};
+use sheeptsk_tui::ui::board::{apply_intent, BoardInputMode, BoardModel};
+use sheeptsk_tui::ui::input::{map_key, BoardIntent};
 
 fn docs_dir() -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR")).join("site/src/content/docs/docs")
@@ -99,12 +99,12 @@ fn selected_model(dispatched: bool) -> BoardModel {
                 Dispatch {
                     argv: vec!["agent".into()],
                     worktree: "/tmp/worktree".into(),
-                    branch: "tsk/t1-palette-witness".into(),
+                    branch: "sheeptsk/t1-palette-witness".into(),
                     base: None,
                     base_commit: None,
                     base_remote: None,
                     base_ref: None,
-                    host: tsk_tui::domain::AgentHost::Herdr,
+                    host: sheeptsk_tui::domain::AgentHost::Herdr,
                     session: "w1".into(),
                     at: SystemTime::now(),
                     cleaned: false,
@@ -218,7 +218,7 @@ fn board_md_palette_table_matches_the_palette_catalog() {
     apply_intent(
         &mut DomainState::new(),
         &mut projects,
-        BoardIntent::SelectNavTab(tsk_tui::ui::queue::NavTab::Projects),
+        BoardIntent::SelectNavTab(sheeptsk_tui::ui::queue::NavTab::Projects),
         None,
     )
     .expect("projects view");

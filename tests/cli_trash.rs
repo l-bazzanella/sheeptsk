@@ -1,4 +1,4 @@
-//! Trash CLI: `tsk list --deleted` includes trash; `tsk trash restore` round-trips (AC-15).
+//! Trash CLI: `sheeptsk list --deleted` includes trash; `sheeptsk trash restore` round-trips (AC-15).
 //! Uses temp dirs only; never writes real plugin state.
 
 use std::fs;
@@ -7,9 +7,9 @@ use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::time::{SystemTime, UNIX_EPOCH};
 
-use tsk_tui::cli::{run_with, CliOutput};
-use tsk_tui::domain::{HumanStatus, TaskEventKind, TaskScope};
-use tsk_tui::store::TaskStore;
+use sheeptsk_tui::cli::{run_with, CliOutput};
+use sheeptsk_tui::domain::{HumanStatus, TaskEventKind, TaskScope};
+use sheeptsk_tui::store::TaskStore;
 
 static TEMP_SEQ: AtomicU64 = AtomicU64::new(0);
 
@@ -19,7 +19,7 @@ fn temp_state_dir(label: &str) -> PathBuf {
         .expect("clock after epoch")
         .as_nanos();
     let seq = TEMP_SEQ.fetch_add(1, Ordering::Relaxed);
-    let dir = std::env::temp_dir().join(format!("tsk-cli-trash-{label}-{nanos}-{seq}"));
+    let dir = std::env::temp_dir().join(format!("sheeptsk-cli-trash-{label}-{nanos}-{seq}"));
     fs::create_dir_all(&dir).expect("create temp state dir");
     dir
 }
@@ -38,7 +38,7 @@ fn cli(args: Vec<String>) -> CliOutput {
 
 fn add_task(dir: &Path, title: &str) -> CliOutput {
     cli(vec![
-        "tsk".into(),
+        "sheeptsk".into(),
         "add".into(),
         "-t".into(),
         title.into(),
@@ -50,7 +50,7 @@ fn add_task(dir: &Path, title: &str) -> CliOutput {
 
 fn list_deleted(dir: &Path) -> CliOutput {
     cli(vec![
-        "tsk".into(),
+        "sheeptsk".into(),
         "list".into(),
         "--deleted".into(),
         "--desk".into(),
@@ -61,7 +61,7 @@ fn list_deleted(dir: &Path) -> CliOutput {
 
 fn restore(dir: &Path, address: &str) -> CliOutput {
     cli(vec![
-        "tsk".into(),
+        "sheeptsk".into(),
         "trash".into(),
         "restore".into(),
         address.into(),
@@ -181,16 +181,16 @@ fn trash_restore_round_trip_refusals_and_events() {
 
     // Usage errors.
     let output = cli(vec![
-        "tsk".into(),
+        "sheeptsk".into(),
         "trash".into(),
         "restore".into(),
         "--state-dir".into(),
         dir.to_string_lossy().into_owned(),
     ]);
     assert_eq!(output.code, 2, "a missing operand is usage");
-    let output = cli(vec!["tsk".into(), "trash".into(), "bogus".into()]);
+    let output = cli(vec!["sheeptsk".into(), "trash".into(), "bogus".into()]);
     assert_eq!(output.code, 2, "an unknown trash action is usage");
-    let output = cli(vec!["tsk".into(), "trash".into(), "--help".into()]);
+    let output = cli(vec!["sheeptsk".into(), "trash".into(), "--help".into()]);
     assert_eq!(output.code, 0, "trash help exits zero");
     assert!(output.stdout.contains("restore"), "{}", output.stdout);
 }
@@ -211,7 +211,7 @@ fn restore_accepts_the_bare_number_and_the_uuid() {
     // Trash it again, then restore by UUID.
     trash_task(&dir, "one", "two");
     let output = cli(vec![
-        "tsk".into(),
+        "sheeptsk".into(),
         "trash".into(),
         "restore".into(),
         deleted_id.to_string(),
@@ -317,7 +317,7 @@ fn restore_notice_by_uuid_prints_n_id_and_does_not_panic() {
     let notice_id = state
         .create_notice(
             "announce.1",
-            "What's new in tsk",
+            "What's new in sheeptsk",
             Some("notes".into()),
             HumanStatus::Ready,
             TaskScope::Global,
@@ -338,7 +338,7 @@ fn restore_notice_by_uuid_prints_n_id_and_does_not_panic() {
     let output = restore(&dir, &notice_id.to_string());
     assert_eq!(output.code, 0, "{}", output.stderr);
     assert!(
-        output.stdout.contains("N1") && output.stdout.contains("What's new in tsk"),
+        output.stdout.contains("N1") && output.stdout.contains("What's new in sheeptsk"),
         "restore paints the notice id:\n{}",
         output.stdout
     );

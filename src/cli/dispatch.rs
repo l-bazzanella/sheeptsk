@@ -114,7 +114,7 @@ mod tests {
 
     #[test]
     fn dispatch_and_clean_hosts_keep_launchers_in_the_given_state_dir() {
-        let dir = std::env::temp_dir().join("tsk-cli-host-state");
+        let dir = std::env::temp_dir().join("sheeptsk-cli-host-state");
         let (state_dir, host) = system_host(Some(dir.clone()));
         assert_eq!(state_dir, dir);
         let launcher = host.launcher_path("w1").expect("launcher path");

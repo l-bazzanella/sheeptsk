@@ -59,7 +59,7 @@ The project picker and the Projects view share one order:
 
 ### Project titles
 
-A project shows under its folder name until you give it a title. A title replaces the folder name everywhere tsk names the project: tabs, picker, Projects view, row labels, and `tsk list`. The footer and `--json` keep the full path.
+A project shows under its folder name until you give it a title. A title replaces the folder name everywhere sheeptsk names the project: tabs, picker, Projects view, row labels, and `sheeptsk list`. The footer and `--json` keep the full path.
 
 1. Select the project on the Projects view or in the project picker, and press `ctrl+e`. On a project tab, the palette's **set project title…** opens the picker on that project.
 2. Edit the name in place. The footer shows the project's full path.
@@ -214,16 +214,16 @@ Press `r` on a blocked or review row to reply, or give feedback, right under it.
 
 ### Replies reach a running agent
 
-You can unblock a dispatched task whose agent still runs, or send its review back. Once that is saved, tsk sends your answers to the agent:
+You can unblock a dispatched task whose agent still runs, or send its review back. Once that is saved, sheeptsk sends your answers to the agent:
 
-- An unblock sends every reply you left on the block, oldest first: `[tsk T12 unblocked] <your reply>`. With no reply of yours, a start sends the bare tag and a return to ready sends nothing.
-- A send-back sends every feedback entry of the round, then the failed checks: `[tsk T12 sent back] <feedback> Failed checks: <check>; <check>`.
+- An unblock sends every reply you left on the block, oldest first: `[sheeptsk T12 unblocked] <your reply>`. With no reply of yours, a start sends the bare tag and a return to ready sends nothing.
+- A send-back sends every feedback entry of the round, then the failed checks: `[sheeptsk T12 sent back] <feedback> Failed checks: <check>; <check>`.
 
-Two or more entries are numbered, one per line. Each reply goes out once: one already sent with [`tsk reply --send`](/docs/cli/#reply) is skipped. Saving a reply without unblocking sends nothing.
+Two or more entries are numbered, one per line. Each reply goes out once: one already sent with [`sheeptsk reply --send`](/docs/cli/#reply) is skipped. Saving a reply without unblocking sends nothing.
 
-tsk sends only to the agent it dispatched, named like `t12-claude`. The status row says how it went, for example `started · reply sent to @claude`.
+sheeptsk sends only to the agent it dispatched, named like `t12-claude`. The status row says how it went, for example `started · reply sent to @claude`.
 
-When nothing was sent, the status row says why: the agent is waiting on a prompt, cannot be reached, or is not in its pane. Outside Herdr or Rex nothing is sent. In Rex, tsk sends only to an agent that reports its status and is not waiting on a prompt. Your reply stays on the task either way, and nothing relaunches or retries.
+When nothing was sent, the status row says why: the agent is waiting on a prompt, cannot be reached, or is not in its pane. Outside Herdr or Rex nothing is sent. In Rex, sheeptsk sends only to an agent that reports its status and is not waiting on a prompt. Your reply stays on the task either way, and nothing relaunches or retries.
 
 ## After
 
@@ -234,7 +234,7 @@ Set it with:
 - the task page's **After** field,
 - palette **set after (wait for)…**, for the cursor task or every marked task,
 - `!w T202` in [quick-add](/docs/capture/),
-- [`tsk edit --after`](/docs/cli/#edit).
+- [`sheeptsk edit --after`](/docs/cli/#edit).
 
 Palette **chain marked tasks in order** makes each marked task run after the one marked before it, in one undo step.
 
@@ -259,7 +259,7 @@ The task picker is a search box titled `T12 runs after`, or `3 tasks run after` 
 
 Your first board open adds four starter tasks to the desk, numbered `N1`… instead of `T`. They teach the board by being ordinary tasks: open, peek, change status, archive, or delete them. Done, archive, and delete all dismiss a notice for good.
 
-After an upgrade, one `What's new in tsk` notice can appear in NEEDS YOU, in review. The CLI never shows notices. See [Starter tasks](/docs/storage/#starter-tasks).
+After an upgrade, one `What's new in sheeptsk` notice can appear in NEEDS YOU, in review. The CLI never shows notices. See [Starter tasks](/docs/storage/#starter-tasks).
 
 ## Mouse
 
@@ -317,7 +317,7 @@ Archiving hides a task or project without changing its status. Archive the selec
 
 Archive a project from the project picker with `ctrl+f`. Its **archived** tab lists archived projects: `Enter` views one read-only, and `ctrl+f` or `ctrl+u` restores it. Restoring a project leaves tasks you archived one by one archived. Archived projects are not offered as destinations.
 
-Archiving a project cannot be undone, nor can an archive made with `tsk archive`.
+Archiving a project cannot be undone, nor can an archive made with `sheeptsk archive`.
 
 Launching the board inside an archived project asks whether to restore it. Keeping it archived sends new captures to your desk for that session. The cursor starts on keep, as on any [decision card](/docs/dispatch/#decision-cards).
 

@@ -23,16 +23,16 @@ static CONFIG_TEMP_SEQ: AtomicU64 = AtomicU64::new(0);
 
 /// The commented `config.toml` a full board open seeds. Every profile is commented out, and
 /// the quoted default prompt must stay equal to [`DEFAULT_PROMPT`] (pinned by a test).
-pub const STARTER_CONFIG: &str = r##"# tsk configuration
+pub const STARTER_CONFIG: &str = r##"# sheeptsk configuration
 #
-# tsk writes this file once and never updates it. Every setting, including
+# sheeptsk writes this file once and never updates it. Every setting, including
 # ones added in later versions, is listed at
 # https://gettsk.sh/docs/storage/#configuration
 #
 # Every setting below is commented out: remove the leading # to use one.
-# An unknown key or a bad value makes that table an error: tsk does not use
+# An unknown key or a bad value makes that table an error: sheeptsk does not use
 # it and says why, on the board's status row or where the setting is used.
-# tsk ignores top-level keys and tables it does not know.
+# sheeptsk ignores top-level keys and tables it does not know.
 
 # =============================================================================
 # Agent profiles
@@ -40,7 +40,7 @@ pub const STARTER_CONFIG: &str = r##"# tsk configuration
 
 # Agent profiles let you assign a task to an agent (`@` or `!a name`).
 # In Herdr or Rex, starting an assigned project task (ctrl+s) dispatches it:
-# tsk creates a git worktree for the task, opens a Herdr workspace or Rex
+# sheeptsk creates a git worktree for the task, opens a Herdr workspace or Rex
 # session there, and runs the profile's command. Outside Herdr and Rex, or on
 # a desk task, a start only sets the status.
 #
@@ -53,7 +53,7 @@ pub const STARTER_CONFIG: &str = r##"# tsk configuration
 # A name is lowercase letters, digits, - and ., up to 32 characters, and
 # starts with a letter or digit. Quote a name with dots: [agent."a.b"].
 #
-# tsk adds the prompt as the LAST argument, so the agent must accept its first
+# sheeptsk adds the prompt as the LAST argument, so the agent must accept its first
 # message as a trailing argument (`claude "…"`, `pi "…"`, `codex "…"`).
 #
 # Optional:
@@ -80,29 +80,29 @@ pub const STARTER_CONFIG: &str = r##"# tsk configuration
 #   You were dispatched to T{number} ({title}) in worktree {worktree} on
 #   branch {branch}, based on {base}.
 #
-#   1. Run `tsk guide`, then `tsk list {number} --json`. The task notes are
+#   1. Run `sheeptsk guide`, then `sheeptsk list {number} --json`. The task notes are
 #      your brief.
 #   2. Read the repo's agent instructions (AGENTS.md or CLAUDE.md) if present.
 #   3. Work only on {branch}. Run the project's checks before saying you are
 #      done.
 #   4. Push and open a pull request into {base}. Never merge it.
 #   5. Set the task to review with what you did and what to check:
-#      `tsk status {number} review --on {on} --done "…" --check "…"`, one
+#      `sheeptsk status {number} review --on {on} --done "…" --check "…"`, one
 #      `--check` per thing to verify, adding `--next` for what comes after.
-#      When you need a decision, block it with your question: `tsk status
+#      When you need a decision, block it with your question: `sheeptsk status
 #      {number} blocked --on {on} --why "…"`, adding `--needs` and one
 #      `--option` per choice, then stop. If your notes name someone else to
 #      hand it to, use that name instead of {on}.
 #   6. On a relaunch, first read whichever record closed last (`closed_at`)
-#      in `tsk list {number} --json`: the `replies` of the last `past_blocks`
+#      in `sheeptsk list {number} --json`: the `replies` of the last `past_blocks`
 #      entry, or the `feedback` and failed `checks` of the last `past_reviews`
 #      entry when it was `sent_back`.
-#   7. A message `[tsk T{number} sent back] …` is review feedback, with any
+#   7. A message `[sheeptsk T{number} sent back] …` is review feedback, with any
 #      failed checks: address it, then set review again.
 #   8. Never set the task to done; the person who reviews it does.
 # =============================================================================
 
-# `tsk dispatch T12 --show-prompt` shows exactly what an agent gets.
+# `sheeptsk dispatch T12 --show-prompt` shows exactly what an agent gets.
 
 # =============================================================================
 # Examples using the default prompt
@@ -121,8 +121,8 @@ pub const STARTER_CONFIG: &str = r##"# tsk configuration
 # [agent.builder]
 # command = ["pi", "--model", "xai/grok-4.7", "--thinking", "high"]
 # [agent.builder.env]
-# GIT_AUTHOR_NAME = "builder (via tsk)"
-# GIT_COMMITTER_NAME = "builder (via tsk)"
+# GIT_AUTHOR_NAME = "builder (via sheeptsk)"
+# GIT_COMMITTER_NAME = "builder (via sheeptsk)"
 
 # =============================================================================
 # Examples with their own prompt
@@ -139,7 +139,7 @@ pub const STARTER_CONFIG: &str = r##"# tsk configuration
 # {steps}
 #
 # Keep the change small, commit on {branch}, open a pull request into {base},
-# then set the task to review with `tsk status {number} review --on {on}`.
+# then set the task to review with `sheeptsk status {number} review --on {on}`.
 # """
 
 # =============================================================================
@@ -155,7 +155,7 @@ pub const STARTER_CONFIG: &str = r##"# tsk configuration
 # On Windows (preview)
 # =============================================================================
 
-# tsk starts the agent through Windows PowerShell, so `command` may name an
+# sheeptsk starts the agent through Windows PowerShell, so `command` may name an
 # .exe or the .ps1 shim npm installs (pi, codex). Write Windows paths as
 # literal strings ('...') so their backslashes stay as typed.
 # [agent.claude-win]
@@ -172,7 +172,7 @@ pub const STARTER_CONFIG: &str = r##"# tsk configuration
 #                  `you` (the default), an agent profile's name, or any
 #                  other name. A task handed to anyone but you stays out of
 #                  NEEDS YOU until someone hands it on, e.g.
-#                  `tsk edit T12 --on you`.
+#                  `sheeptsk edit T12 --on you`.
 #   prompt_append  added after the prompt, before the profile's own
 #                  `prompt_append`
 # [project."~/code/my-app"]
@@ -183,7 +183,7 @@ pub const STARTER_CONFIG: &str = r##"# tsk configuration
 # Global config
 # =============================================================================
 
-# `m` on the cleanup card (or `tsk status T12 done --merge`) merges the task's
+# `m` on the cleanup card (or `sheeptsk status T12 done --merge`) merges the task's
 # open pull request with the GitHub CLI (`gh`), then marks the task done and
 # cleans up.
 #   method  "merge" (the default), "squash", or "rebase"
@@ -226,10 +226,10 @@ pub const STARTER_CONFIG: &str = r##"# tsk configuration
 # =============================================================================
 
 # Backups copy tsk.json and this file (without `env` values) to a git
-# repository, using your own `git` and its credentials. `tsk backup setup`
-# makes a private GitHub repository with `gh`; `tsk backup add <git-url>` adds
-# any other. Both write an entry like the one below. `tsk backup list` shows
-# how each went, and `tsk restore` puts a version back. Backups hold your task
+# repository, using your own `git` and its credentials. `sheeptsk backup setup`
+# makes a private GitHub repository with `gh`; `sheeptsk backup add <git-url>` adds
+# any other. Both write an entry like the one below. `sheeptsk backup list` shows
+# how each went, and `sheeptsk restore` puts a version back. Backups hold your task
 # notes: keep the repository private.
 #   kind   optional; "git" is the only kind
 #   url    the repository to push to (required)
@@ -237,7 +237,7 @@ pub const STARTER_CONFIG: &str = r##"# tsk configuration
 #          save or full board open 24 hours after the last backup
 # [[backup]]
 # kind = "git"
-# url = "git@github.com:you/tsk-backup.git"
+# url = "git@github.com:you/sheeptsk-backup.git"
 # every = "save"
 "##;
 
@@ -335,13 +335,13 @@ pub(crate) fn write_config(state_dir: &Path, content: &str) -> io::Result<()> {
 /// worktree, which dispatch guarantees (non-git projects refuse before rendering).
 pub const DEFAULT_PROMPT: &str = "You were dispatched to T{number} ({title}) in worktree {worktree} on branch {branch}, based on {base}.
 
-1. Run `tsk guide`, then `tsk list {number} --json`. The task notes are your brief.
+1. Run `sheeptsk guide`, then `sheeptsk list {number} --json`. The task notes are your brief.
 2. Read the repo's agent instructions (AGENTS.md or CLAUDE.md) if present.
 3. Work only on {branch}. Run the project's checks before saying you are done.
 4. Push and open a pull request into {base}. Never merge it.
-5. Set the task to review with what you did and what to check: `tsk status {number} review --on {on} --done \"…\" --check \"…\"`, one `--check` per thing to verify, adding `--next` for what comes after. When you need a decision, block it with your question: `tsk status {number} blocked --on {on} --why \"…\"`, adding `--needs` and one `--option` per choice, then stop. If your notes name someone else to hand it to, use that name instead of {on}.
-6. On a relaunch, first read whichever record closed last (`closed_at`) in `tsk list {number} --json`: the `replies` of the last `past_blocks` entry, or the `feedback` and failed `checks` of the last `past_reviews` entry when it was `sent_back`.
-7. A message `[tsk T{number} sent back] …` is review feedback, with any failed checks: address it, then set review again.
+5. Set the task to review with what you did and what to check: `sheeptsk status {number} review --on {on} --done \"…\" --check \"…\"`, one `--check` per thing to verify, adding `--next` for what comes after. When you need a decision, block it with your question: `sheeptsk status {number} blocked --on {on} --why \"…\"`, adding `--needs` and one `--option` per choice, then stop. If your notes name someone else to hand it to, use that name instead of {on}.
+6. On a relaunch, first read whichever record closed last (`closed_at`) in `sheeptsk list {number} --json`: the `replies` of the last `past_blocks` entry, or the `feedback` and failed `checks` of the last `past_reviews` entry when it was `sent_back`.
+7. A message `[sheeptsk T{number} sent back] …` is review feedback, with any failed checks: address it, then set review again.
 8. Never set the task to done; the person who reviews it does.";
 
 /// All agent profiles loaded from one state directory.
@@ -376,7 +376,7 @@ impl AgentProfiles {
             Some(item) => parse_projects(item)?,
         };
         // Other top-level keys are settings for other features, possibly from a newer
-        // binary: ignore them so an older tsk still reads its profiles.
+        // binary: ignore them so an older sheeptsk still reads its profiles.
         let Some(agents) = document.get("agent") else {
             return Ok(Self {
                 profiles: BTreeMap::new(),
@@ -599,7 +599,7 @@ impl RenderedLaunch {
     pub fn shell_script(&self, launcher: &str) -> String {
         let login = format!("/bin/sh \"{launcher}\" login");
         let mut script = format!(
-            "# tsk dispatch launcher: runs once in your login shell, then deletes itself.\n\
+            "# sheeptsk dispatch launcher: runs once in your login shell, then deletes itself.\n\
              if [ \"${{1-}}\" != login ]; then\n    \
              exec \"${{SHELL:-/bin/sh}}\" -l -c {}\n\
              fi\n\
@@ -637,7 +637,7 @@ impl RenderedLaunch {
     /// safe for task text, so the program resolves only to an executable or a PowerShell
     /// script; a name that finds nothing else refuses in the pane and starts nothing.
     pub fn powershell_script(&self) -> String {
-        let text = |value: &str| format!("(TskText '{}')", base64_text(value));
+        let text = |value: &str| format!("(SheepTskText '{}')", base64_text(value));
         let mut script = String::from(POWERSHELL_PRELUDE);
         for (key, value) in &self.env {
             script.push_str(&format!(
@@ -647,12 +647,12 @@ impl RenderedLaunch {
             ));
         }
         let (program, arguments) = self.argv.split_first().expect("argv has a program");
-        script.push_str(&format!("$TskCommand = TskProgram {}\n", text(program)));
-        script.push_str("$TskArguments = @(\n");
+        script.push_str(&format!("$SheepTskCommand = SheepTskProgram {}\n", text(program)));
+        script.push_str("$SheepTskArguments = @(\n");
         for argument in arguments {
-            script.push_str(&format!("    (TskArgument {})\n", text(argument)));
+            script.push_str(&format!("    (SheepTskArgument {})\n", text(argument)));
         }
-        script.push_str(")\n& $TskCommand @TskArguments\nexit $LASTEXITCODE\n");
+        script.push_str(")\n& $SheepTskCommand @SheepTskArguments\nexit $LASTEXITCODE\n");
         script
     }
 }
@@ -676,37 +676,37 @@ pub fn unix_env_refusal(env: &BTreeMap<String, String>) -> Option<String> {
     })
 }
 
-/// The fixed head of every PowerShell launcher. `TskArgument` escapes one argument the way
+/// The fixed head of every PowerShell launcher. `SheepTskArgument` escapes one argument the way
 /// the Microsoft C runtime parses a command line: backslashes before a quote double and the
 /// quote is escaped; trailing backslashes double when PowerShell will wrap the argument in
 /// quotes (it does so for any argument containing whitespace); an empty argument becomes `""`,
 /// which PowerShell would otherwise drop.
-const POWERSHELL_PRELUDE: &str = r#"# tsk dispatch launcher: runs once, then deletes itself.
+const POWERSHELL_PRELUDE: &str = r#"# sheeptsk dispatch launcher: runs once, then deletes itself.
 $ErrorActionPreference = 'Stop'
 Remove-Item -LiteralPath $PSCommandPath -Force -ErrorAction SilentlyContinue
-function TskText([string]$Value) {
+function SheepTskText([string]$Value) {
     [Text.Encoding]::UTF8.GetString([Convert]::FromBase64String($Value))
 }
-function TskArgument([string]$Value) {
+function SheepTskArgument([string]$Value) {
     if ($Value.Length -eq 0) { return '""' }
     $Value = [regex]::Replace($Value, '(\\*)"', '$1$1\"')
     if ($Value -match '\s') { $Value = [regex]::Replace($Value, '(\\+)$', '$1$1') }
     $Value
 }
-function TskProgram([string]$Name) {
+function SheepTskProgram([string]$Name) {
     $Found = @(Get-Command -Name $Name -All -CommandType Application, ExternalScript -ErrorAction SilentlyContinue)
     $Safe = @($Found | Where-Object { $_.Path -notmatch '\.(cmd|bat)$' })
     if ($Safe.Count -gt 0) { return $Safe[0] }
     if ($Found.Count -gt 0) {
-        [Console]::Error.WriteLine("tsk: not starting ${Name}: it resolves only to the batch file $($Found[0].Path), and cmd.exe would run task text as commands. Point the profile at the agent's .exe or .ps1.")
+        [Console]::Error.WriteLine("sheeptsk: not starting ${Name}: it resolves only to the batch file $($Found[0].Path), and cmd.exe would run task text as commands. Point the profile at the agent's .exe or .ps1.")
     } else {
-        [Console]::Error.WriteLine("tsk: not starting ${Name}: no program or PowerShell script has that name.")
+        [Console]::Error.WriteLine("sheeptsk: not starting ${Name}: no program or PowerShell script has that name.")
     }
     exit 1
 }
 "#;
 
-/// The batch file `program` resolves to when `TskProgram` would find only batch files for it,
+/// The batch file `program` resolves to when `SheepTskProgram` would find only batch files for it,
 /// so dispatch can refuse before it creates anything. It searches like `Get-Command`: the
 /// `;`-separated `path`, the name as given and under each `pathext` extension and `.ps1`, or
 /// an absolute path itself. `None` when it finds an executable or a PowerShell script, when
@@ -1279,7 +1279,7 @@ mod tests {
     impl TempDir {
         fn new(label: &str) -> Self {
             let path = std::env::temp_dir().join(format!(
-                "tsk-agents-{label}-{}-{}",
+                "sheeptsk-agents-{label}-{}-{}",
                 std::process::id(),
                 SEQ.fetch_add(1, Ordering::Relaxed)
             ));
@@ -1341,8 +1341,8 @@ mod tests {
             title: "Load profiles",
             notes: "First line\nSecond line",
             steps: "[ ] parse\n[x] validate",
-            worktree: "/tmp/tsk-t101",
-            branch: "tsk/t101-load-profiles",
+            worktree: "/tmp/sheeptsk-t101",
+            branch: "sheeptsk/t101-load-profiles",
             base: "dispatch",
         }
     }
@@ -1783,8 +1783,8 @@ command = ["pi"]
                 "Load profiles",
                 "First line\nSecond line",
                 "[ ] parse\n[x] validate",
-                "/tmp/tsk-t101",
-                "tsk/t101-load-profiles",
+                "/tmp/sheeptsk-t101",
+                "sheeptsk/t101-load-profiles",
                 "{prompt}",
                 "{unknown}",
                 "Task T101\nFirst line\nSecond line\n[ ] parse\n[x] validate",
@@ -1825,7 +1825,7 @@ command = ["pi"]
             rendered.argv,
             ["pi", "--model", "opus", "Review T101: Load profiles"]
         );
-        assert!(!rendered.argv.last().expect("prompt").contains("tsk guide"));
+        assert!(!rendered.argv.last().expect("prompt").contains("sheeptsk guide"));
     }
 
     #[test]
@@ -1840,22 +1840,22 @@ command = ["pi"]
         let rendered = profile.render(&context(), None);
         assert_eq!(
             rendered.argv.last().expect("appended prompt"),
-            "You were dispatched to T101 (Load profiles) in worktree /tmp/tsk-t101 on branch \
-tsk/t101-load-profiles, based on dispatch.
+            "You were dispatched to T101 (Load profiles) in worktree /tmp/sheeptsk-t101 on branch \
+sheeptsk/t101-load-profiles, based on dispatch.
 
-1. Run `tsk guide`, then `tsk list 101 --json`. The task notes are your brief.
+1. Run `sheeptsk guide`, then `sheeptsk list 101 --json`. The task notes are your brief.
 2. Read the repo's agent instructions (AGENTS.md or CLAUDE.md) if present.
-3. Work only on tsk/t101-load-profiles. Run the project's checks before saying you are done.
+3. Work only on sheeptsk/t101-load-profiles. Run the project's checks before saying you are done.
 4. Push and open a pull request into dispatch. Never merge it.
-5. Set the task to review with what you did and what to check: `tsk status 101 review --on you \
+5. Set the task to review with what you did and what to check: `sheeptsk status 101 review --on you \
 --done \"…\" --check \"…\"`, one `--check` per thing to verify, adding `--next` for what comes \
-after. When you need a decision, block it with your question: `tsk status 101 blocked --on you \
+after. When you need a decision, block it with your question: `sheeptsk status 101 blocked --on you \
 --why \"…\"`, adding `--needs` and one `--option` per choice, then stop. If your notes name someone \
 else to hand it to, use that name instead of you.
-6. On a relaunch, first read whichever record closed last (`closed_at`) in `tsk list 101 --json`: \
+6. On a relaunch, first read whichever record closed last (`closed_at`) in `sheeptsk list 101 --json`: \
 the `replies` of the last `past_blocks` entry, or the `feedback` and failed `checks` of the last \
 `past_reviews` entry when it was `sent_back`.
-7. A message `[tsk T101 sent back] …` is review feedback, with any failed checks: address it, \
+7. A message `[sheeptsk T101 sent back] …` is review feedback, with any failed checks: address it, \
 then set review again.
 8. Never set the task to done; the person who reviews it does."
         );
@@ -1882,12 +1882,12 @@ then set review again.
                 .expect("prompt")
         };
         let default = render_template(DEFAULT_PROMPT, &context(), "coordinator");
-        assert!(default.contains("`tsk status 101 review --on coordinator --done"));
+        assert!(default.contains("`sheeptsk status 101 review --on coordinator --done"));
 
         assert_eq!(
             prompt("extra", Some(project)),
             format!(
-                "{default}\n\nProject: T101 to coordinator.\n\nProfile: tsk/t101-load-profiles."
+                "{default}\n\nProject: T101 to coordinator.\n\nProfile: sheeptsk/t101-load-profiles."
             )
         );
         assert_eq!(
@@ -1912,7 +1912,7 @@ then set review again.
         assert_eq!(
             prompt("extra", None),
             format!(
-                "{}\n\nProfile: tsk/t101-load-profiles.",
+                "{}\n\nProfile: sheeptsk/t101-load-profiles.",
                 render_template(DEFAULT_PROMPT, &context(), "you")
             )
         );
@@ -1976,11 +1976,11 @@ then set review again.
 
         let home = crate::scope::expand_home("~");
         if home != "~" {
-            let key = "~/tsk-project-key-test";
+            let key = "~/sheeptsk-project-key-test";
             assert_eq!(
                 found(
                     &settings(key),
-                    &Path::new(&home).join("tsk-project-key-test")
+                    &Path::new(&home).join("sheeptsk-project-key-test")
                 )
                 .as_deref(),
                 Some("lead")
@@ -2003,7 +2003,7 @@ then set review again.
     }
 
     /// Run a Unix launcher the way a pane does: `pane -c '<typed line>'`, with `SHELL` set to
-    /// `login`. A fake agent in `login-bin` records its arguments and whether `TSK_TEST_KEY`
+    /// `login`. A fake agent in `login-bin` records its arguments and whether `SHEEPTSK_TEST_KEY`
     /// arrived; `bare` names it without its directory, for the login shell's PATH to find.
     #[cfg(unix)]
     fn run_unix_launcher(
@@ -2016,25 +2016,25 @@ then set review again.
         use std::os::unix::fs::PermissionsExt;
         let bin = dir.path().join("login-bin");
         fs::create_dir_all(&bin).expect("login bin");
-        let agent = bin.join("tsk-test-agent");
+        let agent = bin.join("sheeptsk-test-agent");
         fs::write(
             &agent,
-            "#!/bin/sh\nfor argument; do printf '%s\\0' \"$argument\"; done > \"$TSK_TEST_OUT\"\n\
-             printf '%s' \"${TSK_TEST_KEY+set}\" > \"$TSK_TEST_OUT.env\"\n",
+            "#!/bin/sh\nfor argument; do printf '%s\\0' \"$argument\"; done > \"$SHEEPTSK_TEST_OUT\"\n\
+             printf '%s' \"${SHEEPTSK_TEST_KEY+set}\" > \"$SHEEPTSK_TEST_OUT.env\"\n",
         )
         .expect("agent");
         fs::set_permissions(&agent, fs::Permissions::from_mode(0o755)).expect("chmod");
         let profile = AgentProfile {
             command: vec![
                 match bare {
-                    true => "tsk-test-agent".into(),
+                    true => "sheeptsk-test-agent".into(),
                     false => agent.to_string_lossy().into_owned(),
                 },
                 "{title}".into(),
             ],
             prompt: Some("Do T{number}: {title}".into()),
             prompt_append: None,
-            env: [("TSK_TEST_KEY".to_string(), "secret value".to_string())].into(),
+            env: [("SHEEPTSK_TEST_KEY".to_string(), "secret value".to_string())].into(),
         };
         let rendered = profile.render(&RenderContext { title, ..context() }, None);
         let launchers = dir.path().join("launchers");
@@ -2051,8 +2051,8 @@ then set review again.
             .env("SHELL", login)
             .env("HOME", dir.path())
             .env("ZDOTDIR", dir.path())
-            .env("TSK_TEST_OUT", &out)
-            .env_remove("TSK_TEST_KEY")
+            .env("SHEEPTSK_TEST_OUT", &out)
+            .env_remove("SHEEPTSK_TEST_KEY")
             .status()
             .expect("run pane shell");
         assert!(status.success(), "{pane} / {login}: {status}");
@@ -2124,7 +2124,7 @@ then set review again.
             fs::write(
                 &login,
                 format!(
-                    "#!/bin/sh\nprintf '%s\\0' \"$@\" > \"$TSK_TEST_OUT.login\"\n\
+                    "#!/bin/sh\nprintf '%s\\0' \"$@\" > \"$SHEEPTSK_TEST_OUT.login\"\n\
                      [ \"$1\" = -l ] && [ \"$2\" = -c ] || exit 9\n\
                      PATH='{}/login-bin':\"$PATH\"\nexport PATH\nexec /bin/sh -c \"$3\"\n",
                     dir.path().display()
@@ -2194,7 +2194,7 @@ then set review again.
         }
     }
 
-    /// Like `TskProgram`: only a name whose every match is a batch file is batch-only, in
+    /// Like `SheepTskProgram`: only a name whose every match is a batch file is batch-only, in
     /// `PATH` order; an executable or `.ps1` anywhere, or no match at all, is left to the pane.
     #[test]
     fn batch_only_program_finds_a_name_that_resolves_only_to_batch_files() {
@@ -2255,13 +2255,13 @@ then set review again.
             prompt_append: None,
             env: [(
                 "GIT_AUTHOR_NAME".to_string(),
-                "a \"b\" (via tsk)".to_string(),
+                "a \"b\" (via sheeptsk)".to_string(),
             )]
             .into(),
         };
         let rendered = profile.render(
             &RenderContext {
-                worktree: r"C:\Users\Some One\.herdr\worktrees\app\tsk-t101",
+                worktree: r"C:\Users\Some One\.herdr\worktrees\app\sheeptsk-t101",
                 ..context()
             },
             None,
@@ -2271,7 +2271,7 @@ then set review again.
         assert!(script.is_ascii(), "{script}");
         assert!(script.starts_with(POWERSHELL_PRELUDE));
         let values = script
-            .split("(TskText '")
+            .split("(SheepTskText '")
             .skip(1)
             .map(|rest| {
                 let encoded = &rest[..rest.find('\'').expect("closing quote")];
@@ -2282,19 +2282,19 @@ then set review again.
             values,
             [
                 "GIT_AUTHOR_NAME",
-                "a \"b\" (via tsk)",
+                "a \"b\" (via sheeptsk)",
                 "claude",
                 "--add-dir",
-                r"C:\Users\Some One\.herdr\worktrees\app\tsk-t101",
+                r"C:\Users\Some One\.herdr\worktrees\app\sheeptsk-t101",
                 "Don't \"quote\" $HOME %PATH% `x`; T101\ncafé",
             ]
         );
         assert_eq!(
-            script.matches("(TskArgument ").count(),
+            script.matches("(SheepTskArgument ").count(),
             3,
             "program is not an argument"
         );
-        assert!(script.ends_with("& $TskCommand @TskArguments\nexit $LASTEXITCODE\n"));
+        assert!(script.ends_with("& $SheepTskCommand @SheepTskArguments\nexit $LASTEXITCODE\n"));
     }
 
     /// The default prompt as the starter file quotes it, unwrapped: `#   ` prefixes stripped,
@@ -2418,7 +2418,7 @@ then set review again.
             .starts_with("Fix T{number}: {title}\n\n{notes}"));
         assert_eq!(
             profiles.get("builder").expect("env example").env["GIT_AUTHOR_NAME"],
-            "builder (via tsk)"
+            "builder (via sheeptsk)"
         );
         assert!(profiles.get("codex").expect("codex").prompt.is_none());
     }

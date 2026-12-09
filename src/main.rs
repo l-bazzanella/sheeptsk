@@ -1,27 +1,27 @@
-//! tsk binary entry.
+//! sheeptsk binary entry.
 
 use std::io::{self, IsTerminal, Write};
 use std::process::ExitCode;
 
-use tsk_tui::cli::router::{route, Surface};
+use sheeptsk_tui::cli::router::{route, Surface};
 
 fn main() -> ExitCode {
     let args: Vec<String> = std::env::args().collect();
-    // Saves and board opens of this binary may start a detached `tsk backup run`.
-    tsk_tui::backup::enable_background_backups();
-    match route(&args, std::env::var(tsk_tui::app::MODE_ENV).ok().as_deref()) {
+    // Saves and board opens of this binary may start a detached `sheeptsk backup run`.
+    sheeptsk_tui::backup::enable_background_backups();
+    match route(&args, std::env::var(sheeptsk_tui::app::MODE_ENV).ok().as_deref()) {
         Surface::FindBoardPane => find_board_main(false),
         Surface::FindBoardTab => find_board_main(true),
         Surface::NameAgent => {
-            tsk_tui::dispatch::name_agent(&args[2], &args[3]);
+            sheeptsk_tui::dispatch::name_agent(&args[2], &args[3]);
             ExitCode::SUCCESS
         }
         Surface::GlobalHelp => {
-            print!("{}", tsk_tui::cli::presenter::top_level_help());
+            print!("{}", sheeptsk_tui::cli::presenter::top_level_help());
             ExitCode::SUCCESS
         }
         Surface::Version => {
-            println!("tsk {}", env!("CARGO_PKG_VERSION"));
+            println!("sheeptsk {}", env!("CARGO_PKG_VERSION"));
             ExitCode::SUCCESS
         }
         Surface::Usage => usage_exit(),
@@ -41,10 +41,10 @@ fn main() -> ExitCode {
         | Surface::Restore
         | Surface::Archive
         | Surface::Unarchive
-        | Surface::Project => match tsk_tui::store::require_home_or_override(&args) {
+        | Surface::Project => match sheeptsk_tui::store::require_home_or_override(&args) {
             Ok(()) => headless_main(args),
             Err(message) => {
-                eprintln!("tsk: {message}");
+                eprintln!("sheeptsk: {message}");
                 ExitCode::from(1)
             }
         },
@@ -52,10 +52,10 @@ fn main() -> ExitCode {
         // `capture --help` is reference text like every other verb's: the headless runner owns it.
         Surface::Capture if args.len() == 3 && args[2] == "--help" => headless_main(args),
         Surface::Capture => {
-            match tsk_tui::cli::router::capture_state_dir(args.get(2..).unwrap_or_default()) {
+            match sheeptsk_tui::cli::router::capture_state_dir(args.get(2..).unwrap_or_default()) {
                 Ok(_) => board_main(args),
                 Err(reason) => {
-                    eprint!("{}", tsk_tui::cli::presenter::capture_usage(&reason).stderr);
+                    eprint!("{}", sheeptsk_tui::cli::presenter::capture_usage(&reason).stderr);
                     ExitCode::from(2)
                 }
             }
@@ -65,20 +65,20 @@ fn main() -> ExitCode {
 }
 
 fn board_main(args: Vec<String>) -> ExitCode {
-    match tsk_tui::store::require_home_or_override(&args)
+    match sheeptsk_tui::store::require_home_or_override(&args)
         .map_err(|message| message.into())
-        .and_then(|()| tsk_tui::run(args))
+        .and_then(|()| sheeptsk_tui::run(args))
     {
         Ok(()) => ExitCode::SUCCESS,
         Err(err) => {
-            eprintln!("tsk: {err}");
+            eprintln!("sheeptsk: {err}");
             ExitCode::from(1)
         }
     }
 }
 
 fn usage_exit() -> ExitCode {
-    eprintln!("usage: tsk [capture] | <command> [args] | help [<command>] | --help | --version");
+    eprintln!("usage: sheeptsk [capture] | <command> [args] | help [<command>]\n       sheeptsk --help | --version");
     ExitCode::from(2)
 }
 
@@ -88,18 +88,18 @@ fn update_main(args: &[String]) -> ExitCode {
         return headless_main(args.to_vec());
     }
     if args.len() != 2 {
-        eprintln!("usage: tsk update");
+        eprintln!("usage: sheeptsk update");
         return ExitCode::from(2);
     }
 
-    match tsk_tui::cli::update::run() {
-        Ok(tsk_tui::cli::update::UpdateOutcome::Homebrew) => {
-            println!("tsk was installed with Homebrew. Run:\n  brew update && brew upgrade tsk");
+    match sheeptsk_tui::cli::update::run() {
+        Ok(sheeptsk_tui::cli::update::UpdateOutcome::Homebrew) => {
+            println!("sheeptsk was installed with Homebrew. Run:\n  brew update && brew upgrade sheeptsk");
             ExitCode::SUCCESS
         }
-        Ok(tsk_tui::cli::update::UpdateOutcome::Installed) => ExitCode::SUCCESS,
+        Ok(sheeptsk_tui::cli::update::UpdateOutcome::Installed) => ExitCode::SUCCESS,
         Err(error) => {
-            eprintln!("tsk update: {error}");
+            eprintln!("sheeptsk update: {error}");
             ExitCode::from(1)
         }
     }
@@ -114,7 +114,7 @@ fn headless_main(args: Vec<String>) -> ExitCode {
         .flatten()
         .map(|(columns, _)| usize::from(columns))
         .filter(|width| *width > 0);
-    let output = tsk_tui::cli::run_with_terminal_width(args, stdin, stdin_is_tty, terminal_width);
+    let output = sheeptsk_tui::cli::run_with_terminal_width(args, stdin, stdin_is_tty, terminal_width);
     if io::stdout().write_all(output.stdout.as_bytes()).is_err() {
         return ExitCode::from(1);
     }
@@ -128,9 +128,9 @@ fn headless_main(args: Vec<String>) -> ExitCode {
 /// Read herdr `pane list` JSON; print the first Tasks pane or its tab, or exit 1.
 fn find_board_main(tab: bool) -> ExitCode {
     let result = if tab {
-        tsk_tui::board_pane::find_board_tab_from_stdin()
+        sheeptsk_tui::board_pane::find_board_tab_from_stdin()
     } else {
-        tsk_tui::find_board_pane_from_stdin()
+        sheeptsk_tui::find_board_pane_from_stdin()
     };
     match result {
         Ok(Some(id)) => {
@@ -146,7 +146,7 @@ fn find_board_main(tab: bool) -> ExitCode {
             } else {
                 "--find-board-pane"
             };
-            eprintln!("tsk {flag}: {err}");
+            eprintln!("sheeptsk {flag}: {err}");
             ExitCode::from(1)
         }
     }

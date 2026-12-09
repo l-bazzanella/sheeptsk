@@ -7,14 +7,14 @@ use ratatui::backend::TestBackend;
 use ratatui::layout::Rect;
 use ratatui::style::Modifier;
 use ratatui::Terminal;
-use tsk_tui::domain::{DomainState, HumanStatus, ProvenanceOrigin, TaskScope};
-use tsk_tui::ui::board::{
+use sheeptsk_tui::domain::{DomainState, HumanStatus, ProvenanceOrigin, TaskScope};
+use sheeptsk_tui::ui::board::{
     apply_intent, board_hit_map, draw_board, BoardInputMode, BoardModel, IntentOutcome,
     SHIFT_ENTER_AS_CTRL_J_HINT,
 };
-use tsk_tui::ui::capture::CaptureField;
-use tsk_tui::ui::input::{map_board_form_key, map_key, map_task_form_key, BoardIntent};
-use tsk_tui::ui::render::QueueHitTarget;
+use sheeptsk_tui::ui::capture::CaptureField;
+use sheeptsk_tui::ui::input::{map_board_form_key, map_key, map_task_form_key, BoardIntent};
+use sheeptsk_tui::ui::render::QueueHitTarget;
 
 const THIS_REPO: &str = "/repos/app";
 
@@ -560,7 +560,7 @@ fn task_form_unifies_palette_field_routes_scope_dropdown_and_atomic_save() {
     apply_intent(
         &mut domain,
         &mut model,
-        BoardIntent::SelectNavTab(tsk_tui::ui::queue::NavTab::Desk),
+        BoardIntent::SelectNavTab(sheeptsk_tui::ui::queue::NavTab::Desk),
         None,
     )
     .expect("move to the desk");
@@ -685,7 +685,7 @@ fn task_page_scope_dropdown_sits_above_the_footer_with_short_names() {
         .iter()
         .enumerate()
         .filter(|(_, row)| {
-            row.contains("tsk") || row.contains("other-project") || row.contains("desk")
+            row.contains("sheeptsk") || row.contains("other-project") || row.contains("desk")
         })
         .collect();
     assert!(
@@ -1708,14 +1708,14 @@ fn title_edit_on_an_archived_task_persists_and_keeps_the_flag() {
     domain.archive_task(id).expect("archive it");
     // Persist first so the task carries a number like a real session's rows do.
     let dir = std::env::temp_dir().join(format!(
-        "tsk-edit-archived-{}-{}",
+        "sheeptsk-edit-archived-{}-{}",
         std::process::id(),
         std::time::SystemTime::now()
             .duration_since(std::time::UNIX_EPOCH)
             .expect("clock")
             .as_nanos()
     ));
-    let store = tsk_tui::store::TaskStore::new(&dir);
+    let store = sheeptsk_tui::store::TaskStore::new(&dir);
     store.save(&domain).expect("seed store");
     domain = store.load().expect("reload persisted");
     let mut model = BoardModel::from_domain(&domain, Some(PathBuf::from(THIS_REPO)));
@@ -1812,7 +1812,7 @@ fn task_page_scope_dropdown_omits_archived_projects_but_keeps_the_current_scope(
 
     // A form whose initial scope IS the archived project keeps it as the current value
     // (the stranded task's own scope is never dropped from under it).
-    let snapshot = tsk_tui::context::InvocationSnapshot {
+    let snapshot = sheeptsk_tui::context::InvocationSnapshot {
         default_scope: project("/repos/filed"),
         this_repo: Some(PathBuf::from("/repos/filed")),
         title_prefill: None,
@@ -2359,10 +2359,10 @@ fn page_edit_sets_the_due_day_with_a_paper_trail_entry_and_empty_clears_it() {
     let task = domain.get(id).expect("task");
     assert_eq!(task.due.as_deref(), Some("2026-11-30"));
     let edited = task.history.last().expect("edited event");
-    assert_eq!(edited.kind, tsk_tui::domain::TaskEventKind::Edited);
+    assert_eq!(edited.kind, sheeptsk_tui::domain::TaskEventKind::Edited);
     assert_eq!(
         edited.detail.as_ref().map(|detail| detail.fields.clone()),
-        Some(vec![tsk_tui::domain::EditedField::Due]),
+        Some(vec![sheeptsk_tui::domain::EditedField::Due]),
         "one save, one edited event naming the due day"
     );
     model.sync_from_domain(&domain);

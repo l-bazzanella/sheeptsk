@@ -54,7 +54,7 @@ fn refresh_explicit_remote(project: &Path, base: &str) -> Option<(String, Result
         return None;
     }
     let remote = remote_for_ref(project, base)?;
-    // The fetch window only covers refs already on disk: a branch named before tsk has
+    // The fetch window only covers refs already on disk: a branch named before sheeptsk has
     // seen it (pushed seconds ago) always gets a real fetch.
     let result = if branch_ref(project, base).is_ok() {
         fetch_remote(project, &remote)
@@ -75,7 +75,7 @@ pub(crate) const NETWORK_TIMEOUT: std::time::Duration = std::time::Duration::fro
 /// deadlines are the constants. Caller-chosen deadlines (`git_process_output_timeout`) are
 /// never stretched.
 #[doc(hidden)]
-pub const STRETCH_DEADLINES_ENV: &str = "TSK_TEST_STRETCH_GIT_DEADLINES";
+pub const STRETCH_DEADLINES_ENV: &str = "SHEEPTSK_TEST_STRETCH_GIT_DEADLINES";
 
 #[cfg(debug_assertions)]
 mod test_deadlines {
@@ -164,7 +164,7 @@ impl Drop for CapturePath {
 }
 impl Capture {
     fn new() -> Result<Self, String> {
-        let path = std::env::temp_dir().join(format!("tsk-git-{}", uuid::Uuid::new_v4()));
+        let path = std::env::temp_dir().join(format!("sheeptsk-git-{}", uuid::Uuid::new_v4()));
         let mut options = std::fs::OpenOptions::new();
         options.read(true).write(true).create_new(true);
         #[cfg(unix)]
@@ -211,18 +211,18 @@ fn stop_tree(child: &mut std::process::Child, tree: &ProcessTree) {
 /// Everything a spawned process starts, so a timeout stops the whole tree. On Unix the
 /// process group does this; on Windows a Job Object holds the child from just after spawn
 /// (a grandchild started in that instant escapes it). Closing the job's last handle kills
-/// whatever is still in it, so a crashed tsk leaves no stuck Git behind either, unless the
-/// tree is meant to outlive tsk.
+/// whatever is still in it, so a crashed sheeptsk leaves no stuck Git behind either, unless the
+/// tree is meant to outlive sheeptsk.
 struct ProcessTree {
     #[cfg(windows)]
     job: Option<job::Job>,
 }
 
 impl ProcessTree {
-    fn contain(_child: &std::process::Child, _outlive_tsk: bool) -> Self {
+    fn contain(_child: &std::process::Child, _outlive_sheeptsk: bool) -> Self {
         Self {
             #[cfg(windows)]
-            job: job::Job::contain(_child, !_outlive_tsk),
+            job: job::Job::contain(_child, !_outlive_sheeptsk),
         }
     }
 
@@ -326,8 +326,8 @@ fn run_git_env(
     envs: &[(&str, &str)],
     timeout: std::time::Duration,
     capture: bool,
-    // Some: the Git tree outlives tsk, and the callback runs once it has started.
-    outlive_tsk: Option<&mut dyn FnMut()>,
+    // Some: the Git tree outlives sheeptsk, and the callback runs once it has started.
+    outlive_sheeptsk: Option<&mut dyn FnMut()>,
 ) -> Result<std::process::Output, String> {
     let mut command = std::process::Command::new("git");
     command
@@ -337,7 +337,7 @@ fn run_git_env(
         .env("GIT_TERMINAL_PROMPT", "0")
         .env("GCM_INTERACTIVE", "never")
         .envs(envs.iter().copied());
-    run_bounded(command, "git", timeout, capture, outlive_tsk)
+    run_bounded(command, "git", timeout, capture, outlive_sheeptsk)
 }
 
 /// Any other program under the same bound as Git: captured output, and at `timeout` its
@@ -355,7 +355,7 @@ fn run_bounded(
     program: &str,
     timeout: std::time::Duration,
     capture: bool,
-    outlive_tsk: Option<&mut dyn FnMut()>,
+    outlive_sheeptsk: Option<&mut dyn FnMut()>,
 ) -> Result<std::process::Output, String> {
     use std::process::Stdio;
     use std::time::{Duration, Instant};
@@ -384,8 +384,8 @@ fn run_bounded(
     let mut child = command
         .spawn()
         .map_err(|error| format!("could not run {program}: {error}"))?;
-    let tree = ProcessTree::contain(&child, outlive_tsk.is_some());
-    if let Some(started) = outlive_tsk {
+    let tree = ProcessTree::contain(&child, outlive_sheeptsk.is_some());
+    if let Some(started) = outlive_sheeptsk {
         started();
     }
     let status = loop {
@@ -433,11 +433,11 @@ pub fn git_process_output_timeout(
     run_git(project, args, timeout, true)
 }
 
-/// Captured Git work that must never stop halfway because tsk exits: it still stops at
-/// `timeout` while tsk waits, but if tsk exits first (a board quit outliving its bound) the
-/// Git tree finishes on its own instead of dying with tsk's job handle. `started` runs once
+/// Captured Git work that must never stop halfway because sheeptsk exits: it still stops at
+/// `timeout` while sheeptsk waits, but if sheeptsk exits first (a board quit outliving its bound) the
+/// Git tree finishes on its own instead of dying with sheeptsk's job handle. `started` runs once
 /// Git is running.
-pub fn git_process_output_outliving_tsk(
+pub fn git_process_output_outliving_sheeptsk(
     project: &Path,
     args: &[&str],
     timeout: std::time::Duration,
@@ -519,7 +519,7 @@ fn bounded_git_env(project: &Path, args: &[&str], envs: &[(&str, &str)]) -> Resu
     }
 }
 
-/// A remote tsk fetched successfully this recently is not fetched again: dispatch, the
+/// A remote sheeptsk fetched successfully this recently is not fetched again: dispatch, the
 /// branch picker and cleanup share one window, so back-to-back surfaces pay one round trip.
 pub const FETCH_WINDOW: std::time::Duration = std::time::Duration::from_secs(60);
 
@@ -572,7 +572,7 @@ static FETCHES: std::sync::LazyLock<
 /// in-process tests never write beside a real store.
 static FETCH_STAMP_DIR: std::sync::Mutex<Option<std::path::PathBuf>> = std::sync::Mutex::new(None);
 
-/// Share the fetch window with later `tsk` processes through `fetch-stamps.json` in `dir`.
+/// Share the fetch window with later `sheeptsk` processes through `fetch-stamps.json` in `dir`.
 pub fn remember_fetches_in(dir: &Path) {
     if let Ok(mut slot) = FETCH_STAMP_DIR.lock() {
         *slot = Some(dir.to_path_buf());
@@ -1023,19 +1023,19 @@ pub fn short_name_for_remote(reference: &str, remote: Option<&str>) -> String {
 mod tests {
     use super::*;
 
-    /// The child half of [`a_git_meant_to_outlive_tsk_survives_tsk_exiting_and_others_do_not`]:
+    /// The child half of [`a_git_meant_to_outlive_sheeptsk_survives_sheeptsk_exiting_and_others_do_not`]:
     /// a test process that runs one long Git and is killed while it waits.
     #[cfg(windows)]
     #[test]
     #[ignore = "helper process, run by its parent test"]
     fn outliving_git_helper() {
         let (Some(dir), Some(alias)) = (
-            std::env::var_os("TSK_OUTLIVE_DIR"),
-            std::env::var("TSK_OUTLIVE_ALIAS").ok(),
+            std::env::var_os("SHEEPTSK_OUTLIVE_DIR"),
+            std::env::var("SHEEPTSK_OUTLIVE_ALIAS").ok(),
         ) else {
             return;
         };
-        let outlive = std::env::var("TSK_OUTLIVE").as_deref() == Ok("1");
+        let outlive = std::env::var("SHEEPTSK_OUTLIVE").as_deref() == Ok("1");
         let mut started = || {};
         let _ = run_git_env(
             Path::new(&dir),
@@ -1065,11 +1065,11 @@ mod tests {
         )
     }
 
-    /// A board quit that outlives its bound ends tsk while a Windows worktree removal runs.
-    /// Ordinary Git dies with tsk; a removal's Git must finish, never stop mid-delete.
+    /// A board quit that outlives its bound ends sheeptsk while a Windows worktree removal runs.
+    /// Ordinary Git dies with sheeptsk; a removal's Git must finish, never stop mid-delete.
     #[cfg(windows)]
     #[test]
-    fn a_git_meant_to_outlive_tsk_survives_tsk_exiting_and_others_do_not() {
+    fn a_git_meant_to_outlive_sheeptsk_survives_sheeptsk_exiting_and_others_do_not() {
         use windows_sys::Win32::Foundation::{CloseHandle, WAIT_OBJECT_0, WAIT_TIMEOUT};
         use windows_sys::Win32::System::Threading::{
             OpenProcess, TerminateProcess, WaitForSingleObject, PROCESS_SYNCHRONIZE,
@@ -1077,7 +1077,7 @@ mod tests {
         };
         for outlive in [false, true] {
             let dir = std::env::temp_dir().join(format!(
-                "tsk-git-outlive-{}-{}",
+                "sheeptsk-git-outlive-{}-{}",
                 std::process::id(),
                 uuid::Uuid::new_v4()
             ));
@@ -1091,9 +1091,9 @@ mod tests {
                     "--ignored",
                     "--test-threads=1",
                 ])
-                .env("TSK_OUTLIVE_DIR", &dir)
-                .env("TSK_OUTLIVE_ALIAS", &alias)
-                .env("TSK_OUTLIVE", if outlive { "1" } else { "0" })
+                .env("SHEEPTSK_OUTLIVE_DIR", &dir)
+                .env("SHEEPTSK_OUTLIVE_ALIAS", &alias)
+                .env("SHEEPTSK_OUTLIVE", if outlive { "1" } else { "0" })
                 .stdout(std::process::Stdio::null())
                 .stderr(std::process::Stdio::null())
                 .spawn()
@@ -1112,7 +1112,7 @@ mod tests {
                 );
                 std::thread::sleep(std::time::Duration::from_millis(100));
             };
-            // Opened while tsk still runs, so the pid must name the live sleeper: a wrong pid
+            // Opened while sheeptsk still runs, so the pid must name the live sleeper: a wrong pid
             // fails here instead of reading as "exited" below. The handle also pins the pid.
             // SAFETY: plain Win32 calls; the handle is closed once below.
             let handle = unsafe { OpenProcess(PROCESS_SYNCHRONIZE | PROCESS_TERMINATE, 0, pid) };
@@ -1122,7 +1122,7 @@ mod tests {
             );
             // SAFETY: a zero-timeout wait on the handle opened above.
             let alive = unsafe { WaitForSingleObject(handle, 0) } == WAIT_TIMEOUT;
-            // tsk exits mid-Git, as when a board quit outlives its bound.
+            // sheeptsk exits mid-Git, as when a board quit outlives its bound.
             helper.kill().expect("kill helper");
             helper.wait().expect("reap helper");
             // SAFETY: as above; the handle is closed exactly once here.
@@ -1132,7 +1132,7 @@ mod tests {
                 CloseHandle(handle);
                 exited
             };
-            assert!(alive, "recorded pid {pid} exited before tsk did");
+            assert!(alive, "recorded pid {pid} exited before sheeptsk did");
             assert_eq!(exited, !outlive, "outlive {outlive}: grandchild {pid}");
             let _ = std::fs::remove_dir_all(dir);
         }
@@ -1148,7 +1148,7 @@ mod tests {
             OpenProcess, WaitForSingleObject, PROCESS_SYNCHRONIZE,
         };
         let dir = std::env::temp_dir().join(format!(
-            "tsk-git-tree-{}-{}",
+            "sheeptsk-git-tree-{}-{}",
             std::process::id(),
             uuid::Uuid::new_v4()
         ));
@@ -1312,7 +1312,7 @@ mod tests {
     fn fetch_stamps_share_the_window_across_processes() {
         static SEQ: AtomicUsize = AtomicUsize::new(0);
         let dir = std::env::temp_dir().join(format!(
-            "tsk-fetch-stamps-{}-{}",
+            "sheeptsk-fetch-stamps-{}-{}",
             std::process::id(),
             SEQ.fetch_add(1, Ordering::Relaxed)
         ));
@@ -1382,7 +1382,7 @@ mod tests {
     fn a_stale_default_is_not_stamped_for_other_processes() {
         static SEQ: AtomicUsize = AtomicUsize::new(0);
         let dir = std::env::temp_dir().join(format!(
-            "tsk-head-stamps-{}-{}",
+            "sheeptsk-head-stamps-{}-{}",
             std::process::id(),
             SEQ.fetch_add(1, Ordering::Relaxed)
         ));
@@ -1459,7 +1459,7 @@ mod tests {
     fn moved_default() -> Repos {
         static SEQ: AtomicUsize = AtomicUsize::new(0);
         let root = std::env::temp_dir().join(format!(
-            "tsk-head-repos-{}-{}",
+            "sheeptsk-head-repos-{}-{}",
             std::process::id(),
             SEQ.fetch_add(1, Ordering::Relaxed)
         ));

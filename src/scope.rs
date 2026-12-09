@@ -183,7 +183,7 @@ mod tests {
     #[test]
     fn path_identity_cache_preserves_root_and_refreshes_per_query() {
         let root = std::env::temp_dir().join(format!(
-            "tsk-path-identities-{}-{}",
+            "sheeptsk-path-identities-{}-{}",
             std::process::id(),
             TEMP_SEQ.fetch_add(1, Ordering::Relaxed)
         ));
@@ -264,7 +264,7 @@ mod tests {
     #[test]
     fn path_tokens_require_an_absolute_existing_directory() {
         let root = std::env::temp_dir().join(format!(
-            "tsk-project-resolution-{}-{}",
+            "sheeptsk-project-resolution-{}-{}",
             std::process::id(),
             TEMP_SEQ.fetch_add(1, Ordering::Relaxed)
         ));
@@ -300,7 +300,7 @@ mod tests {
     #[test]
     fn equivalent_absolute_path_keeps_the_stored_project_spelling() {
         let root = std::env::temp_dir().join(format!(
-            "tsk-project-alias-{}-{}",
+            "sheeptsk-project-alias-{}-{}",
             std::process::id(),
             TEMP_SEQ.fetch_add(1, Ordering::Relaxed)
         ));
@@ -357,7 +357,7 @@ mod tests {
     #[test]
     fn invocation_adopts_the_stored_spelling_of_an_aliased_project() {
         let root = std::env::temp_dir().join(format!(
-            "tsk-project-adopt-{}-{}",
+            "sheeptsk-project-adopt-{}-{}",
             std::process::id(),
             TEMP_SEQ.fetch_add(1, Ordering::Relaxed)
         ));
@@ -422,7 +422,7 @@ mod tests {
     #[test]
     fn bare_project_name_dedupes_equivalent_stored_and_invocation_aliases() {
         let root = std::env::temp_dir().join(format!(
-            "tsk-project-bare-alias-{}-{}",
+            "sheeptsk-project-bare-alias-{}-{}",
             std::process::id(),
             TEMP_SEQ.fetch_add(1, Ordering::Relaxed)
         ));
@@ -834,7 +834,7 @@ mod portable_path_tests {
     #[test]
     fn windows_drive_root_is_not_changed_to_a_drive_relative_path() {
         assert_eq!(trim(r"C:\"), r"C:\");
-        assert!(basename_matches(r"C:\work\tsk\", "tsk"));
+        assert!(basename_matches(r"C:\work\sheeptsk\", "sheeptsk"));
     }
 
     #[cfg(windows)]
@@ -851,8 +851,8 @@ mod portable_path_tests {
     fn permissive_resolution_keeps_a_windows_path_literal() {
         let domain = DomainState::new();
         assert_eq!(
-            resolve_permissive_project_path(r"C:\work\tsk", &domain, None),
-            Ok(r"C:\work\tsk".to_string())
+            resolve_permissive_project_path(r"C:\work\sheeptsk", &domain, None),
+            Ok(r"C:\work\sheeptsk".to_string())
         );
     }
 
@@ -876,7 +876,7 @@ mod portable_path_tests {
 
     #[test]
     fn permissive_resolution_keeps_a_legacy_bare_scope_addressable_beside_a_namesake() {
-        let domain = domain_with_scopes(&["atlas", "/projects/tsk-missing-namesake/atlas"]);
+        let domain = domain_with_scopes(&["atlas", "/projects/sheeptsk-missing-namesake/atlas"]);
         assert_eq!(
             resolve_permissive_project_path("atlas", &domain, None),
             Ok("atlas".to_string())
@@ -886,14 +886,14 @@ mod portable_path_tests {
     #[test]
     fn permissive_resolution_refuses_a_basename_two_absolute_projects_share() {
         let domain = domain_with_scopes(&[
-            "/projects/tsk-missing-b/atlas",
-            "/projects/tsk-missing-a/atlas",
+            "/projects/sheeptsk-missing-b/atlas",
+            "/projects/sheeptsk-missing-a/atlas",
         ]);
         let error = resolve_permissive_project_path("atlas", &domain, None)
             .expect_err("two absolute namesakes are ambiguous");
         assert_eq!(
             error.message("atlas"),
-            "project atlas is ambiguous: /projects/tsk-missing-a/atlas, /projects/tsk-missing-b/atlas"
+            "project atlas is ambiguous: /projects/sheeptsk-missing-a/atlas, /projects/sheeptsk-missing-b/atlas"
         );
     }
 

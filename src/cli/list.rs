@@ -98,7 +98,7 @@ pub(crate) struct ListRow {
     /// The open block or review round, which JSON rows carry as `block` or `review`.
     #[serde(skip)]
     pub(crate) record: Option<crate::domain::Block>,
-    /// Painted group label (`herdr-tsk`, `desk`, `#release`, `no thread`), set only
+    /// Painted group label (`herdr-sheeptsk`, `desk`, `#release`, `no thread`), set only
     /// under `--group`.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub(crate) group: Option<String>,
@@ -140,7 +140,7 @@ pub struct ListResult {
     pub(crate) direct: Option<DirectTaskDetails>,
 }
 
-/// Parse `tsk list` arguments, including argv0 and the `list` subcommand.
+/// Parse `sheeptsk list` arguments, including argv0 and the `list` subcommand.
 pub fn parse(args: &[String]) -> Result<ListInput, String> {
     if args.get(1).map(String::as_str) != Some("list") {
         return Err("expected list command".into());

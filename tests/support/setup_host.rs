@@ -14,7 +14,7 @@ pub struct Host {
 impl Host {
     pub fn new(binary: &str) -> Self {
         let root = std::env::temp_dir().join(format!(
-            "tsk-setup-host-{}-{}",
+            "sheeptsk-setup-host-{}-{}",
             std::process::id(),
             NEXT.fetch_add(1, Ordering::Relaxed)
         ));
@@ -22,7 +22,7 @@ impl Host {
         fs::create_dir(root.join("config")).unwrap();
         fs::create_dir(root.join("outside")).unwrap();
         let bin = root.join("bin");
-        symlink(binary, bin.join("tsk")).unwrap();
+        symlink(binary, bin.join("sheeptsk")).unwrap();
         crate::stub::write_stub(
             &bin.join("herdr"),
             r#"#!/bin/sh
@@ -42,7 +42,7 @@ case "$1 $2" in
     if [ -f "$FIXTURE/registry" ]; then cat "$FIXTURE/registry"; else printf '{"result":{"plugins":[]}}'; fi;;
   'plugin link')
     if [ "$SCENARIO" = link-fail ]; then echo refused >&2; exit 1; fi
-    printf '{"result":{"plugins":[{"plugin_id":"herdr-tsk","plugin_root":"%s"}]}}' "$3" > "$FIXTURE/registry"
+    printf '{"result":{"plugins":[{"plugin_id":"herdr-sheeptsk","plugin_root":"%s"}]}}' "$3" > "$FIXTURE/registry"
     printf '%s' "$3" > "$FIXTURE/linked"
     if [ "$SCENARIO" = change-link ]; then printf '# external edit\n' > "$FIXTURE/config/config.toml"; fi;;
 esac
@@ -53,9 +53,9 @@ esac
         Self { root, config, bin }
     }
     pub fn command(&self) -> Command {
-        let mut command = Command::new(self.bin.join("tsk"));
+        let mut command = Command::new(self.bin.join("sheeptsk"));
         command
-            .arg0("tsk")
+            .arg0("sheeptsk")
             .args(["setup", "herdr"])
             .env(
                 "PATH",

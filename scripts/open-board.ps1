@@ -7,21 +7,21 @@ $workspaceId = $env:HERDR_WORKSPACE_ID
 $targetPane = $env:HERDR_PANE_ID
 $originTab = $env:HERDR_TAB_ID
 if (-not $workspaceId -or -not $targetPane -or -not $originTab) {
-    [Console]::Error.WriteLine('tsk: cannot open board without a Herdr workspace, tab and pane')
+    [Console]::Error.WriteLine('sheeptsk: cannot open board without a Herdr workspace, tab and pane')
     exit 1
 }
 
 $scriptDir = Split-Path -Parent $MyInvocation.MyCommand.Path
-$pluginBin = if ($env:TSK_BIN) { $env:TSK_BIN } else { Join-Path $scriptDir '..\target\release\tsk.exe' }
+$pluginBin = if ($env:SHEEPTSK_BIN) { $env:SHEEPTSK_BIN } else { Join-Path $scriptDir '..\target\release\sheeptsk.exe' }
 if (-not (Test-Path -LiteralPath $pluginBin -PathType Leaf)) {
-    [Console]::Error.WriteLine("tsk: board launcher binary is unavailable: $pluginBin")
+    [Console]::Error.WriteLine("sheeptsk: board launcher binary is unavailable: $pluginBin")
     exit 1
 }
 
 # Never search globally or treat a failed lookup as an empty workspace.
 $panes = & $herdrBin pane list --workspace $workspaceId 2>$null
 if ($LASTEXITCODE -ne 0) {
-    [Console]::Error.WriteLine("tsk: could not list panes in workspace $workspaceId")
+    [Console]::Error.WriteLine("sheeptsk: could not list panes in workspace $workspaceId")
     exit 1
 }
 
@@ -29,7 +29,7 @@ $paneId = ($panes | & $pluginBin --find-board-pane) 2>$null
 if ($paneId) {
     $tabId = ($panes | & $pluginBin --find-board-tab) 2>$null
     if (-not $tabId) {
-        [Console]::Error.WriteLine('tsk: could not locate the existing board tab')
+        [Console]::Error.WriteLine('sheeptsk: could not locate the existing board tab')
         exit 1
     }
     # Herdr 0.9.0 plugin pane focus updates server focus but does not navigate
@@ -48,5 +48,5 @@ if ($paneId) {
 & $herdrBin tab focus $originTab
 if ($LASTEXITCODE -ne 0) { exit 1 }
 # New panes still receive the host's invocation context.
-& $herdrBin plugin pane open --plugin herdr-tsk --entrypoint board --placement split --target-pane $targetPane --focus
+& $herdrBin plugin pane open --plugin herdr-sheeptsk --entrypoint board --placement split --target-pane $targetPane --focus
 exit $LASTEXITCODE

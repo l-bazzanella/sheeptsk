@@ -4,12 +4,12 @@ use std::process::Command;
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::time::{SystemTime, UNIX_EPOCH};
 
-use tsk_tui::cli::{run_with, CliOutput};
-use tsk_tui::domain::{
+use sheeptsk_tui::cli::{run_with, CliOutput};
+use sheeptsk_tui::domain::{
     BlockDraft, BlockOn, CheckState, DomainState, HumanStatus, ProvenanceOrigin, ReviewDraft,
     TaskEventKind, TaskScope,
 };
-use tsk_tui::store::TaskStore;
+use sheeptsk_tui::store::TaskStore;
 use uuid::Uuid;
 
 static TEMP_SEQ: AtomicU64 = AtomicU64::new(0);
@@ -20,7 +20,7 @@ fn temp_state_dir(label: &str) -> PathBuf {
         .expect("clock after epoch")
         .as_nanos();
     let seq = TEMP_SEQ.fetch_add(1, Ordering::Relaxed);
-    let dir = std::env::temp_dir().join(format!("tsk-cli-checks-{label}-{nanos}-{seq}"));
+    let dir = std::env::temp_dir().join(format!("sheeptsk-cli-checks-{label}-{nanos}-{seq}"));
     std::fs::create_dir_all(&dir).expect("create state directory");
     dir
 }
@@ -75,7 +75,7 @@ fn store_mtime(dir: &Path) -> SystemTime {
 }
 
 fn checks(dir: &Path, rest: &[&str]) -> CliOutput {
-    let args: Vec<String> = ["tsk", "checks"]
+    let args: Vec<String> = ["sheeptsk", "checks"]
         .iter()
         .chain(rest)
         .map(|arg| arg.to_string())
@@ -128,7 +128,7 @@ fn set_marks_one_check_by_position_and_echoes_its_text() {
     assert_eq!(states(&dir, 1), [Open, Open, Failed]);
 
     // Like Enter on the board, a check set leaves no undo entry and records `check_set`. Who
-    // made it is checked out of process below: in-process runs read the shared `TSK_AGENT`.
+    // made it is checked out of process below: in-process runs read the shared `SHEEPTSK_AGENT`.
     assert_eq!(undo_len(&dir), undo_before);
     let state = TaskStore::new(&dir).load().expect("load");
     let task = state
@@ -183,23 +183,23 @@ fn refusals_exit_1_with_their_code_and_save_nothing() {
     for (rest, line) in [
         (
             &["T99", "set", "1", "passed"][..],
-            "tsk checks: unknown-task: T99 is not on the board\n",
+            "sheeptsk checks: unknown-task: T99 is not on the board\n",
         ),
         (
             &["T4", "set", "1", "passed"],
-            "tsk checks: soft-deleted-task: T4 is deleted\n",
+            "sheeptsk checks: soft-deleted-task: T4 is deleted\n",
         ),
         (
             &["T2", "set", "1", "passed"],
-            "tsk checks: not-in-review: T2 has no open review round\n",
+            "sheeptsk checks: not-in-review: T2 has no open review round\n",
         ),
         (
             &["T3", "set", "1", "passed"],
-            "tsk checks: not-in-review: T3 has no open review round\n",
+            "sheeptsk checks: not-in-review: T3 has no open review round\n",
         ),
         (
             &["T1", "set", "4", "passed"],
-            "tsk checks: unknown-check: T1's review round has no check at that position\n",
+            "sheeptsk checks: unknown-check: T1's review round has no check at that position\n",
         ),
     ] {
         let output = checks(&dir, rest);
@@ -224,28 +224,28 @@ fn usage_errors_exit_2_and_save_nothing() {
     ] {
         let output = checks(&dir, rest);
         assert_eq!(output.code, 2, "{rest:?}: {output:?}");
-        assert!(output.stderr.starts_with("tsk checks: "), "{rest:?}");
-        assert!(output.stderr.contains("usage: tsk checks <task> set <n>"));
+        assert!(output.stderr.starts_with("sheeptsk checks: "), "{rest:?}");
+        assert!(output.stderr.contains("usage: sheeptsk checks <task> set <n>"));
         assert_eq!(store_bytes(&dir), before, "{rest:?} must not save");
     }
 }
 
-/// The binary, in its own process with `TSK_AGENT` set or removed, records the change as that
+/// The binary, in its own process with `SHEEPTSK_AGENT` set or removed, records the change as that
 /// agent or as `you`, like every other verb.
 #[test]
 fn a_check_set_is_recorded_as_the_agent_or_you() {
     let dir = temp_state_dir("actor");
     seed(&dir);
     for (agent, position, by) in [(Some("claude"), "1", "claude"), (None, "2", "you")] {
-        let mut command = Command::new(env!("CARGO_BIN_EXE_tsk"));
+        let mut command = Command::new(env!("CARGO_BIN_EXE_sheeptsk"));
         command
             .args(["checks", "T1", "set", position, "failed", "--state-dir"])
             .arg(&dir);
         match agent {
-            Some(agent) => command.env("TSK_AGENT", agent),
-            None => command.env_remove("TSK_AGENT"),
+            Some(agent) => command.env("SHEEPTSK_AGENT", agent),
+            None => command.env_remove("SHEEPTSK_AGENT"),
         };
-        let output = command.output().expect("run tsk");
+        let output = command.output().expect("run sheeptsk");
         assert_eq!(output.status.code(), Some(0), "{output:?}");
         let state = TaskStore::new(&dir).load().expect("load");
         let task = state
@@ -267,7 +267,7 @@ fn an_unreadable_store_exits_3() {
     let output = checks(&dir, &["T1", "set", "1", "passed"]);
     assert_eq!(output.code, 3, "{output:?}");
     assert!(output.stdout.is_empty());
-    assert!(output.stderr.starts_with("tsk checks: "), "{output:?}");
+    assert!(output.stderr.starts_with("sheeptsk checks: "), "{output:?}");
     assert_eq!(
         std::fs::read(dir.join("tsk.json")).expect("read"),
         b"{ not json"

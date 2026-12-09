@@ -1,15 +1,15 @@
 [package]
-name = "tsk-tui"
+name = "sheeptsk-tui"
 version = "0.14.1"
 edition = "2021"
-description = "tsk: a task board for your terminal"
+description = "sheeptsk: a task board for your terminal"
 license = "MIT"
 publish = false
 # Root test files are modules unless explicitly registered below.
 autotests = false
 
 [[bin]]
-name = "tsk"
+name = "sheeptsk"
 path = "src/main.rs"
 
 # Shared suites link once; process-global environment/cwd tests stay isolated.

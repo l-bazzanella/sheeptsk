@@ -1,5 +1,5 @@
 //! The real board and quick capture against backups: an open session holds `board.lock`, so
-//! `tsk restore` refuses until it quits, and a full board open backs up a due `daily`
+//! `sheeptsk restore` refuses until it quits, and a full board open backs up a due `daily`
 //! target. Isolated PTY, store, and a local bare repository; never a live Herdr session.
 #![cfg(unix)]
 use crate::pty;
@@ -9,15 +9,15 @@ use std::path::{Path, PathBuf};
 use std::process::{Command, Output};
 use std::time::{Duration, Instant};
 
-fn tsk(state: &Path, args: &[&str]) -> Output {
-    Command::new(env!("CARGO_BIN_EXE_tsk"))
+fn sheeptsk(state: &Path, args: &[&str]) -> Output {
+    Command::new(env!("CARGO_BIN_EXE_sheeptsk"))
         .args(args)
         .arg("--state-dir")
         .arg(state)
-        .env("TSK_NO_UPDATE_CHECK", "1")
-        .env_remove("TSK_AGENT")
+        .env("SHEEPTSK_NO_UPDATE_CHECK", "1")
+        .env_remove("SHEEPTSK_AGENT")
         .output()
-        .expect("run tsk")
+        .expect("run sheeptsk")
 }
 
 /// Commits in the bare repository `repo`.
@@ -46,9 +46,9 @@ fn seeded(root: &Path, every: &str) -> (PathBuf, PathBuf, String) {
         .output()
         .expect("git init");
     assert!(init.status.success());
-    let added = tsk(&state, &["add", "-t", "kept in the backup", "--desk"]);
+    let added = sheeptsk(&state, &["add", "-t", "kept in the backup", "--desk"]);
     assert_eq!(added.status.code(), Some(0));
-    let target = tsk(
+    let target = sheeptsk(
         &state,
         &[
             "backup",
@@ -65,7 +65,7 @@ fn seeded(root: &Path, every: &str) -> (PathBuf, PathBuf, String) {
         "{}",
         String::from_utf8_lossy(&target.stderr)
     );
-    let listed = String::from_utf8_lossy(&tsk(&state, &["restore"]).stdout).into_owned();
+    let listed = String::from_utf8_lossy(&sheeptsk(&state, &["restore"]).stdout).into_owned();
     let id = listed
         .lines()
         .nth(1)
@@ -76,7 +76,7 @@ fn seeded(root: &Path, every: &str) -> (PathBuf, PathBuf, String) {
 }
 
 fn assert_restore_refused(state: &Path, id: &str) {
-    let refused = tsk(state, &["restore", id]);
+    let refused = sheeptsk(state, &["restore", id]);
     assert_eq!(refused.status.code(), Some(1));
     assert!(
         String::from_utf8_lossy(&refused.stderr).contains("board or quick capture is open"),
@@ -110,7 +110,7 @@ fn an_open_board_blocks_restore_and_backs_up_due_daily_targets() {
 
     session.send(b"\x11");
     assert!(session.wait_exit(Duration::from_secs(20)).success());
-    let restored = tsk(&state, &["restore", &id]);
+    let restored = sheeptsk(&state, &["restore", &id]);
     assert_eq!(
         restored.status.code(),
         Some(0),
@@ -134,7 +134,7 @@ fn a_board_with_ten_tasks_and_no_target_suggests_a_first_backup() {
     let root = pty::scratch_root("nudge");
     let state = root.join("state");
     for n in 0..10 {
-        let added = tsk(&state, &["add", "-t", &format!("task {n}"), "--desk"]);
+        let added = sheeptsk(&state, &["add", "-t", &format!("task {n}"), "--desk"]);
         assert_eq!(added.status.code(), Some(0));
     }
     let cwd = root.clone();

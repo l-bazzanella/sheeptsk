@@ -6,14 +6,14 @@ use std::path::PathBuf;
 
 use ratatui::backend::TestBackend;
 use ratatui::Terminal;
-use tsk_tui::domain::{
+use sheeptsk_tui::domain::{
     BlockDraft, BlockOn, DomainState, HumanStatus, ProvenanceOrigin, ReviewDraft, TaskScope,
 };
-use tsk_tui::ui::board::{apply_intent, board_verb_items, draw_board, BoardInputMode, BoardModel};
-use tsk_tui::ui::capture::CaptureField;
-use tsk_tui::ui::input::BoardIntent;
-use tsk_tui::ui::queue::NavTab;
-use tsk_tui::ui::tier;
+use sheeptsk_tui::ui::board::{apply_intent, board_verb_items, draw_board, BoardInputMode, BoardModel};
+use sheeptsk_tui::ui::capture::CaptureField;
+use sheeptsk_tui::ui::input::BoardIntent;
+use sheeptsk_tui::ui::queue::NavTab;
+use sheeptsk_tui::ui::tier;
 
 const REPO: &str = "/repos/app";
 const WIDTHS: [u16; 4] = [40, 58, 78, 110];

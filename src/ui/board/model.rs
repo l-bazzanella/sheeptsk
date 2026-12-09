@@ -2044,7 +2044,7 @@ pub struct MergedPr {
 }
 
 impl MergedPr {
-    /// What became of the remote branch, when known. tsk never deletes it.
+    /// What became of the remote branch, when known. sheeptsk never deletes it.
     pub fn remote_note(&self) -> Option<&'static str> {
         match self.remote_left {
             Some(true) => Some("remote branch kept"),
@@ -4080,7 +4080,7 @@ impl BoardModel {
 
     /// Extend the drag selection to `position`, anchored at the press cell.
     ///
-    /// Inert without a live press (a drag that starts mid-gesture, e.g. before tsk
+    /// Inert without a live press (a drag that starts mid-gesture, e.g. before sheeptsk
     /// saw the press), so it can never invent an anchor.
     pub fn drag_text_selection(&mut self, position: Position) {
         if self.project_right_seat_focused() {
@@ -8577,7 +8577,7 @@ mod tests {
     fn thread_filter_picker_matches_equivalent_project_aliases() {
         use std::fs;
         use std::os::unix::fs::symlink;
-        let root = std::env::temp_dir().join(format!("tsk-thread-alias-{}", std::process::id()));
+        let root = std::env::temp_dir().join(format!("sheeptsk-thread-alias-{}", std::process::id()));
         let real = root.join("real");
         let alias = root.join("alias");
         fs::create_dir_all(&real).expect("real");
@@ -8616,7 +8616,7 @@ mod tests {
         use std::sync::atomic::{AtomicU64, Ordering};
         static SEQ: AtomicU64 = AtomicU64::new(0);
         let root = std::env::temp_dir().join(format!(
-            "tsk-t152-highlight-{}-{}",
+            "sheeptsk-t152-highlight-{}-{}",
             std::process::id(),
             SEQ.fetch_add(1, Ordering::Relaxed)
         ));
@@ -8668,7 +8668,7 @@ mod tests {
         use std::sync::atomic::{AtomicU64, Ordering};
         static SEQ: AtomicU64 = AtomicU64::new(0);
         let root = std::env::temp_dir().join(format!(
-            "tsk-t152-alias-{}-{}",
+            "sheeptsk-t152-alias-{}-{}",
             std::process::id(),
             SEQ.fetch_add(1, Ordering::Relaxed)
         ));
@@ -9191,10 +9191,10 @@ mod tests {
         assert!(model.bind_project_preview());
         assert_eq!(model.right_seat().and_then(BoardModel::update_notice), None);
 
-        model.set_update_notice(Some("v99.0.0 available, run tsk update".into()));
+        model.set_update_notice(Some("v99.0.0 available, run sheeptsk update".into()));
         assert_eq!(
             model.right_seat().and_then(BoardModel::update_notice),
-            Some("v99.0.0 available, run tsk update")
+            Some("v99.0.0 available, run sheeptsk update")
         );
     }
 

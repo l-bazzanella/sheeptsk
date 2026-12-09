@@ -8,18 +8,18 @@ use std::time::{SystemTime, UNIX_EPOCH};
 use crossterm::event::{KeyCode, KeyEvent, KeyModifiers};
 use ratatui::backend::TestBackend;
 use ratatui::Terminal;
-use tsk_tui::app::{apply_board_intent_with_save_recovery, BoardSaveContext};
-use tsk_tui::domain::{
+use sheeptsk_tui::app::{apply_board_intent_with_save_recovery, BoardSaveContext};
+use sheeptsk_tui::domain::{
     BlockDraft, BlockOn, DomainState, HumanStatus, ProvenanceOrigin, TaskScope, OWNER,
 };
-use tsk_tui::save_recovery::SaveRecovery;
-use tsk_tui::store::TaskStore;
-use tsk_tui::ui::board::{
+use sheeptsk_tui::save_recovery::SaveRecovery;
+use sheeptsk_tui::store::TaskStore;
+use sheeptsk_tui::ui::board::{
     apply_intent, board_intent_may_persist, draw_board, BlockTarget, BoardInputMode, BoardModel,
     IntentOutcome,
 };
-use tsk_tui::ui::input::{map_key, BoardIntent};
-use tsk_tui::ui::queue::SectionKind;
+use sheeptsk_tui::ui::input::{map_key, BoardIntent};
+use sheeptsk_tui::ui::queue::SectionKind;
 use uuid::Uuid;
 
 static SEQ: AtomicU64 = AtomicU64::new(0);
@@ -31,7 +31,7 @@ fn numbered_domain(titles: &[&str]) -> (DomainState, Vec<Uuid>) {
         .expect("clock")
         .as_nanos();
     let dir = std::env::temp_dir().join(format!(
-        "tsk-board-blocks-{nanos}-{}",
+        "sheeptsk-board-blocks-{nanos}-{}",
         SEQ.fetch_add(1, Ordering::Relaxed)
     ));
     std::fs::create_dir_all(&dir).expect("temp dir");
@@ -106,7 +106,7 @@ fn rows(model: &BoardModel, width: u16, height: u16) -> Vec<String> {
         })
         .expect("draw");
     let buffer = terminal.backend().buffer();
-    tsk_tui::ui::render::assert_buffer_mono(buffer);
+    sheeptsk_tui::ui::render::assert_buffer_mono(buffer);
     (0..height)
         .map(|y| {
             (0..width)
@@ -642,7 +642,7 @@ fn the_action_line_follows_the_cursor() {
 #[test]
 fn the_thread_keeps_names_in_a_fixed_column_and_wraps_at_40_and_110() {
     let (mut domain, mut model, id) = blocked_page();
-    tsk_tui::domain::acting_as("claude", || {
+    sheeptsk_tui::domain::acting_as("claude", || {
         domain
             .reply(
                 id,
@@ -706,7 +706,7 @@ fn the_thread_keeps_names_in_a_fixed_column_and_wraps_at_40_and_110() {
 /// does. The stored author stays `you`.
 #[test]
 fn your_replies_and_reply_box_read_as_your_configured_name() {
-    tsk_tui::domain::with_owner_name(Some("sam".into()), || {
+    sheeptsk_tui::domain::with_owner_name(Some("sam".into()), || {
         let (mut domain, mut model, id) = blocked_page();
         domain.reply(id, "Go with postgres.", OWNER).unwrap();
         model.sync_from_domain(&domain);
@@ -1051,7 +1051,7 @@ fn a_cancelled_failed_reply_save_keeps_the_box_and_its_text() {
     model.begin_save_recovery("disk full");
     let mut domain = baseline;
     model.sync_from_domain(&domain);
-    model.end_save_recovery(tsk_tui::ui::board::SaveResolution::Cancelled);
+    model.end_save_recovery(sheeptsk_tui::ui::board::SaveResolution::Cancelled);
     assert_eq!(model.input_mode(), BoardInputMode::EditReply);
     assert_eq!(model.reply_draft(), Some("keep me"));
     press(
@@ -1073,7 +1073,7 @@ fn reply_and_unblock_saves_through_the_locked_store_as_one_change() {
         .expect("clock")
         .as_nanos();
     let dir = std::env::temp_dir().join(format!(
-        "tsk-board-blocks-save-{nanos}-{}",
+        "sheeptsk-board-blocks-save-{nanos}-{}",
         SEQ.fetch_add(1, Ordering::Relaxed)
     ));
     std::fs::create_dir_all(&dir).expect("temp dir");
@@ -1546,8 +1546,8 @@ fn the_action_line_says_collapse_on_an_open_trail_record() {
 /// changes, and the raiser and the age stay. Handing it back to you says you again.
 #[test]
 fn the_top_line_keeps_its_sentence_when_the_waiting_on_changes() {
-    use tsk_tui::domain::ReviewDraft;
-    use tsk_tui::ui::render::status_line;
+    use sheeptsk_tui::domain::ReviewDraft;
+    use sheeptsk_tui::ui::render::status_line;
     let (mut domain, ids) = numbered_domain(&["asked", "reviewed", "mine"]);
     domain
         .block(ids[0], BlockDraft::default(), "claude")

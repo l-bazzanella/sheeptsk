@@ -1,6 +1,6 @@
 //! The paper trail: a task's history as readable entries, newest first.
 //!
-//! One builder feeds the task page's PAPER TRAIL section and the plain `tsk list T` listing.
+//! One builder feeds the task page's PAPER TRAIL section and the plain `sheeptsk list T` listing.
 //! Entries come from the task's events (who and what, when the store recorded it) and its
 //! closed blocks and review rounds, which expand in place on the page.
 
@@ -11,7 +11,7 @@ use crate::domain::{
     TaskEvent, TaskEventKind, OWNER,
 };
 
-/// Entries the plain single-task listing (`tsk list T`) shows before `+ N earlier`.
+/// Entries the plain single-task listing (`sheeptsk list T`) shows before `+ N earlier`.
 pub const LATEST: usize = 5;
 
 /// Consecutive repeats closer than this read as one grouped entry.
@@ -634,7 +634,7 @@ mod tests {
             at: SystemTime::now(),
             by: Some(OWNER.into()),
             detail: Some(EventDetail {
-                branch: Some("tsk/t1-ship".into()),
+                branch: Some("sheeptsk/t1-ship".into()),
                 base: Some("origin/dev".into()),
                 sha: Some("abc1234".into()),
                 relaunch: true,
@@ -654,7 +654,7 @@ mod tests {
             texts(&task),
             vec![
                 "cleaned · worktree removed, branch kept",
-                "relaunched tsk/t1-ship from origin/dev @ abc1234",
+                "relaunched sheeptsk/t1-ship from origin/dev @ abc1234",
                 "base ⎇ origin/dev",
                 "assigned @claude",
                 "created",

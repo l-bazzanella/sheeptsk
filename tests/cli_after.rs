@@ -7,9 +7,9 @@ use std::path::PathBuf;
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::time::{SystemTime, UNIX_EPOCH};
 
-use tsk_tui::cli::{run_with, CliOutput};
-use tsk_tui::domain::HumanStatus;
-use tsk_tui::store::TaskStore;
+use sheeptsk_tui::cli::{run_with, CliOutput};
+use sheeptsk_tui::domain::HumanStatus;
+use sheeptsk_tui::store::TaskStore;
 
 static TEMP_SEQ: AtomicU64 = AtomicU64::new(0);
 
@@ -22,7 +22,7 @@ impl Temp {
             .expect("clock after epoch")
             .as_nanos();
         let seq = TEMP_SEQ.fetch_add(1, Ordering::Relaxed);
-        let dir = std::env::temp_dir().join(format!("tsk-cli-after-{label}-{nanos}-{seq}"));
+        let dir = std::env::temp_dir().join(format!("sheeptsk-cli-after-{label}-{nanos}-{seq}"));
         fs::create_dir_all(dir.join("state")).expect("create temp state dir");
         Temp(dir)
     }
@@ -39,7 +39,7 @@ impl Temp {
     }
 
     fn run(&self, args: &[&str]) -> CliOutput {
-        let mut command: Vec<String> = vec!["tsk".into()];
+        let mut command: Vec<String> = vec!["sheeptsk".into()];
         command.extend(args.iter().map(|arg| (*arg).to_string()));
         command.push("--state-dir".into());
         command.push(self.state().to_string_lossy().into_owned());
@@ -160,7 +160,7 @@ fn edit_after_refuses_itself_unknown_done_and_loops() {
         let output = temp.run(&["edit", &format!("T{one}"), "--after", &after.to_string()]);
         assert_eq!(output.code, 1, "{after}");
         assert!(
-            output.stderr.starts_with(&format!("tsk edit: {code}: ")),
+            output.stderr.starts_with(&format!("sheeptsk edit: {code}: ")),
             "{}",
             output.stderr
         );
@@ -174,7 +174,7 @@ fn edit_after_refuses_itself_unknown_done_and_loops() {
     assert_eq!(output.code, 1);
     assert_eq!(
         output.stderr,
-        format!("tsk edit: after-loop: T{two} already runs after T{one}\n")
+        format!("sheeptsk edit: after-loop: T{two} already runs after T{one}\n")
     );
     assert_eq!(temp.json(one)["after"], serde_json::json!([]));
 }
@@ -191,7 +191,7 @@ fn add_plans_accept_after_and_refuse_unknown_or_done_items_alone() {
     );
     let output = run_with(
         vec![
-            "tsk".into(),
+            "sheeptsk".into(),
             "add".into(),
             "--state-dir".into(),
             temp.state().to_string_lossy().into_owned(),
@@ -231,7 +231,7 @@ fn starting_a_waiting_task_refuses_unless_forced() {
     assert_eq!(
         output.stderr,
         format!(
-            "tsk status: after-not-done: T{second} runs after T{first} (started); --force starts it anyway\n"
+            "sheeptsk status: after-not-done: T{second} runs after T{first} (started); --force starts it anyway\n"
         )
     );
     assert_eq!(temp.status(second), HumanStatus::Open);

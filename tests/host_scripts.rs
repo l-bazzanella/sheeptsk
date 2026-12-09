@@ -11,7 +11,7 @@ use crate::stub;
 use std::path::{Path, PathBuf};
 use std::process::Command;
 use std::sync::atomic::{AtomicU64, Ordering};
-use tsk_tui::app::MODE_ENV;
+use sheeptsk_tui::app::MODE_ENV;
 
 fn repo_root() -> PathBuf {
     PathBuf::from(env!("CARGO_MANIFEST_DIR"))
@@ -37,7 +37,7 @@ impl Launcher {
     fn new() -> Self {
         static SEQ: AtomicU64 = AtomicU64::new(0);
         let root = std::env::temp_dir().join(format!(
-            "tsk-host-launcher-{}-{}",
+            "sheeptsk-host-launcher-{}-{}",
             std::process::id(),
             SEQ.fetch_add(1, Ordering::Relaxed)
         ));
@@ -50,17 +50,17 @@ printf '%s\n' "$*" >> "$STUB_ROOT/calls.log"
 if [ "$1" = pane ] && [ "$2" = list ]; then
   [ "${STUB_MODE:-}" != list-failure ] || exit 1
   if [ "${STUB_MODE:-}" = missing-tab ]; then
-    printf '%s' '{"result":{"panes":[{"pane_id":"w0:p2","label":"tsk"}]}}'
+    printf '%s' '{"result":{"panes":[{"pane_id":"w0:p2","label":"sheeptsk"}]}}'
     exit 0
   fi
   if [ "$3" = --workspace ] && [ "$4" = w0 ]; then
     if [ "${STUB_MODE:-}" = existing ] || [ "${STUB_MODE:-}" = focus-failure ] || [ "${STUB_MODE:-}" = tab-focus-failure ] || [ -f "$STUB_ROOT/opened" ]; then
-      printf '%s' '{"result":{"panes":[{"pane_id":"w0:p2","workspace_id":"w0","tab_id":"w0:t2","label":"tsk"}]}}'
+      printf '%s' '{"result":{"panes":[{"pane_id":"w0:p2","workspace_id":"w0","tab_id":"w0:t2","label":"sheeptsk"}]}}'
     else
       printf '%s' '{"result":{"panes":[]}}'
     fi
   else
-    printf '%s' '{"result":{"panes":[{"pane_id":"w9:p1","workspace_id":"w9","tab_id":"w9:t1","label":"tsk"},{"pane_id":"w0:p2","workspace_id":"w0","tab_id":"w0:t2","label":"tsk"}]}}'
+    printf '%s' '{"result":{"panes":[{"pane_id":"w9:p1","workspace_id":"w9","tab_id":"w9:t1","label":"sheeptsk"},{"pane_id":"w0:p2","workspace_id":"w0","tab_id":"w0:t2","label":"sheeptsk"}]}}'
   fi
 elif [ "$1" = tab ] && [ "$2" = focus ]; then
   [ "${STUB_MODE:-}" != tab-focus-failure ] || exit 1
@@ -102,8 +102,8 @@ fi
         command
             .arg(open_board_path())
             .env("HERDR_BIN_PATH", self.root.join("herdr"))
-            .env("TSK_BIN", env!("CARGO_BIN_EXE_tsk"))
-            .env("TSK_STATE_DIR", self.root.join("state"))
+            .env("SHEEPTSK_BIN", env!("CARGO_BIN_EXE_sheeptsk"))
+            .env("SHEEPTSK_STATE_DIR", self.root.join("state"))
             .env("STUB_ROOT", &self.root)
             .env("STUB_MODE", mode)
             .env_remove("HERDR_PANE_ID")
@@ -353,8 +353,8 @@ fn open_board_uses_herdr_cli_and_board_entrypoint() {
         "open-board must reference the board entrypoint id"
     );
     assert!(
-        text.contains("tsk"),
-        "open-board must reference the tsk board title/label"
+        text.contains("sheeptsk"),
+        "open-board must reference the sheeptsk board title/label"
     );
     assert!(
         text.contains("split"),
@@ -379,11 +379,11 @@ fn open_board_has_idempotent_focus_list_logic() {
     );
     assert!(
         active.contains("--find-board-pane"),
-        "open-board must pipe pane list through tsk --find-board-pane (no python3)"
+        "open-board must pipe pane list through sheeptsk --find-board-pane (no python3)"
     );
     assert!(
-        active.contains("target/release/tsk") || active.contains("TSK_BIN"),
-        "open-board must locate plugin binary relative to script (or TSK_BIN)"
+        active.contains("target/release/sheeptsk") || active.contains("SHEEPTSK_BIN"),
+        "open-board must locate plugin binary relative to script (or SHEEPTSK_BIN)"
     );
 
     // No bare python3 dependency for focus logic.
@@ -411,7 +411,7 @@ fn open_capture_uses_herdr_cli_and_capture_path() {
         "open-capture must open capture mode"
     );
     assert!(
-        text.contains("tsk") || text.contains("board"),
+        text.contains("sheeptsk") || text.contains("board"),
         "open-capture must target this plugin / board entrypoint"
     );
 }

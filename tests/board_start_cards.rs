@@ -4,7 +4,7 @@
 //! click that runs, and a dim `esc cancel` line instead of a footer key list.
 
 use std::time::Duration;
-use tsk_tui::dispatch::HostKind;
+use sheeptsk_tui::dispatch::HostKind;
 
 use crossterm::event::{KeyCode, KeyEvent, KeyModifiers, MouseButton, MouseEvent, MouseEventKind};
 use ratatui::backend::TestBackend;
@@ -15,16 +15,16 @@ use ratatui::Terminal;
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicU64, Ordering};
 
-use tsk_tui::agents::AgentProfiles;
-use tsk_tui::domain::{DomainState, ProvenanceOrigin, TaskScope};
-use tsk_tui::store::TaskStore;
-use tsk_tui::ui::board::{
+use sheeptsk_tui::agents::AgentProfiles;
+use sheeptsk_tui::domain::{DomainState, ProvenanceOrigin, TaskScope};
+use sheeptsk_tui::store::TaskStore;
+use sheeptsk_tui::ui::board::{
     apply_intent, board_hit_map, draw_board, BoardInputMode, BoardModel, DispatchPrompt,
     RelaunchPrompt, StartAnywayPrompt, CARD_ENTER_GUARD, ROW_DOUBLE_CLICK_WINDOW,
 };
-use tsk_tui::ui::input::{map_key, BoardIntent};
-use tsk_tui::ui::mouse::map_board_mouse;
-use tsk_tui::ui::render::{QueueHitMap, QueueHitTarget};
+use sheeptsk_tui::ui::input::{map_key, BoardIntent};
+use sheeptsk_tui::ui::mouse::map_board_mouse;
+use sheeptsk_tui::ui::render::{QueueHitMap, QueueHitTarget};
 use uuid::Uuid;
 
 const WIDTHS: [u16; 3] = [40, 78, 110];
@@ -77,7 +77,7 @@ fn temp_dir(label: &str) -> PathBuf {
         .expect("clock")
         .as_nanos();
     let seq = SEQ.fetch_add(1, Ordering::Relaxed);
-    std::env::temp_dir().join(format!("tsk-start-cards-{label}-{nanos}-{seq}"))
+    std::env::temp_dir().join(format!("sheeptsk-start-cards-{label}-{nanos}-{seq}"))
 }
 
 /// A marked set where T1 (assigned to `claude`) launches and T2 only starts, built through the
@@ -111,7 +111,7 @@ fn bulk_launching() -> BoardModel {
     let store = TaskStore::new(&dir);
     store.save(&state).expect("save");
     let state = store.load().expect("numbered");
-    let eligible = tsk_tui::dispatch::check_task(&state, launch, &profiles, HostKind::Herdr)
+    let eligible = sheeptsk_tui::dispatch::check_task(&state, launch, &profiles, HostKind::Herdr)
         .expect("eligible");
     let _ = std::fs::remove_dir_all(&dir);
     let mut prompt = DispatchPrompt::start_anyway(StartAnywayPrompt {

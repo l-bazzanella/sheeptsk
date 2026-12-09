@@ -8,24 +8,24 @@ use std::path::{Component, Path, PathBuf};
 
 use crate::cli::guide::{COORDINATOR_MD, SKILL_MD};
 
-const SKILL_FOLDER: &str = "tsk-cli";
-const COORDINATOR_FOLDER: &str = "tsk-coordinator";
+const SKILL_FOLDER: &str = "sheeptsk-cli";
+const COORDINATOR_FOLDER: &str = "sheeptsk-coordinator";
 const SKILL_FILE: &str = "SKILL.md";
 
-/// Every skill `tsk setup` installs, tsk-cli first. They share one `version:` and install
-/// as one unit, so the installer probes keep one row per agent, keyed on tsk-cli.
+/// Every skill `sheeptsk setup` installs, sheeptsk-cli first. They share one `version:` and install
+/// as one unit, so the installer probes keep one row per agent, keyed on sheeptsk-cli.
 const SKILLS: [(&str, &str); 2] = [
     (SKILL_FOLDER, SKILL_MD),
     (COORDINATOR_FOLDER, COORDINATOR_MD),
 ];
 
-pub const USAGE: &str = "usage: tsk setup [--json]
-       tsk setup herdr [--check]
-       tsk setup rex [--check] [--board-key <key>] [--capture-key <key>]
-       tsk setup agents [--yes [--force]] [--json]
-       tsk setup <agent> [--force] [--json]
-       tsk setup --skill-dir <path> [--force] [--json]
-       tsk setup --detected-ids | --skill-states";
+pub const USAGE: &str = "usage: sheeptsk setup [--json]
+       sheeptsk setup herdr [--check]
+       sheeptsk setup rex [--check] [--board-key <key>] [--capture-key <key>]
+       sheeptsk setup agents [--yes [--force]] [--json]
+       sheeptsk setup <agent> [--force] [--json]
+       sheeptsk setup --skill-dir <path> [--force] [--json]
+       sheeptsk setup --detected-ids | --skill-states";
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Target {
@@ -93,7 +93,7 @@ pub enum SkillState {
     Blocked,
 }
 
-/// One installed skill file: the tsk skill's fields on `AgentStatus` summarize all of them.
+/// One installed skill file: the sheeptsk skill's fields on `AgentStatus` summarize all of them.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct SkillFileStatus {
     pub name: &'static str,
@@ -109,7 +109,7 @@ pub struct AgentStatus {
     pub skill_path: PathBuf,
     pub present: bool,
     pub installed_version: Option<String>,
-    /// Blocked when any skill is, missing when the tsk skill is, current only when all are.
+    /// Blocked when any skill is, missing when the sheeptsk skill is, current only when all are.
     pub state: SkillState,
     pub skills: Vec<SkillFileStatus>,
 }
@@ -139,7 +139,7 @@ impl InstallOutcome {
     }
 
     /// The skills directory holding every installed skill: `path()` is always
-    /// `<root>/tsk-cli/SKILL.md`.
+    /// `<root>/sheeptsk-cli/SKILL.md`.
     pub fn skills_root(&self) -> &Path {
         self.path()
             .parent()
@@ -147,7 +147,7 @@ impl InstallOutcome {
             .unwrap_or_else(|| self.path())
     }
 
-    /// Each installed skill file, tsk-cli first.
+    /// Each installed skill file, sheeptsk-cli first.
     pub fn skill_paths(&self) -> Vec<PathBuf> {
         SKILLS
             .iter()
@@ -156,7 +156,7 @@ impl InstallOutcome {
     }
 }
 
-/// The installed skills by name, for human output: `tsk-cli, tsk-coordinator`.
+/// The installed skills by name, for human output: `sheeptsk-cli, sheeptsk-coordinator`.
 pub fn skill_names() -> String {
     SKILLS.map(|(name, _)| name).join(", ")
 }
@@ -189,7 +189,7 @@ pub enum Command {
         force: bool,
     },
     Herdr,
-    /// Installer probe: whether `init.lua` loads the managed `tsk.lua`.
+    /// Installer probe: whether `init.lua` loads the managed `sheeptsk.lua`.
     RexCheck,
     Rex(crate::setup::rex::Options),
     Skill {
@@ -427,7 +427,7 @@ fn set_key(options: &mut crate::setup::rex::Options, flag: &str, value: &str) ->
     Ok(())
 }
 
-/// Bare `tsk setup` becomes interactive on a TTY; otherwise lists guidance.
+/// Bare `sheeptsk setup` becomes interactive on a TTY; otherwise lists guidance.
 pub fn parse_bare(args: &[String], interactive: bool) -> Result<Command, Error> {
     let command = parse(args)?;
     match command {
@@ -480,7 +480,7 @@ pub fn install(target: &Target, force: bool) -> Result<InstallOutcome, Error> {
     }
     refuse_symlink(&root)?;
     let embedded = embedded_skill_version();
-    // `Some(installed version)` when the tsk skill file was already there.
+    // `Some(installed version)` when the sheeptsk skill file was already there.
     let mut previous: Option<Option<String>> = None;
     let mut pending = Vec::new();
     for (index, (name, contents)) in SKILLS.into_iter().enumerate() {
@@ -597,7 +597,7 @@ pub fn detected_ids() -> Result<Vec<String>, Error> {
     Ok(detect()?.into_iter().map(|agent| agent.id).collect())
 }
 
-/// Installer probe for `tsk update`: a tab-separated table a POSIX shell can read with
+/// Installer probe for `sheeptsk update`: a tab-separated table a POSIX shell can read with
 /// `awk -F'\t'`. The first line is `embedded\t<version>`; each following line is
 /// `<id>\t<state>\t<installed version or ->\t<skill path>`. States are `missing`,
 /// `current`, `outdated`, and `blocked-symlink`, the same words as `--json`.
@@ -682,7 +682,7 @@ fn run_interactive_batch_with_search(
         let _ = write!(writer, "{}", list_text());
         let _ = writeln!(
             writer,
-            "\nNo agent skill roots detected.\nRun `tsk setup herdr` to register the Herdr plugin."
+            "\nNo agent skill roots detected.\nRun `sheeptsk setup herdr` to register the Herdr plugin."
         );
         return Ok(BatchResult {
             applied: Vec::new(),
@@ -738,7 +738,7 @@ fn run_interactive_batch_with_search(
     if !interactive {
         let _ = writeln!(
             writer,
-            "Skipping agent skill setup (no TTY). Run:\n  tsk setup\nor:\n  tsk setup agents --yes"
+            "Skipping agent skill setup (no TTY). Run:\n  sheeptsk setup\nor:\n  sheeptsk setup agents --yes"
         );
         return Ok(BatchResult {
             applied: Vec::new(),
@@ -752,7 +752,7 @@ fn run_interactive_batch_with_search(
     let list = needs_work.join(", ");
     let _ = write!(
         writer,
-        "Install or update the tsk skills ({}) for {list}? [y/N] ",
+        "Install or update the sheeptsk skills ({}) for {list}? [y/N] ",
         skill_names()
     );
     let _ = writer.flush();
@@ -762,7 +762,7 @@ fn run_interactive_batch_with_search(
     }
     let answer = line.trim();
     if !matches!(answer, "y" | "Y" | "yes" | "YES") {
-        let _ = writeln!(writer, "Skipped agent skill setup. Run later:\n  tsk setup");
+        let _ = writeln!(writer, "Skipped agent skill setup. Run later:\n  sheeptsk setup");
         return Ok(BatchResult {
             applied: Vec::new(),
             skipped_current: current,
@@ -807,7 +807,7 @@ pub fn list_text() -> String {
     };
     format!(
         "{USAGE}\n\n\
-         On a TTY, bare `tsk setup` detects agents and asks once to install or update.\n\
+         On a TTY, bare `sheeptsk setup` detects agents and asks once to install or update.\n\
          Each agent gets the {} skills in its skills folder.\n\
          herdr     register the plugin and shortcuts for this installed binary\n\
          rex       add the board and quick-capture keys to the Rex config\n\
@@ -819,7 +819,7 @@ pub fn list_text() -> String {
          grok      {}\n\
          codex     {}\n\
          opencode  {}\n\
-         --skill-dir <path>  write <path>/tsk-cli/SKILL.md and <path>/tsk-coordinator/SKILL.md\n\
+         --skill-dir <path>  write <path>/sheeptsk-cli/SKILL.md and <path>/sheeptsk-coordinator/SKILL.md\n\
          --detected-ids      print detected agent ids (for installers)\n",
         skill_names(),
         display(".claude/skills"),
@@ -1249,7 +1249,7 @@ mod tests {
     fn test_root(kind: &str) -> PathBuf {
         let seq = TEMP_SEQ.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
         env::temp_dir().join(format!(
-            "tsk-setup-agent-{kind}-{}-{seq}",
+            "sheeptsk-setup-agent-{kind}-{}-{seq}",
             std::process::id()
         ))
     }
@@ -1297,7 +1297,7 @@ mod tests {
     /// the version must move between releases. It moves once per release (AGENTS.md): the
     /// first skill edit after a release bumps it one minor above the shipped version, every
     /// later edit before the next release keeps it and refreshes only the content hash.
-    /// Development copies installed at the unreleased version need `tsk setup --force`.
+    /// Development copies installed at the unreleased version need `sheeptsk setup --force`.
     #[test]
     fn embedded_skill_declares_semver() {
         let version = embedded_skill_version();
@@ -1309,8 +1309,8 @@ mod tests {
             hash = hash.wrapping_mul(0x0000_0100_0000_01b3);
         }
         assert_eq!(
-            hash, 0xc8df_587c_0ebd_bda3,
-            "skills/tsk-cli/SKILL.md changed: refresh this hash pin, and bump `version:` only if this is the first skill edit since the last release"
+            hash, 0xfd24_310a_1281_39c1,
+            "skills/sheeptsk-cli/SKILL.md changed: refresh this hash pin, and bump `version:` only if this is the first skill edit since the last release"
         );
     }
 
@@ -1323,7 +1323,7 @@ mod tests {
         hash
     }
 
-    /// The coordinator skill installs with the tsk skill and shares its version, so the same
+    /// The coordinator skill installs with the sheeptsk skill and shares its version, so the same
     /// once-per-release bump covers both files and the installer probe stays one row per agent.
     #[test]
     fn embedded_coordinator_skill_shares_the_version_and_pins_its_hash() {
@@ -1331,11 +1331,11 @@ mod tests {
             frontmatter_version(COORDINATOR_MD),
             Some(embedded_skill_version())
         );
-        assert!(COORDINATOR_MD.contains("\nname: tsk-coordinator\n"));
+        assert!(COORDINATOR_MD.contains("\nname: sheeptsk-coordinator\n"));
         assert_eq!(
             fnv1a(COORDINATOR_MD),
-            0x208c_5e4e_dc95_d234,
-            "skills/tsk-coordinator/SKILL.md changed: refresh this hash pin, and bump both skills' `version:` only if this is the first skill edit since the last release"
+            0xab48_8694_88ee_1ad6,
+            "skills/sheeptsk-coordinator/SKILL.md changed: refresh this hash pin, and bump both skills' `version:` only if this is the first skill edit since the last release"
         );
     }
 
@@ -1346,16 +1346,16 @@ mod tests {
         let target = Target::SkillDir(root.clone());
         let outcome = install(&target, false).expect("first install");
         assert_eq!(outcome.kind(), "written");
-        assert_eq!(outcome.path(), root.join("tsk-cli/SKILL.md"));
-        let coordinator = root.join("tsk-coordinator/SKILL.md");
+        assert_eq!(outcome.path(), root.join("sheeptsk-cli/SKILL.md"));
+        let coordinator = root.join("sheeptsk-coordinator/SKILL.md");
         assert_eq!(
             fs::read_to_string(&coordinator).expect("coordinator"),
             COORDINATOR_MD
         );
         assert!(matches!(install(&target, false), Err(Error::Exists(_))));
 
-        // A tsk skill installed before the coordinator shipped: setup adds the coordinator.
-        fs::remove_dir_all(root.join("tsk-coordinator")).expect("remove");
+        // A sheeptsk skill installed before the coordinator shipped: setup adds the coordinator.
+        fs::remove_dir_all(root.join("sheeptsk-coordinator")).expect("remove");
         let outcome = install(&target, false).expect("refresh");
         assert_eq!(outcome.kind(), "updated");
         assert_eq!(
@@ -1373,8 +1373,8 @@ mod tests {
         let root = test_root("detect-coordinator");
         let _ = fs::remove_dir_all(&root);
         let skills = root.join("home/.cursor/skills");
-        fs::create_dir_all(skills.join("tsk-cli")).expect("tsk-cli");
-        fs::write(skills.join("tsk-cli/SKILL.md"), SKILL_MD).expect("tsk-cli skill");
+        fs::create_dir_all(skills.join("sheeptsk-cli")).expect("sheeptsk-cli");
+        fs::write(skills.join("sheeptsk-cli/SKILL.md"), SKILL_MD).expect("sheeptsk-cli skill");
         fs::create_dir_all(root.join("empty-bin")).expect("bin");
         let previous_home = std::env::var_os("HOME");
         std::env::set_var("HOME", root.join("home"));
@@ -1384,8 +1384,8 @@ mod tests {
             extensions: ".COM;.EXE;.BAT;.CMD".into(),
         };
         let before = detect_with_search(&search);
-        fs::create_dir_all(skills.join("tsk-coordinator")).expect("coordinator");
-        fs::write(skills.join("tsk-coordinator/SKILL.md"), COORDINATOR_MD).expect("skill");
+        fs::create_dir_all(skills.join("sheeptsk-coordinator")).expect("coordinator");
+        fs::write(skills.join("sheeptsk-coordinator/SKILL.md"), COORDINATOR_MD).expect("skill");
         let after = detect_with_search(&search);
         match previous_home {
             Some(value) => std::env::set_var("HOME", value),
@@ -1404,7 +1404,7 @@ mod tests {
     #[test]
     fn embedded_skill_uses_json_for_agent_list_reads() {
         assert!(SKILL_MD.contains("**Read JSON, not presentation.**"));
-        assert!(SKILL_MD.contains("Always add `--json` to `tsk list`."));
+        assert!(SKILL_MD.contains("Always add `--json` to `sheeptsk list`."));
         let exit_zero = SKILL_MD
             .lines()
             .find(|line| line.starts_with("| 0 |"))
@@ -1412,7 +1412,7 @@ mod tests {
         assert!(exit_zero.contains("verify") && exit_zero.contains("--json"));
         for line in SKILL_MD
             .lines()
-            .filter(|line| line.starts_with("tsk list "))
+            .filter(|line| line.starts_with("sheeptsk list "))
         {
             assert!(
                 line.contains("--json"),
@@ -1447,7 +1447,7 @@ mod tests {
         let _guard = Guard(root.clone());
         let original_path = env::var_os("PATH");
         let original_pathext = env::var_os("PATHEXT");
-        let name = "tsk-injected-search-probe";
+        let name = "sheeptsk-injected-search-probe";
         fs::write(root.join(name), "fixture").expect("marker");
         let search = CliSearchPath {
             path: Some(root.into_os_string()),
@@ -1530,9 +1530,9 @@ mod tests {
         assert!(!result.declined);
         assert_eq!(result.applied.len(), 1);
         assert_eq!(result.applied[0].0, "cursor");
-        let dest = root.join("home/.cursor/skills/tsk-cli/SKILL.md");
+        let dest = root.join("home/.cursor/skills/sheeptsk-cli/SKILL.md");
         assert_eq!(fs::read_to_string(&dest).expect("written"), SKILL_MD);
-        let coordinator = root.join("home/.cursor/skills/tsk-coordinator/SKILL.md");
+        let coordinator = root.join("home/.cursor/skills/sheeptsk-coordinator/SKILL.md");
         assert_eq!(
             fs::read_to_string(&coordinator).expect("written"),
             COORDINATOR_MD
@@ -1540,7 +1540,7 @@ mod tests {
         let transcript = String::from_utf8_lossy(&writer);
         assert!(
             transcript.contains(
-                "Install or update the tsk skills (tsk-cli, tsk-coordinator) for cursor?"
+                "Install or update the sheeptsk skills (sheeptsk-cli, sheeptsk-coordinator) for cursor?"
             ),
             "{transcript}"
         );
@@ -1578,9 +1578,9 @@ mod tests {
         let result = result.expect("batch");
         assert!(result.declined);
         assert!(result.applied.is_empty());
-        assert!(!root.join("home/.cursor/skills/tsk-cli/SKILL.md").exists());
+        assert!(!root.join("home/.cursor/skills/sheeptsk-cli/SKILL.md").exists());
         let transcript = String::from_utf8_lossy(&writer);
-        assert!(transcript.contains("tsk setup"), "{transcript}");
+        assert!(transcript.contains("sheeptsk setup"), "{transcript}");
         let _ = fs::remove_dir_all(root);
     }
 
@@ -1610,7 +1610,7 @@ mod tests {
         let _lock = env_lock();
         let _omp_env = OmpEnvGuard::cleared();
         let root =
-            std::env::temp_dir().join(format!("tsk-setup-agent-escape-{}", std::process::id()));
+            std::env::temp_dir().join(format!("sheeptsk-setup-agent-escape-{}", std::process::id()));
         let _ = fs::remove_dir_all(&root);
         let home = root.join("home\u{1b}]0;x");
         fs::create_dir_all(home.join(".cursor")).expect("cursor");

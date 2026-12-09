@@ -3,29 +3,29 @@
 use std::fs;
 use std::path::PathBuf;
 
-use tsk_tui::context::InvocationSnapshot;
-use tsk_tui::store::TaskStore;
-use tsk_tui::ui::capture::{
+use sheeptsk_tui::context::InvocationSnapshot;
+use sheeptsk_tui::store::TaskStore;
+use sheeptsk_tui::ui::capture::{
     apply_capture_intent, CaptureField, CaptureModel, CaptureOutcome, CaptureScopeChoice,
 };
-use tsk_tui::ui::input::{map_capture_key_state, CaptureIntent};
-use tsk_tui::ui::mouse::{capture_layout_for_model, capture_recovery_layout, map_capture_mouse};
+use sheeptsk_tui::ui::input::{map_capture_key_state, CaptureIntent};
+use sheeptsk_tui::ui::mouse::{capture_layout_for_model, capture_recovery_layout, map_capture_mouse};
 
 use crossterm::event::{KeyCode, KeyEvent, KeyModifiers};
 use ratatui::backend::TestBackend;
 use ratatui::layout::Rect;
 use ratatui::Terminal;
-use tsk_tui::app::{apply_board_intent_with_save_recovery, BoardSaveContext};
-use tsk_tui::domain::{DomainError, DomainState, HumanStatus, ProvenanceOrigin, TaskScope};
-use tsk_tui::save_recovery::SaveRecovery;
-use tsk_tui::ui::board::{
+use sheeptsk_tui::app::{apply_board_intent_with_save_recovery, BoardSaveContext};
+use sheeptsk_tui::domain::{DomainError, DomainState, HumanStatus, ProvenanceOrigin, TaskScope};
+use sheeptsk_tui::save_recovery::SaveRecovery;
+use sheeptsk_tui::ui::board::{
     apply_intent, board_hit_map, board_verb_items, draw_board, resolve_board_command,
     BoardInputMode, BoardModel, CommandSurface, IntentOutcome,
 };
-use tsk_tui::ui::capture::draw_capture;
-use tsk_tui::ui::input::{map_key, BoardIntent};
-use tsk_tui::ui::mouse::{left_click, map_board_mouse, BoardPopup};
-use tsk_tui::ui::render::QueueHitTarget;
+use sheeptsk_tui::ui::capture::draw_capture;
+use sheeptsk_tui::ui::input::{map_key, BoardIntent};
+use sheeptsk_tui::ui::mouse::{left_click, map_board_mouse, BoardPopup};
+use sheeptsk_tui::ui::render::QueueHitTarget;
 
 /// Capture areas: roomy, and narrow enough for the compact scope controls.
 const WIDE_CAPTURE: (u16, u16) = (80, 16);
@@ -64,7 +64,7 @@ fn capture_snapshot() -> InvocationSnapshot {
 }
 
 fn bad_store_path() -> (PathBuf, PathBuf) {
-    let root = std::env::temp_dir().join(format!("tsk-capture-recovery-{}", uuid::Uuid::new_v4()));
+    let root = std::env::temp_dir().join(format!("sheeptsk-capture-recovery-{}", uuid::Uuid::new_v4()));
     fs::create_dir_all(&root).expect("create temp root");
     let file = root.join("not-a-directory");
     fs::write(&file, "not a state directory").expect("create blocking file");
@@ -2240,7 +2240,7 @@ fn failed_save_during_thread_edit_holds_form_until_retry_or_cancel() {
 
 #[test]
 fn input_surface_help_lines_use_the_shared_lowercase_verb_grammar() {
-    use tsk_tui::ui::input::{
+    use sheeptsk_tui::ui::input::{
         COMMAND_SURFACE_HELP_LINE, HELP_SURFACE_HELP_LINE, LAUNCH_CARD_HELP_LINE,
         SAVE_RECOVERY_HELP_LINE, SEARCH_HELP_LINE,
     };

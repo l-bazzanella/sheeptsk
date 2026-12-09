@@ -55,7 +55,7 @@ test("markdown_twin_formatter_prefixes_title_html_source_and_updated", () => {
       "# CLI",
       "",
       "- html: https://gettsk.sh/docs/cli/",
-      "- source: https://github.com/smarzban/tsk/blob/main/site/src/content/docs/docs/cli.md",
+      "- source: https://github.com/l-bazzanella/sheeptsk/blob/main/site/src/content/docs/docs/cli.md",
       "- updated: 2026-09-09T00:00:00.000Z",
       "",
       "The same store backs the board.",
@@ -77,7 +77,7 @@ test("serializeJsonLd_escapes_script_breakout_and_round_trips", () => {
 });
 
 test("newestCommitIso_falls_back_to_mtime_when_git_history_is_missing", () => {
-  const dir = mkdtempSync(join(tmpdir(), "tsk-twin-"));
+  const dir = mkdtempSync(join(tmpdir(), "sheeptsk-twin-"));
   const filePath = join(dir, "orphan.md");
   writeFileSync(filePath, "hi\n");
   try {
@@ -107,12 +107,12 @@ test("dist_has_a_markdown_twin_for_every_docs_entry_with_matching_body", async (
     assert.match(twin, new RegExp(`^# ${title}\\n`));
     assert.match(twin, /- html: https:\/\/gettsk\.sh\/docs\//);
     const skillSources = {
-      agents: "skills/tsk-cli/SKILL.md",
-      coordinator: "skills/tsk-coordinator/SKILL.md",
+      agents: "skills/sheeptsk-cli/SKILL.md",
+      coordinator: "skills/sheeptsk-coordinator/SKILL.md",
     };
     const sourceLine = skillSources[slug]
-      ? `- source: https://github.com/smarzban/tsk/blob/main/${skillSources[slug]}`
-      : `- source: https://github.com/smarzban/tsk/blob/main/site/src/content/docs/docs/${fileName}`;
+      ? `- source: https://github.com/l-bazzanella/sheeptsk/blob/main/${skillSources[slug]}`
+      : `- source: https://github.com/l-bazzanella/sheeptsk/blob/main/site/src/content/docs/docs/${fileName}`;
     assert.match(twin, new RegExp(sourceLine.replaceAll(".", "\\.")));
     assert.match(twin, /- updated: \d{4}-\d{2}-\d{2}T/);
   }
@@ -220,7 +220,7 @@ test("every_docs_entry_has_description_and_an_answer_first_paragraph", async () 
 });
 
 const DEFINITION_SENTENCE =
-  "tsk is a terminal task board for you and your agents: one shared queue, a TUI for you, a CLI for them.";
+  "sheeptsk is a terminal task board for you and your agents: one shared queue, a TUI for you, a CLI for them.";
 
 const SIDEBAR_TITLES = [
   "Overview",
@@ -231,7 +231,7 @@ const SIDEBAR_TITLES = [
   "Capture",
   "Task page",
   "Steps",
-  "tsk for agents",
+  "sheeptsk for agents",
   "Coordinator skill",
   "CLI",
   "Storage",
@@ -241,7 +241,7 @@ test("llms_txt_is_under_60_lines_starts_with_definition_sentence_and_has_no_key_
   const text = await read(join(siteRoot, "public/llms.txt"));
   const lines = text.replace(/\s+$/, "").split("\n");
   assert.ok(lines.length < 60, `llms.txt is ${lines.length} lines`);
-  assert.equal(lines[0], "# tsk");
+  assert.equal(lines[0], "# sheeptsk");
   assert.match(text, new RegExp(`^> ${DEFINITION_SENTENCE}$`, "m"));
   assert.doesNotMatch(text, /ctrl\+/i);
   assert.doesNotMatch(text, /prefix\+/);
@@ -283,12 +283,12 @@ test("landing_jsonld_is_software_application_with_required_fields", async () => 
   const blobs = jsonLdBlocks(html);
   const app = blobs.find((blob) => blob["@type"] === "SoftwareApplication");
   assert.ok(app, "missing SoftwareApplication json-ld");
-  assert.equal(app.name, "tsk");
+  assert.equal(app.name, "sheeptsk");
   assert.equal(app.applicationCategory, "DeveloperApplication");
   assert.match(String(app.operatingSystem), /macOS/);
   assert.match(String(app.operatingSystem), /Linux/);
   assert.match(String(app.license), /MIT/i);
-  assert.equal(app.codeRepository, "https://github.com/smarzban/tsk");
+  assert.equal(app.codeRepository, "https://github.com/l-bazzanella/sheeptsk");
   const version = (await read(join(siteRoot, "src/version.mjs"))).match(/VERSION = '([^']+)'/)?.[1];
   assert.equal(app.softwareVersion, version);
   assert.equal(String(app.offers?.price), "0");
@@ -315,7 +315,7 @@ test("docs_jsonld_is_tech_article_with_headline_description_date_and_is_part_of"
     assert.equal(article.isPartOf?.url, "https://gettsk.sh/");
     // Rich Results test flagged author and image as missing (optional). Both are real.
     assert.equal(article.author?.["@type"], "Organization");
-    assert.equal(article.author?.name, "tsk");
+    assert.equal(article.author?.name, "sheeptsk");
     assert.equal(article.author?.url, "https://gettsk.sh/");
     assert.equal(article.image, "https://gettsk.sh/og.png");
   }
@@ -339,7 +339,7 @@ test("definition_sentence_appears_in_discovery_surfaces_and_readme_keeps_the_tag
 });
 
 const NOTICE =
-  "tsk is a terminal task board for you and your agents: one shared queue, a TUI for you, a CLI for them.";
+  "sheeptsk is a terminal task board for you and your agents: one shared queue, a TUI for you, a CLI for them.";
 
 function syncAgentsPage() {
   const result = spawnSync("node", ["scripts/sync-agents-page.mjs"], {
@@ -353,12 +353,12 @@ function syncAgentsPage() {
 test("agents_page_notice_plus_skill_body_matches_source", async () => {
   syncAgentsPage();
   const generated = await read(join(docsDir, "agents.md"));
-  const skill = await read(join(repoRoot, "skills/tsk-cli/SKILL.md"));
+  const skill = await read(join(repoRoot, "skills/sheeptsk-cli/SKILL.md"));
   const skillBody = stripFrontmatter(skill)
     .replace(/^# [^\n]+\n+/, "")
     .replace(/\s+$/, "");
   const body = stripFrontmatter(generated).replace(/\s+$/, "");
-  assert.match(generated, /^title:\s*tsk for agents/m);
+  assert.match(generated, /^title:\s*sheeptsk for agents/m);
   assert.doesNotMatch(body, /^# /m);
   assert.equal(body, `${NOTICE}\n\n${skillBody}`);
 });
@@ -369,7 +369,7 @@ test("every_shipped_skill_has_valid_yaml_frontmatter", async () => {
   const names = (await readdir(skillsDir, { withFileTypes: true }))
     .filter((entry) => entry.isDirectory())
     .map((entry) => entry.name);
-  assert.ok(names.includes("tsk-cli") && names.includes("tsk-coordinator"), names.join(", "));
+  assert.ok(names.includes("sheeptsk-cli") && names.includes("sheeptsk-coordinator"), names.join(", "));
   for (const name of names) {
     const source = await read(join(skillsDir, name, "SKILL.md"));
     const frontmatter = source.match(/^---\n([\s\S]*?)\n---\n/)?.[1];
@@ -384,7 +384,7 @@ test("every_shipped_skill_has_valid_yaml_frontmatter", async () => {
 test("coordinator_page_lead_plus_skill_body_matches_source", async () => {
   syncAgentsPage();
   const generated = await read(join(docsDir, "coordinator.md"));
-  const skill = await read(join(repoRoot, "skills/tsk-coordinator/SKILL.md"));
+  const skill = await read(join(repoRoot, "skills/sheeptsk-coordinator/SKILL.md"));
   const skillBody = stripFrontmatter(skill)
     .replace(/^# [^\n]+\n+/, "")
     .replace(/\s+$/, "");
@@ -400,9 +400,9 @@ test("coordinator_markdown_twin_points_source_and_updated_at_the_skill", async (
   const twin = await read(join(distDir, "docs/coordinator.md"));
   assert.match(
     twin,
-    /- source: https:\/\/github.com\/smarzban\/tsk\/blob\/main\/skills\/tsk-coordinator\/SKILL.md/,
+    /- source: https:\/\/github.com\/smarzban\/sheeptsk\/blob\/main\/skills\/sheeptsk-coordinator\/SKILL.md/,
   );
-  const expected = newestCommitIso(join(repoRoot, "skills/tsk-coordinator/SKILL.md"));
+  const expected = newestCommitIso(join(repoRoot, "skills/sheeptsk-coordinator/SKILL.md"));
   assert.match(twin, new RegExp(`- updated: ${expected.replaceAll(".", "\\.")}`));
 });
 
@@ -428,9 +428,9 @@ test("agents_markdown_twin_points_source_and_updated_at_the_skill", async () => 
   const twin = await read(join(distDir, "docs/agents.md"));
   assert.match(
     twin,
-    /- source: https:\/\/github.com\/smarzban\/tsk\/blob\/main\/skills\/tsk-cli\/SKILL.md/,
+    /- source: https:\/\/github.com\/smarzban\/sheeptsk\/blob\/main\/skills\/sheeptsk-cli\/SKILL.md/,
   );
-  const expected = newestCommitIso(join(repoRoot, "skills/tsk-cli/SKILL.md"));
+  const expected = newestCommitIso(join(repoRoot, "skills/sheeptsk-cli/SKILL.md"));
   assert.match(twin, new RegExp(`- updated: ${expected.replaceAll(".", "\\.")}`));
 });
 

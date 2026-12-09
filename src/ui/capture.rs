@@ -1088,7 +1088,7 @@ mod tests {
             .expect("clock")
             .as_nanos();
         let seq = TEMP_SEQ.fetch_add(1, Ordering::Relaxed);
-        env::temp_dir().join(format!("tsk-t13-{label}-{nanos}-{seq}"))
+        env::temp_dir().join(format!("sheeptsk-t13-{label}-{nanos}-{seq}"))
     }
 
     struct TempDirGuard(PathBuf);
@@ -2587,7 +2587,7 @@ mod tests {
         // the test holds on Linux too (it used to lean on macOS's `/tmp` → `/private/tmp`).
         static COUNTER: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
         let unique = format!(
-            "tsk-capture-archived-{}-{}-{}",
+            "sheeptsk-capture-archived-{}-{}-{}",
             std::process::id(),
             COUNTER.fetch_add(1, std::sync::atomic::Ordering::SeqCst),
             std::time::SystemTime::now()

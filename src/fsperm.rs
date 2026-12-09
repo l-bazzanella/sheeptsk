@@ -324,7 +324,7 @@ mod tests {
     fn open_lock_file_does_not_follow_an_absent_path_symlink_race() {
         let seq = TEMP_SEQ.fetch_add(1, Ordering::Relaxed);
         let root =
-            std::env::temp_dir().join(format!("tsk-fsperm-lock-race-{}-{seq}", std::process::id()));
+            std::env::temp_dir().join(format!("sheeptsk-fsperm-lock-race-{}-{seq}", std::process::id()));
         fs::create_dir_all(&root).expect("mkdir root");
         let _guard = TempDirGuard(root.clone());
         let lock = root.join("lock");
@@ -348,7 +348,7 @@ mod tests {
     fn open_lock_file_retries_when_existing_inode_disappears_before_open() {
         let seq = TEMP_SEQ.fetch_add(1, Ordering::Relaxed);
         let root = std::env::temp_dir().join(format!(
-            "tsk-fsperm-lock-removed-{}-{seq}",
+            "sheeptsk-fsperm-lock-removed-{}-{seq}",
             std::process::id()
         ));
         fs::create_dir_all(&root).expect("mkdir root");
@@ -373,7 +373,7 @@ mod tests {
 
         let seq = TEMP_SEQ.fetch_add(1, Ordering::Relaxed);
         let root = std::env::temp_dir().join(format!(
-            "tsk-fsperm-lock-inode-{}-{seq}",
+            "sheeptsk-fsperm-lock-inode-{}-{seq}",
             std::process::id()
         ));
         fs::create_dir_all(&root).expect("mkdir root");
@@ -394,7 +394,7 @@ mod tests {
     fn ensure_private_dir_rejects_a_symlink_without_chmodding_its_target() {
         let seq = TEMP_SEQ.fetch_add(1, Ordering::Relaxed);
         let root =
-            std::env::temp_dir().join(format!("tsk-fsperm-symlink-{}-{seq}", std::process::id()));
+            std::env::temp_dir().join(format!("sheeptsk-fsperm-symlink-{}-{seq}", std::process::id()));
         fs::create_dir_all(&root).expect("mkdir root");
         let _guard = TempDirGuard(root.clone());
         let target = root.join("target");
@@ -442,7 +442,7 @@ mod windows_tests {
     fn ensure_private_dir_rejects_a_junction_ancestor_without_creating_through_it() {
         let seq = TEMP_SEQ.fetch_add(1, Ordering::Relaxed);
         let root =
-            std::env::temp_dir().join(format!("tsk-fsperm-junction-{}-{seq}", std::process::id()));
+            std::env::temp_dir().join(format!("sheeptsk-fsperm-junction-{}-{seq}", std::process::id()));
         fs::create_dir_all(&root).expect("root");
         let target = root.join("target");
         let link = root.join("redirect");
@@ -464,7 +464,7 @@ mod windows_tests {
     fn replace_file_atomically_replaces_an_existing_destination() {
         let seq = TEMP_SEQ.fetch_add(1, Ordering::Relaxed);
         let root =
-            std::env::temp_dir().join(format!("tsk-fsperm-replace-{}-{seq}", std::process::id()));
+            std::env::temp_dir().join(format!("sheeptsk-fsperm-replace-{}-{seq}", std::process::id()));
         fs::create_dir_all(&root).expect("root");
         let source = root.join("source");
         let destination = root.join("destination");

@@ -17,7 +17,7 @@ test("no tracked file still points at the old preview domain", async () => {
   ]);
   const skipExt = new Set([".png", ".svg", ".ico", ".jpg", ".lock"]);
   // Assembled so this file itself does not contain the literal domain.
-  const oldDomain = ["tsk-gules", "vercel", "app"].join(".");
+  const oldDomain = ["sheeptsk-gules", "vercel", "app"].join(".");
   const offenders = [];
   const walk = async (dir) => {
     for (const entry of await readdir(dir, { withFileTypes: true })) {
@@ -42,7 +42,7 @@ test("crate, plugin, lockfile, and site share one release version", async () => 
   ]);
   const cargoVersion = cargo.match(/^version = "([^"]+)"/m)?.[1];
   const pluginVersion = plugin.match(/^version = "([^"]+)"/m)?.[1];
-  const lockVersion = lockfile.match(/\[\[package\]\]\nname = "tsk-tui"\nversion = "([^"]+)"/)?.[1];
+  const lockVersion = lockfile.match(/\[\[package\]\]\nname = "sheeptsk-tui"\nversion = "([^"]+)"/)?.[1];
   const renderedVersion = siteVersion.match(/VERSION = '([^']+)'/)?.[1];
   const changelog = await read("../../CHANGELOG.md");
   const releasedVersion = changelog.match(/^## v(\d+\.\d+\.\d+)/m)?.[1];
@@ -61,9 +61,9 @@ test("Vercel ignores unchanged files relative to the site root", async () => {
 });
 
 test("demo capture keeps an absolute project path verbatim", () => {
-  assert.deepEqual(parseCapture("Ship it !p /workspace/herdr-tsk !t Site-Docs", null), {
+  assert.deepEqual(parseCapture("Ship it !p /workspace/herdr-sheeptsk !t Site-Docs", null), {
     title: "Ship it",
-    project: "/workspace/herdr-tsk",
+    project: "/workspace/herdr-sheeptsk",
     thread: "site-docs",
     assignee: undefined,
     base: undefined,
@@ -111,11 +111,11 @@ test("docs and demo describe the wide stage slider and threshold", async () => {
   assert.match(demo, /function stageRight\(\)/);
   assert.match(demo, /function stageLeft\(\)/);
   assert.match(demo, /state\.stageOrigin = state\.stage;/);
-  assert.match(demo, /class="tsk-wide-split is-rail"/);
-  assert.match(demo, /tsk-rule-column/);
+  assert.match(demo, /class="sheeptsk-wide-split is-rail"/);
+  assert.match(demo, /sheeptsk-rule-column/);
   assert.match(demo, /crumb: "board ▸ task", keys: "→ task · ← close"/);
-  assert.match(styles, /\.tsk-wide-split\.is-split \{\s*grid-template-columns: minmax\(0, 2fr\) 1px minmax\(0, 3fr\);/);
-  assert.match(styles, /\.tsk-wide-split\.is-rail \{\s*grid-template-columns: 32ch 1px/);
+  assert.match(styles, /\.sheeptsk-wide-split\.is-split \{\s*grid-template-columns: minmax\(0, 2fr\) 1px minmax\(0, 3fr\);/);
+  assert.match(styles, /\.sheeptsk-wide-split\.is-rail \{\s*grid-template-columns: 32ch 1px/);
 });
 
 test("demo keeps project navigation, attribution, and search contracts", async () => {
@@ -130,7 +130,7 @@ test("demo keeps project navigation, attribution, and search contracts", async (
   assert.match(demo, /const row = selectedRow\(\);/);
   assert.match(demo, /row\?\.kind === "project"/);
   assert.match(demo, /selectedRow\(\)\?\.kind !== "task"/);
-  assert.match(demo, /id="tsk-project-search"/);
+  assert.match(demo, /id="sheeptsk-project-search"/);
   assert.ok(demo.includes('e.key === "/"'));
   assert.match(demo, /state\.searchQuery/);
   assert.match(demo, /taskMatchesSearch/);
@@ -167,9 +167,9 @@ test("demo matches the quick-add, peek, and group-toggle contracts", async () =>
   assert.match(demo, /\["views & find", "z \/ D", "show \/ hide done drawer"/);
   assert.match(demo, /state\.helpQ/);
   assert.match(demo, /search keys or actions/);
-  assert.match(demo, /tsk-help-divider/);
-  assert.match(demo, /tsk-help-row/);
-  assert.match(landing, /\.tsk-help-row span:last-child/);
+  assert.match(demo, /sheeptsk-help-divider/);
+  assert.match(demo, /sheeptsk-help-row/);
+  assert.match(landing, /\.sheeptsk-help-row span:last-child/);
   assert.match(landing, /overflow-wrap: anywhere/);
   assert.match(demo, /e\.key === "z" \|\| e\.key === "D"/);
   assert.doesNotMatch(demo, /saveDraft\(e\.ctrlKey \|\| e\.metaKey\)/);
@@ -186,7 +186,7 @@ test("demo matches the quick-add, peek, and group-toggle contracts", async () =>
 
 test("the saved theme survives a visit to the docs", async () => {
   const config = await read("../astro.config.mjs");
-  const init = config.indexOf("var k='tsk-theme'");
+  const init = config.indexOf("var k='sheeptsk-theme'");
   const loader = config.indexOf("attrs: { src: '/theme.js' }");
   assert.ok(init > 0 && loader > init, "the inline theme init must run before theme.js");
   const theme = await read("../public/theme.js");
@@ -202,7 +202,7 @@ test("docs paint keys as keycaps and leave flags as code", async () => {
   ]) {
     assert.ok(isKeyName(key), `${key} is a key`);
   }
-  for (const code of ["--json", "-", "tsk add", "~/.tsk", "T30", "T", "i", "n", "global", "ctrl+", "ctrl+b unblock"]) {
+  for (const code of ["--json", "-", "sheeptsk add", "~/.tsk", "T30", "T", "i", "n", "global", "ctrl+", "ctrl+b unblock"]) {
     assert.ok(!isKeyName(code), `${code} is not a key`);
   }
 });
@@ -267,11 +267,11 @@ test("every chord the docs name paints as a keycap", async () => {
 test("docs open on the two-party board and let agents set status", async () => {
   const overview = await read("../src/content/docs/docs/index.mdx");
   assert.match(overview, /a terminal task board for you and your agents/);
-  assert.match(overview, /tsk status/);
+  assert.match(overview, /sheeptsk status/);
   assert.doesNotMatch(overview, /Done is a human verb/);
   const cli = await read("../src/content/docs/docs/cli.md");
-  assert.match(cli, /\[tsk for agents\]\(\/docs\/agents\/\)/);
-  assert.match(cli, /tsk status <task> done/);
+  assert.match(cli, /\[sheeptsk for agents\]\(\/docs\/agents\/\)/);
+  assert.match(cli, /sheeptsk status <task> done/);
 });
 
 test("docs keep the phone layout until the right TOC fits", async () => {
@@ -292,10 +292,10 @@ test("attribution is peek-only in demo and static anatomy", async () => {
     /task\.assignee && showAssignee \? `@\$\{task\.assignee\}` : "",\s*task\.base \? `⎇ \$\{task\.base\}` : "",\s*rowLabelText \|\| "",/,
     "peek metadata must be @assignee (unless the view already says it), the base, then the row's #thread · project label",
   );
-  assert.match(styles, /\.tsk-attribution\s*\{[^}]*white-space: pre-wrap;[^}]*overflow-wrap: anywhere;/);
-  assert.match(styles, /\.tsk-row-main\s*\{[^}]*padding-right: 2ch;/);
+  assert.match(styles, /\.sheeptsk-attribution\s*\{[^}]*white-space: pre-wrap;[^}]*overflow-wrap: anywhere;/);
+  assert.match(styles, /\.sheeptsk-row-main\s*\{[^}]*padding-right: 2ch;/);
   assert.doesNotMatch(page, /class="r meta"/);
-  assert.match(page, /└─ tsk/);
+  assert.match(page, /└─ sheeptsk/);
   assert.doesNotMatch(guide, /section headers, row meta/);
 });
 
@@ -381,7 +381,7 @@ test("demo fields stay 16px on touch so phones do not zoom", async () => {
   assert.doesNotMatch(page, /maximum-scale/);
   assert.match(
     css,
-    /@media \(pointer: coarse\) \{[\s\S]*?\.board input\.tsk-field,[\s\S]*?\.board textarea\.tsk-field \{[\s\S]*?font-size:\s*max\(16px,\s*1em\)/,
+    /@media \(pointer: coarse\) \{[\s\S]*?\.board input\.sheeptsk-field,[\s\S]*?\.board textarea\.sheeptsk-field \{[\s\S]*?font-size:\s*max\(16px,\s*1em\)/,
   );
 });
 
@@ -392,7 +392,7 @@ test("landing agents section points at markdown twins", async () => {
   assert.match(page, /https:\/\/gettsk\.sh\/docs\/cli\.md/);
   assert.match(page, /https:\/\/gettsk\.sh\/docs\/agents\.md/);
   assert.doesNotMatch(page, /gettsk\.sh\/llms\.txt/);
-  assert.match(page, /class="cli-side"[\s\S]*tsk setup grok/);
+  assert.match(page, /class="cli-side"[\s\S]*sheeptsk setup grok/);
   assert.match(page, /class="cli-main"[\s\S]*id="agents"/);
   assert.doesNotMatch(page, /Hand it to your agent/);
   assert.match(page, /id="agents" aria-labelledby="agents-heading"/);
@@ -412,10 +412,10 @@ test("quickstarts use the installer, Herdr and Rex setup, and task capture", asy
     // Defender flags `powershell -c "irm ... | iex"` as Trojan:Win32/Commando.A!ml; document the in-session form.
     assert.ok(!commands.includes('powershell -c "irm'), file);
     assert.ok(!text.includes("https://gettsk.sh/install.ps1"), file);
-    for (const command of ["brew install smarzban/tap/tsk", "tsk setup herdr", "herdr server reload-config", 'tsk add -t "your task title"', "prefix+t", "prefix+a", "tsk setup rex", "alt+t", "alt+a"]) {
+    for (const command of ["brew install smarzban/tap/sheeptsk", "sheeptsk setup herdr", "herdr server reload-config", 'sheeptsk add -t "your task title"', "prefix+t", "prefix+a", "sheeptsk setup rex", "alt+t", "alt+a"]) {
       assert.ok(text.includes(command), `${file}: ${command}`);
     }
-    assert.ok(!text.includes("-o install-tsk.sh"), file);
+    assert.ok(!text.includes("-o install-sheeptsk.sh"), file);
   }
 });
 

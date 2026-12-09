@@ -19,14 +19,14 @@ WINDOWS_TARGETS = ("aarch64-pc-windows-msvc", "x86_64-pc-windows-msvc")
 def write_windows_archives(assets, version, executable):
     checksums = []
     for target in WINDOWS_TARGETS:
-        archive_name = f"tsk-{version}-{target}.zip"
+        archive_name = f"sheeptsk-{version}-{target}.zip"
         archive = assets / archive_name
         with zipfile.ZipFile(archive, "w") as bundle:
             payload = executable[target] if isinstance(executable, dict) else executable
             if isinstance(payload, Path):
-                bundle.write(payload, "tsk.exe")
+                bundle.write(payload, "sheeptsk.exe")
             else:
-                bundle.writestr("tsk.exe", payload)
+                bundle.writestr("sheeptsk.exe", payload)
             bundle.writestr("LICENSE", b"license")
             bundle.writestr("README.md", b"readme")
         digest = hashlib.sha256(archive.read_bytes()).hexdigest()
@@ -41,12 +41,12 @@ class WindowsInstallerTests(unittest.TestCase):
 
     def test_exposes_help_and_environment_configuration(self):
         self.assertIn("unknown option", self.source)
-        self.assertIn("TSK_INSTALL_DIR", self.source)
-        self.assertIn("TSK_VERSION", self.source)
-        self.assertIn("TSK_UPDATE", self.source)
-        self.assertIn("TSK_UPDATE_PID", self.source)
+        self.assertIn("SHEEPTSK_INSTALL_DIR", self.source)
+        self.assertIn("SHEEPTSK_VERSION", self.source)
+        self.assertIn("SHEEPTSK_UPDATE", self.source)
+        self.assertIn("SHEEPTSK_UPDATE_PID", self.source)
         self.assertIn("LOCALAPPDATA", self.source)
-        self.assertRegex(self.source, r"(?i)Programs[\\/]tsk[\\/]bin")
+        self.assertRegex(self.source, r"(?i)Programs[\\/]sheeptsk[\\/]bin")
         self.assertIn("x86_64-pc-windows-msvc", self.source)
         self.assertIn("aarch64-pc-windows-msvc", self.source)
         self.assertIn("IsWow64Process2", self.source)
@@ -71,7 +71,7 @@ class WindowsInstallerTests(unittest.TestCase):
         self.assertLess(checksum, extract)
         self.assertLess(extract, publish)
         self.assertIn("SHA256SUMS", self.source)
-        self.assertIn("tsk-$version-$target.zip", self.source)
+        self.assertIn("sheeptsk-$version-$target.zip", self.source)
         self.assertIn("releases/download/$version", self.source)
         self.assertNotIn("Invoke-Expression", self.source)
         for token in [
@@ -116,11 +116,11 @@ class WindowsInstallerTests(unittest.TestCase):
         self.assertNotIn('powershell -c', help_text)
         self.assertIn("public release tag", help_text)
         self.assertIn("latest stable release", help_text)
-        self.assertNotIn("TSK_UPDATE_PID", help_text)
-        self.assertNotIn("TSK_UPDATE        ", help_text)
+        self.assertNotIn("SHEEPTSK_UPDATE_PID", help_text)
+        self.assertNotIn("SHEEPTSK_UPDATE        ", help_text)
         entrypoint = self.source.rsplit("try {\n    Main", 1)[1]
         self.assertNotIn("exit 1", entrypoint)
-        self.assertIn("throw ('tsk install: '", entrypoint)
+        self.assertIn("throw ('sheeptsk install: '", entrypoint)
 
     def test_body_runs_in_its_own_scope_unless_dot_sourced(self):
         self.assertNotIn("$script:", self.source)
@@ -161,18 +161,18 @@ $helpText | Invoke-Expression | Out-Null
 function Invoke-InstallerFromWrapper {{ $helpText | Invoke-Expression }}
 $wrapped = @(Invoke-InstallerFromWrapper -NoPathUpdate unrelated-argument)
 if (-not ($wrapped -join "`n").Contains('Usage:')) {{ throw 'enclosing arguments reached the installer' }}
-foreach ($name in 'Main', 'Show-Help', 'Fail', 'Invoke-TskDownload') {{
+foreach ($name in 'Main', 'Show-Help', 'Fail', 'Invoke-SheepTskDownload') {{
     if (Test-Path "Function:\\$name") {{ throw "function leaked: $name" }}
 }}
 if ($Help -ne 'caller help sentinel' -or $NoPathUpdate -ne 'caller path sentinel') {{ throw 'caller variables were overwritten' }}
-foreach ($name in '__tskInstallerBody', 'TskInstallerState', 'MaxArchiveBytes', 'InstallerArguments') {{
+foreach ($name in '__tskInstallerBody', 'SheepTskInstallerState', 'MaxArchiveBytes', 'InstallerArguments') {{
     if (Get-Variable -Name $name -Scope Global -ErrorAction SilentlyContinue) {{ throw "variable leaked: $name" }}
 }}
 if ($ErrorActionPreference -ne 'Continue') {{ throw 'ErrorActionPreference leaked' }}
 $null = $undefinedAfterInstallerRun
 $failed = $false
 try {{ $failureText | Invoke-Expression }} catch {{
-    if ($_.Exception.Message -ne 'tsk install: scope-smoke') {{ throw }}
+    if ($_.Exception.Message -ne 'sheeptsk install: scope-smoke') {{ throw }}
     $failed = $true
 }}
 if (-not $failed) {{ throw 'installer failure did not reach the caller' }}
@@ -189,7 +189,7 @@ if (-not $failed) {{ throw 'installer failure did not reach the caller' }}
         self.assertIn("caller-session-clean", result.stdout)
 
     def test_refuses_downgrades_and_reparse_paths(self):
-        self.assertIn("TSK_CURRENT_VERSION", self.source)
+        self.assertIn("SHEEPTSK_CURRENT_VERSION", self.source)
         self.assertRegex(self.source, r"(?is)releaseVersion\s+-lt\s+\$currentVersion.+nothing changed")
         self.assertIn("Assert-NoReparsePath $installDir", self.source)
         self.assertIn("[IO.FileAttributes]::ReparsePoint", self.source)
@@ -206,19 +206,19 @@ if (-not $failed) {{ throw 'installer failure did not reach the caller' }}
         self.assertIn("setup herdr --check", self.source)
         self.assertIn("setup --skill-states", self.source)
         self.assertIn("-eq 'outdated'", self.source)
-        self.assertIn(".tsk-update-error.log", self.source)
-        self.assertIn("run tsk setup herdr", self.source)
+        self.assertIn(".sheeptsk-update-error.log", self.source)
+        self.assertIn("run sheeptsk setup herdr", self.source)
         self.assertNotRegex(self.source, r"(?is)Refresh-ExistingSetup.+setup agents")
 
     def test_first_install_matches_unix_setup_and_closing_contract(self):
         for text in [
             "Herdr detected. Set up the Herdr plugin now? [y/N] ",
-            "Agents detected: {0}. Install the tsk skill for them? [y/N] ",
-            "Running tsk setup herdr...",
-            "Running tsk setup agents...",
-            "Done. Run tsk in a project directory to open the board",
-            "Herdr plugin:  tsk setup herdr",
-            "Agent skills:  tsk setup",
+            "Agents detected: {0}. Install the sheeptsk skill for them? [y/N] ",
+            "Running sheeptsk setup herdr...",
+            "Running sheeptsk setup agents...",
+            "Done. Run sheeptsk in a project directory to open the board",
+            "Herdr plugin:  sheeptsk setup herdr",
+            "Agent skills:  sheeptsk setup",
             "Custom install directory: setup was not run. When you are ready:",
         ]:
             self.assertIn(text, self.source)
@@ -230,7 +230,7 @@ if (-not $failed) {{ throw 'installer failure did not reach the caller' }}
     def test_update_skill_prompt_matches_unix_contract(self):
         self.assertIn("update to v{1}? [Y/n] ", self.source)
         self.assertRegex(self.source, r"(?is)setup --skill-states.+outdated.+Read-InstallerAnswer")
-        self.assertIn("Updated the tsk skill for {0}.", self.source)
+        self.assertIn("Updated the sheeptsk skill for {0}.", self.source)
 
     def test_locked_update_defers_selected_integration_writes_until_replacement(self):
         self.assertIn("Prepare-DeferredHerdrSetup $staged", self.source)
@@ -257,11 +257,11 @@ if (-not $failed) {{ throw 'installer failure did not reach the caller' }}
                 harness = f"""
 [Console]::OutputEncoding = [Text.UTF8Encoding]::new($false)
 Add-Type -TypeDefinition @'
-public static class TskNativeInstall {{
+public static class SheepTskNativeInstall {{
     public static ushort GetNativeMachine() {{ return {machine}; }}
 }}
 '@
-function Invoke-TskDownload {{
+function Invoke-SheepTskDownload {{
     param([string] $Uri, [string] $Destination, [long] $MaxBytes)
     throw "requested $Uri"
 }}
@@ -277,14 +277,14 @@ function Invoke-TskDownload {{
                         "-Command",
                         harness,
                     ],
-                    env=dict(os.environ, TSK_VERSION="v1.2.3"),
+                    env=dict(os.environ, SHEEPTSK_VERSION="v1.2.3"),
                     encoding="utf-8",
                     errors="replace",
                     capture_output=True,
                     timeout=30,
                 )
                 self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
-                self.assertIn(f"tsk-v1.2.3-{target}.zip", result.stderr)
+                self.assertIn(f"sheeptsk-v1.2.3-{target}.zip", result.stderr)
 
     @unittest.skipUnless(os.name == "nt", "native Windows PowerShell smoke")
     def test_rejects_unknown_native_machine_before_downloading(self):
@@ -292,16 +292,16 @@ function Invoke-TskDownload {{
         harness = f"""
 [Console]::OutputEncoding = [Text.UTF8Encoding]::new($false)
 Add-Type -TypeDefinition @'
-public static class TskNativeInstall {{
+public static class SheepTskNativeInstall {{
     public static ushort GetNativeMachine() {{ return 0x014c; }}
 }}
 '@
-function Invoke-TskDownload {{ throw 'download should not run' }}
+function Invoke-SheepTskDownload {{ throw 'download should not run' }}
 . '{installer}' -NoPathUpdate
 """
         result = subprocess.run(
             ["powershell.exe", "-NoLogo", "-NoProfile", "-ExecutionPolicy", "Bypass", "-Command", harness],
-            env=dict(os.environ, TSK_VERSION="v1.2.3"),
+            env=dict(os.environ, SHEEPTSK_VERSION="v1.2.3"),
             encoding="utf-8",
             errors="replace",
             capture_output=True,
@@ -315,9 +315,9 @@ function Invoke-TskDownload {{ throw 'download should not run' }}
     def test_refuses_downgrade_before_downloading(self):
         environment = dict(
             os.environ,
-            TSK_VERSION="v1.2.3",
-            TSK_UPDATE="1",
-            TSK_CURRENT_VERSION="v1.2.4",
+            SHEEPTSK_VERSION="v1.2.3",
+            SHEEPTSK_UPDATE="1",
+            SHEEPTSK_CURRENT_VERSION="v1.2.4",
         )
         result = subprocess.run(
             [
@@ -363,9 +363,9 @@ function Invoke-TskDownload {{ throw 'download should not run' }}
             bounded_result = root / "bounded-result.txt"
             refresh_log = root / "refresh.log"
             prompt_log = root / "prompts.log"
-            fake_tsk = root / "fake-tsk.ps1"
-            fake_tsk.write_text(
-                "Add-Content -LiteralPath $env:TSK_REFRESH_LOG -Value ($args -join ' ')\n"
+            fake_sheeptsk = root / "fake-sheeptsk.ps1"
+            fake_sheeptsk.write_text(
+                "Add-Content -LiteralPath $env:SHEEPTSK_REFRESH_LOG -Value ($args -join ' ')\n"
                 "if (($args -join ' ') -eq 'setup herdr --check') { Write-Output 'bound'; exit 0 }\n"
                 "if (($args -join ' ') -eq 'setup --skill-states') { Write-Output \"embedded`t1.3.0`t-`t-\"; Write-Output \"claude`toutdated`t1.2.0`tC:\\skill\"; exit 0 }\n"
                 "if (($args -join ' ') -eq 'setup --detected-ids') { Write-Output 'claude pi'; exit 0 }\n"
@@ -377,7 +377,7 @@ function Invoke-TskDownload {{ throw 'download should not run' }}
             quote = lambda value: str(value).replace("'", "''")
             harness = f"""
 [Console]::OutputEncoding = [Text.UTF8Encoding]::new($false)
-function Invoke-TskDownload {{
+function Invoke-SheepTskDownload {{
     param([string] $Uri, [string] $Destination, [long] $MaxBytes)
     $source = Join-Path '{quote(assets)}' ([IO.Path]::GetFileName($Uri))
     if ((Get-Item -LiteralPath $source).Length -gt $MaxBytes) {{ throw 'fixture exceeds download limit' }}
@@ -385,12 +385,12 @@ function Invoke-TskDownload {{
 }}
 . '{quote(INSTALLER)}' -NoPathUpdate
 
-$testKeyPath = 'Software\\tsk-tests\\' + [Guid]::NewGuid().ToString('N')
+$testKeyPath = 'Software\\sheeptsk-tests\\' + [Guid]::NewGuid().ToString('N')
 $key = [Microsoft.Win32.Registry]::CurrentUser.CreateSubKey($testKeyPath)
 try {{
-    $key.SetValue('Path', '%TSK_PATH_ROOT%\\existing', [Microsoft.Win32.RegistryValueKind]::ExpandString)
-    Add-UserPath 'C:\\Other\\tsk' $key | Out-Null
-    Add-UserPath 'C:\\Other\\tsk' $key | Out-Null
+    $key.SetValue('Path', '%SHEEPTSK_PATH_ROOT%\\existing', [Microsoft.Win32.RegistryValueKind]::ExpandString)
+    Add-UserPath 'C:\\Other\\sheeptsk' $key | Out-Null
+    Add-UserPath 'C:\\Other\\sheeptsk' $key | Out-Null
     $rawPath = [string]$key.GetValue('Path', $null, [Microsoft.Win32.RegistryValueOptions]::DoNotExpandEnvironmentNames)
     ($key.GetValueKind('Path').ToString() + '|' + $rawPath) | Set-Content -LiteralPath '{quote(path_result)}' -Encoding ASCII
 }} finally {{
@@ -420,9 +420,9 @@ try {{
 if (Test-Path -LiteralPath $boundedPath) {{ throw 'partial oversized download was not removed' }}
 'bounded-ok' | Set-Content -LiteralPath '{quote(bounded_result)}' -Encoding ASCII
 
-$env:TSK_REFRESH_LOG = '{quote(refresh_log)}'
-Invoke-HerdrPostInstall '{quote(fake_tsk)}' $true $true | Out-Null
-Invoke-AgentSkillPostInstall '{quote(fake_tsk)}' $true $true | Out-Null
+$env:SHEEPTSK_REFRESH_LOG = '{quote(refresh_log)}'
+Invoke-HerdrPostInstall '{quote(fake_sheeptsk)}' $true $true | Out-Null
+Invoke-AgentSkillPostInstall '{quote(fake_sheeptsk)}' $true $true | Out-Null
 $refreshCalls = @(Get-Content -LiteralPath '{quote(refresh_log)}')
 Remove-Item -LiteralPath '{quote(refresh_log)}'
 function Test-InstallerInteractive {{ return $true }}
@@ -430,15 +430,15 @@ function Read-InstallerAnswer([string] $Prompt) {{
     Add-Content -LiteralPath '{quote(prompt_log)}' -Value $Prompt
     return 'yes'
 }}
-Invoke-HerdrPostInstall '{quote(fake_tsk)}' $true $false | Out-Null
-Invoke-AgentSkillPostInstall '{quote(fake_tsk)}' $true $false | Out-Null
+Invoke-HerdrPostInstall '{quote(fake_sheeptsk)}' $true $false | Out-Null
+Invoke-AgentSkillPostInstall '{quote(fake_sheeptsk)}' $true $false | Out-Null
 $refreshCalls | Set-Content -LiteralPath '{quote(refresh_log)}' -Encoding UTF8
 """
             environment = dict(
                 os.environ,
-                TSK_VERSION=version,
-                TSK_INSTALL_DIR=str(destination),
-                TSK_PATH_ROOT=str(root / "expanded-root"),
+                SHEEPTSK_VERSION=version,
+                SHEEPTSK_INSTALL_DIR=str(destination),
+                SHEEPTSK_PATH_ROOT=str(root / "expanded-root"),
                 PATH=str(root) + os.pathsep + os.environ.get("PATH", ""),
             )
             result = subprocess.run(
@@ -450,7 +450,7 @@ $refreshCalls | Set-Content -LiteralPath '{quote(refresh_log)}' -Encoding UTF8
                 timeout=60,
             )
             self.assertEqual(result.returncode, 0, result.stderr)
-            installed = destination / "tsk.exe"
+            installed = destination / "sheeptsk.exe"
             self.assertTrue(
                 installed.exists(),
                 f"installer output:\n{result.stdout}\n{result.stderr}\ncreated: {[str(path.relative_to(root)) for path in root.rglob('*')]}",
@@ -459,7 +459,7 @@ $refreshCalls | Set-Content -LiteralPath '{quote(refresh_log)}' -Encoding UTF8
             self.assertIn("Verifying checksum... ok", result.stdout)
             self.assertEqual(
                 path_result.read_text(encoding="ascii").strip(),
-                "ExpandString|%TSK_PATH_ROOT%\\existing;C:\\Other\\tsk",
+                "ExpandString|%SHEEPTSK_PATH_ROOT%\\existing;C:\\Other\\sheeptsk",
             )
             self.assertEqual(bounded_result.read_text(encoding="ascii").strip(), "bounded-ok")
             self.assertEqual(
@@ -475,11 +475,11 @@ $refreshCalls | Set-Content -LiteralPath '{quote(refresh_log)}' -Encoding UTF8
                 prompt_log.read_text(encoding="utf-8", errors="replace").replace("\r\n", "\n").splitlines(),
                 [
                     "Herdr detected. Set up the Herdr plugin now? [y/N] ",
-                    "Agents detected: claude, pi. Install the tsk skill for them? [y/N] ",
+                    "Agents detected: claude, pi. Install the sheeptsk skill for them? [y/N] ",
                 ],
             )
 
-            binary_value = os.environ.get("TSK_TEST_BINARY")
+            binary_value = os.environ.get("SHEEPTSK_TEST_BINARY")
             if not binary_value:
                 return
             update_binary = Path(binary_value).resolve()
@@ -513,7 +513,7 @@ $refreshCalls | Set-Content -LiteralPath '{quote(refresh_log)}' -Encoding UTF8
                 self.assertTrue(holder_ready.exists(), "lock holder did not become ready")
                 update_harness = f"""
 [Console]::OutputEncoding = [Text.UTF8Encoding]::new($false)
-function Invoke-TskDownload {{
+function Invoke-SheepTskDownload {{
     param([string] $Uri, [string] $Destination, [long] $MaxBytes)
     $source = Join-Path '{quote(assets)}' ([IO.Path]::GetFileName($Uri))
     if ((Get-Item -LiteralPath $source).Length -gt $MaxBytes) {{ throw 'fixture exceeds download limit' }}
@@ -521,7 +521,7 @@ function Invoke-TskDownload {{
 }}
 function Test-InstallerInteractive {{ return $true }}
 function Read-InstallerAnswer([string] $Prompt) {{ return 'yes' }}
-$env:TSK_UPDATE_PID = $PID
+$env:SHEEPTSK_UPDATE_PID = $PID
 . '{quote(INSTALLER)}' -NoPathUpdate
 """
                 profile = root / "isolated-profile"
@@ -533,9 +533,9 @@ $env:TSK_UPDATE_PID = $PID
                     HOME=str(profile),
                     USERPROFILE=str(profile),
                     APPDATA=str(appdata),
-                    TSK_UPDATE="1",
-                    TSK_CURRENT_VERSION="v1.2.2",
-                    TSK_UPDATE_HELPER_RETRY_SECONDS="1",
+                    SHEEPTSK_UPDATE="1",
+                    SHEEPTSK_CURRENT_VERSION="v1.2.2",
+                    SHEEPTSK_UPDATE_HELPER_RETRY_SECONDS="1",
                 )
                 update = subprocess.run(
                     ["powershell.exe", "-NoLogo", "-NoProfile", "-ExecutionPolicy", "Bypass", "-Command", update_harness],
@@ -547,23 +547,23 @@ $env:TSK_UPDATE_PID = $PID
                 )
                 self.assertEqual(update.returncode, 0, update.stderr)
                 self.assertIn("Update staged", update.stdout)
-                self.assertIn("Herdr setup selected; it will finish after tsk exits.", update.stdout)
-                self.assertIn("Done. Run tsk in a project directory to open the board.", update.stdout)
+                self.assertIn("Herdr setup selected; it will finish after sheeptsk exits.", update.stdout)
+                self.assertIn("Done. Run sheeptsk in a project directory to open the board.", update.stdout)
                 self.assertNotIn("prefix+t", update.stdout)
-                error_log = destination / ".tsk-update-error.log"
+                error_log = destination / ".sheeptsk-update-error.log"
                 for _ in range(600):
                     if (
                         error_log.exists()
                         and error_log.stat().st_size > 0
-                        and not list(destination.glob(".tsk-*.exe"))
-                        and not list(destination.glob(".tsk-update-*.ps1"))
+                        and not list(destination.glob(".sheeptsk-*.exe"))
+                        and not list(destination.glob(".sheeptsk-update-*.ps1"))
                     ):
                         break
                     time.sleep(0.1)
                 self.assertTrue(error_log.exists(), "detached replacement timeout was not reported")
-                self.assertIn("run tsk update again", error_log.read_text(encoding="utf-8-sig"))
-                self.assertFalse(list(destination.glob(".tsk-*.exe")))
-                self.assertFalse(list(destination.glob(".tsk-update-*.ps1")))
+                self.assertIn("run sheeptsk update again", error_log.read_text(encoding="utf-8-sig"))
+                self.assertFalse(list(destination.glob(".sheeptsk-*.exe")))
+                self.assertFalse(list(destination.glob(".sheeptsk-update-*.ps1")))
             finally:
                 holder.terminate()
                 holder.wait(timeout=10)
@@ -571,9 +571,9 @@ $env:TSK_UPDATE_PID = $PID
     @unittest.skipUnless(os.name == "nt", "native PowerShell 7 helper smoke")
     def test_pwsh_default_latest_and_helper_replacement_succeed(self):
         pwsh = shutil.which("pwsh.exe") or shutil.which("pwsh")
-        binary_value = os.environ.get("TSK_TEST_BINARY")
+        binary_value = os.environ.get("SHEEPTSK_TEST_BINARY")
         if not pwsh or not binary_value:
-            self.skipTest("PowerShell 7 and TSK_TEST_BINARY are required")
+            self.skipTest("PowerShell 7 and SHEEPTSK_TEST_BINARY are required")
         binary = Path(binary_value).resolve()
         self.assertTrue(binary.is_file(), binary)
 
@@ -587,7 +587,7 @@ $env:TSK_UPDATE_PID = $PID
             home.mkdir()
             version = "v1.2.3"
             write_windows_archives(assets, version, binary)
-            installed = destination / "tsk.exe"
+            installed = destination / "sheeptsk.exe"
             installed.write_bytes(b"old-binary")
 
             quote = lambda value: str(value).replace("'", "''")
@@ -618,22 +618,22 @@ $env:TSK_UPDATE_PID = $PID
                 harness = f"""
 [Console]::OutputEncoding = [Text.UTF8Encoding]::new($false)
 function Get-LatestReleaseTag {{ param([string] $Uri) '{version}' }}
-function Invoke-TskDownload {{
+function Invoke-SheepTskDownload {{
     param([string] $Uri, [string] $Destination, [long] $MaxBytes)
     $source = Join-Path '{quote(assets)}' ([IO.Path]::GetFileName($Uri))
     if ((Get-Item -LiteralPath $source).Length -gt $MaxBytes) {{ throw 'fixture exceeds download limit' }}
     Copy-Item -LiteralPath $source -Destination $Destination
 }}
-$env:TSK_UPDATE_PID = $PID
+$env:SHEEPTSK_UPDATE_PID = $PID
 . '{quote(INSTALLER)}' -NoPathUpdate
 """
                 environment = dict(
                     os.environ,
-                    TSK_INSTALL_DIR=str(destination),
-                    TSK_UPDATE="1",
-                    TSK_CURRENT_VERSION="v1.2.2",
-                    TSK_UPDATE_HELPER_RETRY_SECONDS="15",
-                    TSK_STATE_DIR=str(root / "state"),
+                    SHEEPTSK_INSTALL_DIR=str(destination),
+                    SHEEPTSK_UPDATE="1",
+                    SHEEPTSK_CURRENT_VERSION="v1.2.2",
+                    SHEEPTSK_UPDATE_HELPER_RETRY_SECONDS="15",
+                    SHEEPTSK_STATE_DIR=str(root / "state"),
                     HOME=str(home),
                     USERPROFILE=str(home),
                     APPDATA=str(home / "AppData" / "Roaming"),
@@ -642,7 +642,7 @@ $env:TSK_UPDATE_PID = $PID
                     XDG_STATE_HOME=str(home / ".local" / "state"),
                     HERDR_SOCKET_PATH=str(root / "no-herdr.sock"),
                 )
-                environment.pop("TSK_VERSION", None)
+                environment.pop("SHEEPTSK_VERSION", None)
                 update = subprocess.run(
                     [pwsh, "-NoLogo", "-NoProfile", "-Command", harness],
                     env=environment,
@@ -660,13 +660,13 @@ $env:TSK_UPDATE_PID = $PID
 
             expected_binary_digest = hashlib.sha256(binary.read_bytes()).digest()
             for _ in range(150):
-                if not list(destination.glob(".tsk-*.exe")) and not list(destination.glob(".tsk-update-*.ps1")):
+                if not list(destination.glob(".sheeptsk-*.exe")) and not list(destination.glob(".sheeptsk-update-*.ps1")):
                     break
                 time.sleep(0.1)
             self.assertEqual(hashlib.sha256(installed.read_bytes()).digest(), expected_binary_digest)
-            self.assertFalse(list(destination.glob(".tsk-*.exe")))
-            self.assertFalse(list(destination.glob(".tsk-update-*.ps1")))
-            self.assertFalse((destination / ".tsk-update-error.log").exists())
+            self.assertFalse(list(destination.glob(".sheeptsk-*.exe")))
+            self.assertFalse(list(destination.glob(".sheeptsk-update-*.ps1")))
+            self.assertFalse((destination / ".sheeptsk-update-error.log").exists())
 
     @unittest.skipUnless(os.name == "nt", "native Windows PowerShell smoke")
     def test_rejects_junction_install_directory_before_downloading(self):
@@ -695,7 +695,7 @@ $env:TSK_UPDATE_PID = $PID
                     str(INSTALLER),
                     "-NoPathUpdate",
                 ],
-                env=dict(os.environ, TSK_VERSION="v1.2.3", TSK_INSTALL_DIR=str(junction / "bin")),
+                env=dict(os.environ, SHEEPTSK_VERSION="v1.2.3", SHEEPTSK_INSTALL_DIR=str(junction / "bin")),
                 encoding="utf-8",
                 errors="replace",
                 capture_output=True,
@@ -706,13 +706,13 @@ $env:TSK_UPDATE_PID = $PID
             self.assertNotIn("Downloading", result.stdout)
 
     def test_locked_self_update_stages_detached_atomic_replacement(self):
-        for token in ["MoveFileEx", "MOVEFILE_REPLACE_EXISTING", "Start-Process", "Get-Process", "TSK_UPDATE_PID"]:
+        for token in ["MoveFileEx", "MOVEFILE_REPLACE_EXISTING", "Start-Process", "Get-Process", "SHEEPTSK_UPDATE_PID"]:
             self.assertIn(token, self.source)
         self.assertRegex(self.source, r"(?is)Get-Process.+Start-Sleep.+MoveFileEx")
         self.assertIn("Find-OtherRunningCopies", self.source)
-        self.assertIn("close every other running tsk board and retry", self.source)
+        self.assertIn("close every other running sheeptsk board and retry", self.source)
         self.assertRegex(self.source, r"(?i)-EncodedCommand")
-        self.assertRegex(self.source, r"(?is)TSK_UPDATE.+LastMoveError.+(?:5|32)")
+        self.assertRegex(self.source, r"(?is)SHEEPTSK_UPDATE.+LastMoveError.+(?:5|32)")
 
 
 if __name__ == "__main__":

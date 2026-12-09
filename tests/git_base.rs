@@ -5,8 +5,8 @@ use crate::stub;
 use std::path::{Path, PathBuf};
 use std::process::Command;
 use std::sync::atomic::{AtomicU64, Ordering};
-use tsk_tui::dispatch::HostKind;
-use tsk_tui::git_base::*;
+use sheeptsk_tui::dispatch::HostKind;
+use sheeptsk_tui::git_base::*;
 static SEQ: AtomicU64 = AtomicU64::new(0);
 struct Repo {
     root: PathBuf,
@@ -35,7 +35,7 @@ fn git(path: &Path, args: &[&str]) -> String {
 }
 fn repo() -> Repo {
     let root = std::env::temp_dir().join(format!(
-        "tsk-base-{}-{}",
+        "sheeptsk-base-{}-{}",
         std::process::id(),
         SEQ.fetch_add(1, Ordering::Relaxed)
     ));
@@ -215,8 +215,8 @@ fn offline_keeps_cached_remote_ref_and_reports_fallback() {
 }
 #[test]
 fn cleanup_fetches_recorded_upstream_without_a_local_pull_and_keeps_squash_branches() {
-    use tsk_tui::dispatch::{BranchDeletion, DispatchHost, SystemDispatchHost};
-    use tsk_tui::domain::Dispatch;
+    use sheeptsk_tui::dispatch::{BranchDeletion, DispatchHost, SystemDispatchHost};
+    use sheeptsk_tui::domain::Dispatch;
     let r = repo();
     let worktree = r.root.join("task-worktree");
     git(
@@ -225,24 +225,24 @@ fn cleanup_fetches_recorded_upstream_without_a_local_pull_and_keeps_squash_branc
             "worktree",
             "add",
             "-b",
-            "tsk/test",
+            "sheeptsk/test",
             worktree.to_str().unwrap(),
             "origin/main",
         ],
     );
     git(&worktree, &["commit", "--allow-empty", "-m", "task commit"]);
     let initial_local = git(&r.local, &["rev-parse", "main"]);
-    git(&r.remote, &["fetch", r.local.to_str().unwrap(), "tsk/test"]);
+    git(&r.remote, &["fetch", r.local.to_str().unwrap(), "sheeptsk/test"]);
     git(&r.remote, &["merge", "--ff-only", "FETCH_HEAD"]);
     let record = Dispatch {
         argv: vec![],
         worktree: worktree.to_string_lossy().into_owned(),
-        branch: "tsk/test".into(),
+        branch: "sheeptsk/test".into(),
         base: Some("origin/main".into()),
         base_ref: Some("refs/remotes/origin/main".into()),
         base_commit: Some(initial_local.clone()),
         base_remote: Some("origin".into()),
-        host: tsk_tui::domain::AgentHost::Herdr,
+        host: sheeptsk_tui::domain::AgentHost::Herdr,
         session: "not-used".into(),
         at: std::time::SystemTime::now(),
         cleaned: false,
@@ -258,7 +258,7 @@ fn cleanup_fetches_recorded_upstream_without_a_local_pull_and_keeps_squash_branc
     assert_eq!(git(&r.local, &["rev-parse", "main"]), initial_local);
     host.remove_git_worktree(&r.local, &worktree).unwrap();
     assert_eq!(
-        host.delete_merged_branch(&r.local, "tsk/test", "refs/remotes/origin/main"),
+        host.delete_merged_branch(&r.local, "sheeptsk/test", "refs/remotes/origin/main"),
         Ok(BranchDeletion::Removed)
     );
 
@@ -268,7 +268,7 @@ fn cleanup_fetches_recorded_upstream_without_a_local_pull_and_keeps_squash_branc
             "worktree",
             "add",
             "-b",
-            "tsk/squash",
+            "sheeptsk/squash",
             worktree.to_str().unwrap(),
             "origin/main",
         ],
@@ -282,7 +282,7 @@ fn cleanup_fetches_recorded_upstream_without_a_local_pull_and_keeps_squash_branc
         &["commit", "--allow-empty", "-m", "squash merge"],
     );
     let record = Dispatch {
-        branch: "tsk/squash".into(),
+        branch: "sheeptsk/squash".into(),
         ..record
     };
     assert!(
@@ -295,14 +295,14 @@ fn cleanup_fetches_recorded_upstream_without_a_local_pull_and_keeps_squash_branc
 
 #[test]
 fn cleanup_retains_a_branch_advanced_after_inspection() {
-    use tsk_tui::dispatch::{
+    use sheeptsk_tui::dispatch::{
         BranchDeletion, BranchRetentionReason, DispatchHost, SystemDispatchHost,
     };
     let r = repo();
-    git(&r.local, &["branch", "tsk/race", "origin/main"]);
+    git(&r.local, &["branch", "sheeptsk/race", "origin/main"]);
     // The old tip is merged. A concurrent worker then advances the branch before
     // cleanup deletes it, the final ancestry check must reject that new tip.
-    git(&r.local, &["checkout", "tsk/race"]);
+    git(&r.local, &["checkout", "sheeptsk/race"]);
     git(
         &r.local,
         &["commit", "--allow-empty", "-m", "unmerged late commit"],
@@ -312,14 +312,14 @@ fn cleanup_retains_a_branch_advanced_after_inspection() {
     assert_eq!(
         SystemDispatchHost::in_state_dir(r.root.join("state")).delete_merged_branch(
             &r.local,
-            "tsk/race",
+            "sheeptsk/race",
             "refs/remotes/origin/main"
         ),
         Ok(BranchDeletion::Kept(
             BranchRetentionReason::LatestTipNotMerged
         ))
     );
-    assert_eq!(git(&r.local, &["rev-parse", "tsk/race"]), new_tip);
+    assert_eq!(git(&r.local, &["rev-parse", "sheeptsk/race"]), new_tip);
 }
 
 #[cfg(unix)]
@@ -354,8 +354,8 @@ fn no_origin_default_ref_refuses_instead_of_using_head() {
 
 #[test]
 fn quick_add_tokens_lift_base_and_validate_it_in_the_effective_task_repo() {
-    use tsk_tui::capture::lift_quick_add_tokens;
-    use tsk_tui::domain::{DomainState, TaskScope};
+    use sheeptsk_tui::capture::lift_quick_add_tokens;
+    use sheeptsk_tui::domain::{DomainState, TaskScope};
     let r = repo();
     git(&r.local, &["branch", "release"]);
     let scope = TaskScope::Project {
@@ -372,7 +372,7 @@ fn quick_add_tokens_lift_base_and_validate_it_in_the_effective_task_repo() {
     assert!(error.contains("missing"));
 }
 
-fn await_default_name(model: &tsk_tui::ui::BoardModel, repo: &Path, expected: &str) {
+fn await_default_name(model: &sheeptsk_tui::ui::BoardModel, repo: &Path, expected: &str) {
     let deadline = std::time::Instant::now() + std::time::Duration::from_secs(5);
     loop {
         let actual = model.default_branch_name(repo);
@@ -389,8 +389,8 @@ fn await_default_name(model: &tsk_tui::ui::BoardModel, repo: &Path, expected: &s
 
 #[test]
 fn footer_default_cache_refreshes_after_dispatch_updates_origin_head() {
-    use tsk_tui::domain::{Dispatch, DomainState, ProvenanceOrigin, TaskScope};
-    use tsk_tui::ui::BoardModel;
+    use sheeptsk_tui::domain::{Dispatch, DomainState, ProvenanceOrigin, TaskScope};
+    use sheeptsk_tui::ui::BoardModel;
     let r = repo();
     let mut domain = DomainState::new();
     let id = domain
@@ -416,12 +416,12 @@ fn footer_default_cache_refreshes_after_dispatch_updates_origin_head() {
             Dispatch {
                 argv: vec![],
                 worktree: r.root.join("not-opened").to_string_lossy().into_owned(),
-                branch: "tsk/cache".into(),
+                branch: "sheeptsk/cache".into(),
                 base: Some(base.reference),
                 base_ref: Some(base.full_ref),
                 base_commit: base.commit,
                 base_remote: base.remote,
-                host: tsk_tui::domain::AgentHost::Herdr,
+                host: sheeptsk_tui::domain::AgentHost::Herdr,
                 session: "not-opened".into(),
                 at: std::time::SystemTime::now(),
                 cleaned: false,
@@ -435,7 +435,7 @@ fn footer_default_cache_refreshes_after_dispatch_updates_origin_head() {
 #[test]
 fn footer_default_cache_eventually_refreshes_external_metadata_without_a_task_change() {
     let r = repo();
-    let model = tsk_tui::ui::BoardModel::from_tasks(vec![], None);
+    let model = sheeptsk_tui::ui::BoardModel::from_tasks(vec![], None);
     await_default_name(&model, &r.local, "main");
     git(&r.remote, &["branch", "other-default"]);
     git(&r.local, &["fetch", "origin"]);
@@ -487,7 +487,7 @@ fn local_git_queries_are_bounded_and_kill_output_holding_children() {
     use std::process::Stdio;
     use std::time::{Duration, Instant};
     // Mutate PATH only in a dedicated subprocess, never the shared harness.
-    if let Ok(root) = std::env::var("TSK_GIT_BASE_TIMEOUT_CHILD") {
+    if let Ok(root) = std::env::var("SHEEPTSK_GIT_BASE_TIMEOUT_CHILD") {
         let path = Path::new(&root);
         // The saturation probe exits on its own once both pipes drain, so its deadline only
         // has to outlast a loaded machine; a capture that deadlocked would still hit it. The
@@ -526,7 +526,7 @@ fn local_git_queries_are_bounded_and_kill_output_holding_children() {
             "git_base::local_git_queries_are_bounded_and_kill_output_holding_children",
             "--nocapture",
         ])
-        .env("TSK_GIT_BASE_TIMEOUT_CHILD", &r.root)
+        .env("SHEEPTSK_GIT_BASE_TIMEOUT_CHILD", &r.root)
         .env("PATH", format!("{}:/usr/bin:/bin", r.root.display()))
         .stdin(Stdio::null())
         .process_group(0)
@@ -611,10 +611,10 @@ fn fresh_validation_fetches_remote_but_board_validation_is_local_only() {
 
 #[test]
 fn dispatch_exact_base_ref_is_optional_and_round_trips() {
-    use tsk_tui::domain::{Dispatch, STORE_FORMAT_VERSION};
+    use sheeptsk_tui::domain::{Dispatch, STORE_FORMAT_VERSION};
     let r = repo();
     let old = serde_json::json!({
-        "argv": [], "worktree": r.local, "branch": "tsk/test", "base": "integration/main",
+        "argv": [], "worktree": r.local, "branch": "sheeptsk/test", "base": "integration/main",
         "herdr_workspace_id": "unused", "at": [0, 0]
     });
     let mut dispatch: Dispatch = serde_json::from_value(old).unwrap();
@@ -654,8 +654,8 @@ fn fetch_window_reuses_a_fetch_from_the_last_minute() {
 #[cfg(unix)]
 #[test]
 fn cleanup_confirmed_during_a_background_check_waits_for_that_one_fetch() {
-    use tsk_tui::dispatch::{DispatchHost, SystemDispatchHost};
-    use tsk_tui::domain::Dispatch;
+    use sheeptsk_tui::dispatch::{DispatchHost, SystemDispatchHost};
+    use sheeptsk_tui::domain::Dispatch;
     let r = repo();
     let worktree = r.root.join("checking-worktree");
     git(
@@ -664,7 +664,7 @@ fn cleanup_confirmed_during_a_background_check_waits_for_that_one_fetch() {
             "worktree",
             "add",
             "-b",
-            "tsk/checking",
+            "sheeptsk/checking",
             worktree.to_str().unwrap(),
             "origin/main",
         ],
@@ -690,12 +690,12 @@ fn cleanup_confirmed_during_a_background_check_waits_for_that_one_fetch() {
     let record = Dispatch {
         argv: vec![],
         worktree: worktree.to_string_lossy().into_owned(),
-        branch: "tsk/checking".into(),
+        branch: "sheeptsk/checking".into(),
         base: Some("origin/main".into()),
         base_ref: Some("refs/remotes/origin/main".into()),
         base_commit: None,
         base_remote: Some("origin".into()),
-        host: tsk_tui::domain::AgentHost::Herdr,
+        host: sheeptsk_tui::domain::AgentHost::Herdr,
         session: "not-used".into(),
         at: std::time::SystemTime::now(),
         cleaned: false,
@@ -767,8 +767,8 @@ fn a_branch_pushed_inside_the_window_still_resolves_by_name() {
 
 #[test]
 fn a_background_merge_check_sees_a_remote_merge_the_cached_refs_miss() {
-    use tsk_tui::dispatch::{DispatchHost, SystemDispatchHost};
-    use tsk_tui::domain::Dispatch;
+    use sheeptsk_tui::dispatch::{DispatchHost, SystemDispatchHost};
+    use sheeptsk_tui::domain::Dispatch;
     let r = repo();
     let worktree = r.root.join("merged-remotely");
     git(
@@ -777,7 +777,7 @@ fn a_background_merge_check_sees_a_remote_merge_the_cached_refs_miss() {
             "worktree",
             "add",
             "-b",
-            "tsk/remote-merge",
+            "sheeptsk/remote-merge",
             worktree.to_str().unwrap(),
             "origin/main",
         ],
@@ -785,18 +785,18 @@ fn a_background_merge_check_sees_a_remote_merge_the_cached_refs_miss() {
     git(&worktree, &["commit", "--allow-empty", "-m", "task commit"]);
     git(
         &r.remote,
-        &["fetch", r.local.to_str().unwrap(), "tsk/remote-merge"],
+        &["fetch", r.local.to_str().unwrap(), "sheeptsk/remote-merge"],
     );
     git(&r.remote, &["merge", "--ff-only", "FETCH_HEAD"]);
     let record = Dispatch {
         argv: vec![],
         worktree: worktree.to_string_lossy().into_owned(),
-        branch: "tsk/remote-merge".into(),
+        branch: "sheeptsk/remote-merge".into(),
         base: Some("origin/main".into()),
         base_ref: Some("refs/remotes/origin/main".into()),
         base_commit: None,
         base_remote: Some("origin".into()),
-        host: tsk_tui::domain::AgentHost::Herdr,
+        host: sheeptsk_tui::domain::AgentHost::Herdr,
         session: "not-used".into(),
         at: std::time::SystemTime::now(),
         cleaned: false,
@@ -825,7 +825,7 @@ fn a_background_merge_check_sees_a_remote_merge_the_cached_refs_miss() {
 
 #[cfg(unix)]
 #[test]
-fn two_tsk_processes_on_one_state_dir_share_one_fetch() {
+fn two_sheeptsk_processes_on_one_state_dir_share_one_fetch() {
     let r = repo();
     let counter = r.root.join("upload-count");
     let upload = r.root.join("counted-upload");
@@ -847,13 +847,13 @@ fn two_tsk_processes_on_one_state_dir_share_one_fetch() {
     );
     let state = r.root.join("state");
     for title in ["first", "second"] {
-        let output = Command::new(env!("CARGO_BIN_EXE_tsk"))
+        let output = Command::new(env!("CARGO_BIN_EXE_sheeptsk"))
             .args(["add", "--state-dir"])
             .arg(&state)
             .arg("-p")
             .arg(&r.local)
             .args(["-t", title, "--base", "origin/main"])
-            .env("TSK_NO_UPDATE_CHECK", "1")
+            .env("SHEEPTSK_NO_UPDATE_CHECK", "1")
             .env(STRETCH_DEADLINES_ENV, "1")
             .output()
             .unwrap();
@@ -888,14 +888,14 @@ fn inherited_git_config_entries_survive_the_remote_default_refresh() {
         0o700,
     );
     let state = r.root.join("state");
-    // The caller's own entry 0 routes upload-pack; tsk must append, not overwrite it.
-    let output = Command::new(env!("CARGO_BIN_EXE_tsk"))
+    // The caller's own entry 0 routes upload-pack; sheeptsk must append, not overwrite it.
+    let output = Command::new(env!("CARGO_BIN_EXE_sheeptsk"))
         .args(["add", "--state-dir"])
         .arg(&state)
         .arg("-p")
         .arg(&r.local)
         .args(["-t", "inherited", "--base", "origin/main"])
-        .env("TSK_NO_UPDATE_CHECK", "1")
+        .env("SHEEPTSK_NO_UPDATE_CHECK", "1")
         .env(STRETCH_DEADLINES_ENV, "1")
         .env("GIT_CONFIG_COUNT", "1")
         .env("GIT_CONFIG_KEY_0", "remote.origin.uploadpack")

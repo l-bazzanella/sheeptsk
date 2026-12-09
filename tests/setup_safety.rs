@@ -8,7 +8,7 @@ use std::{
     time::{Duration, Instant},
 };
 fn host() -> Host {
-    Host::new(env!("CARGO_BIN_EXE_tsk"))
+    Host::new(env!("CARGO_BIN_EXE_sheeptsk"))
 }
 fn ok(output: std::process::Output) -> String {
     assert!(
@@ -22,7 +22,7 @@ fn ok(output: std::process::Output) -> String {
 fn scalar_and_single_element_builtin_are_removed() {
     for binding in ["'prefix+t'", "['prefix+t']"] {
         let updated =
-            tsk_tui::setup::edit_bindings(&format!("[keys]\nnew_tab={binding}\n"), true, |_, _| {
+            sheeptsk_tui::setup::edit_bindings(&format!("[keys]\nnew_tab={binding}\n"), true, |_, _| {
                 Ok(true)
             })
             .unwrap();
@@ -32,7 +32,7 @@ fn scalar_and_single_element_builtin_are_removed() {
 #[test]
 fn setup_uses_cli_harness() {
     let output =
-        tsk_tui::cli::run_with(["tsk", "setup", "herdr", "--help"], std::io::empty(), false);
+        sheeptsk_tui::cli::run_with(["sheeptsk", "setup", "herdr", "--help"], std::io::empty(), false);
     assert_eq!(output.code, 0);
     assert!(output.stdout.contains("Actions"));
     assert!(output.stdout.contains("herdr"));
@@ -45,7 +45,7 @@ fn a_gone_registration_is_reported_on_stderr_even_when_the_relink_fails() {
         fs::write(
             h.root.join("registry"),
             format!(
-                "{{\"result\":{{\"plugins\":[{{\"plugin_id\":\"herdr-tsk\",\"plugin_root\":\"{}\"}}]}}}}",
+                "{{\"result\":{{\"plugins\":[{{\"plugin_id\":\"herdr-sheeptsk\",\"plugin_root\":\"{}\"}}]}}}}",
                 gone.display()
             ),
         )
@@ -110,7 +110,7 @@ fn bare_path_install_materializes_capture_and_version_without_printing_the_root(
         .output()
         .unwrap();
     assert!(capture.status.success());
-    assert!(h.calls().contains("plugin pane open --plugin herdr-tsk --entrypoint board --placement popup --width 80 --height 15 --focus --env TSK_MODE=capture"));
+    assert!(h.calls().contains("plugin pane open --plugin herdr-sheeptsk --entrypoint board --placement popup --width 80 --height 15 --focus --env SHEEPTSK_MODE=capture"));
     let doc = fs::read_to_string(root.join("herdr-plugin.toml"))
         .unwrap()
         .parse::<toml_edit::DocumentMut>()
@@ -131,14 +131,14 @@ fn bare_path_install_materializes_capture_and_version_without_printing_the_root(
         assert_eq!(command.get(1).unwrap().as_str(), Some(script));
     }
     assert_eq!(doc["version"].as_str(), Some(env!("CARGO_PKG_VERSION")));
-    let (major, minor, patch) = tsk_tui::setup::MIN_HERDR_VERSION;
+    let (major, minor, patch) = sheeptsk_tui::setup::MIN_HERDR_VERSION;
     assert_eq!(
         doc["min_herdr_version"].as_str(),
         Some(format!("{major}.{minor}.{patch}").as_str())
     );
     assert_eq!(
         doc["panes"].as_array_of_tables().unwrap().get(0).unwrap()["command"][0].as_str(),
-        h.bin.join("tsk").to_str()
+        h.bin.join("sheeptsk").to_str()
     );
 }
 #[test]
@@ -164,7 +164,7 @@ fn old_herdr_is_refused_before_config_check_with_a_readable_message() {
     let stderr = String::from_utf8_lossy(&output.stderr);
     assert_eq!(
         stderr.trim(),
-        "tsk setup: herdr 0.6.8 found; tsk needs 0.9.0 or newer. Update Herdr, then run tsk setup herdr again"
+        "sheeptsk setup: herdr 0.6.8 found; sheeptsk needs 0.9.0 or newer. Update Herdr, then run sheeptsk setup herdr again"
     );
     assert_eq!(fs::read_to_string(&h.config).unwrap(), "# original\n");
     assert!(!h.calls().contains("config check"));
@@ -228,7 +228,7 @@ fn replacement_backs_up_original_and_renames_new_document() {
             p.file_name()
                 .unwrap()
                 .to_string_lossy()
-                .starts_with("config.toml.tsk-backup-")
+                .starts_with("config.toml.sheeptsk-backup-")
         })
         .collect();
     assert_eq!(backups.len(), 1);
@@ -236,7 +236,7 @@ fn replacement_backs_up_original_and_renames_new_document() {
     assert!(output.contains(backups[0].to_str().unwrap()));
     let updated = fs::read_to_string(&h.config).unwrap();
     assert!(updated.contains(original.trim()));
-    assert!(updated.contains("herdr-tsk.quick-capture"));
+    assert!(updated.contains("herdr-sheeptsk.quick-capture"));
 }
 #[test]
 fn backup_name_is_a_timestamp_not_a_uuid() {
@@ -246,11 +246,11 @@ fn backup_name_is_a_timestamp_not_a_uuid() {
     let backups: Vec<String> = fs::read_dir(h.config.parent().unwrap())
         .unwrap()
         .map(|e| e.unwrap().file_name().to_string_lossy().into_owned())
-        .filter(|n| n.starts_with("config.toml.tsk-backup-"))
+        .filter(|n| n.starts_with("config.toml.sheeptsk-backup-"))
         .collect();
     assert_eq!(backups.len(), 1, "{output}");
     let stamp = backups[0]
-        .strip_prefix("config.toml.tsk-backup-")
+        .strip_prefix("config.toml.sheeptsk-backup-")
         .unwrap()
         .to_owned();
     let parts: Vec<&str> = stamp.split('-').collect();
@@ -279,7 +279,7 @@ fn two_setups_keep_distinct_backups_instead_of_overwriting() {
     let mut backups: Vec<String> = fs::read_dir(h.config.parent().unwrap())
         .unwrap()
         .map(|e| e.unwrap().file_name().to_string_lossy().into_owned())
-        .filter(|n| n.starts_with("config.toml.tsk-backup-"))
+        .filter(|n| n.starts_with("config.toml.sheeptsk-backup-"))
         .collect();
     backups.sort();
     assert_eq!(backups.len(), 2, "{backups:?}");
@@ -306,7 +306,7 @@ fn symlinked_assets_and_lock_are_refused() {
                 fs::write(outside.join("file"), "# target").unwrap();
                 symlink(
                     outside.join("file"),
-                    h.config.parent().unwrap().join(".tsk-setup.lock"),
+                    h.config.parent().unwrap().join(".sheeptsk-setup.lock"),
                 )
                 .unwrap();
             }
@@ -353,7 +353,7 @@ fn backups_in(dir: &std::path::Path) -> Vec<std::path::PathBuf> {
             p.file_name()
                 .unwrap()
                 .to_string_lossy()
-                .starts_with("config.toml.tsk-backup-")
+                .starts_with("config.toml.sheeptsk-backup-")
         })
         .collect()
 }
@@ -392,17 +392,17 @@ fn symlinked_config_is_edited_through_the_link() {
         assert_eq!(fs::read_link(&h.config).unwrap(), link_target, "{which}");
         let updated = fs::read_to_string(&target).unwrap();
         assert!(updated.contains(original.trim()), "{which}");
-        assert!(updated.contains("herdr-tsk.quick-capture"), "{which}");
+        assert!(updated.contains("herdr-sheeptsk.quick-capture"), "{which}");
         let backups = backups_in(&dotfiles);
         assert_eq!(backups.len(), 1, "{which}");
         assert_eq!(fs::read_to_string(&backups[0]).unwrap(), original);
-        assert!(output.contains("config.toml.tsk-backup-"), "{which}");
+        assert!(output.contains("config.toml.sheeptsk-backup-"), "{which}");
         let home = h.config.parent().unwrap();
         assert!(backups_in(home).is_empty(), "{which}");
-        assert!(h.linked().starts_with(home.join("tsk-plugins")), "{which}");
-        assert!(home.join(".tsk-setup.lock").exists(), "{which}");
-        assert!(!dotfiles.join("tsk-plugins").exists(), "{which}");
-        assert!(!dotfiles.join(".tsk-setup.lock").exists(), "{which}");
+        assert!(h.linked().starts_with(home.join("sheeptsk-plugins")), "{which}");
+        assert!(home.join(".sheeptsk-setup.lock").exists(), "{which}");
+        assert!(!dotfiles.join("sheeptsk-plugins").exists(), "{which}");
+        assert!(!dotfiles.join(".sheeptsk-setup.lock").exists(), "{which}");
         let checked = fs::read_to_string(h.root.join("checked")).unwrap();
         assert_eq!(
             fs::canonicalize(std::path::Path::new(&checked).parent().unwrap()).unwrap(),
@@ -414,13 +414,13 @@ fn symlinked_config_is_edited_through_the_link() {
             .map(|e| e.unwrap().file_name().to_string_lossy().into_owned())
             .collect();
         assert!(
-            names.iter().all(|n| !n.starts_with(".tsk-")),
+            names.iter().all(|n| !n.starts_with(".sheeptsk-")),
             "{which}: staged files left behind: {names:?}"
         );
 
         assert_eq!(ok(h.check()).trim(), "bound", "{which}");
         let rerun = ok(h.run(""));
-        assert!(!rerun.contains("tsk-backup"), "{which}: {rerun}");
+        assert!(!rerun.contains("sheeptsk-backup"), "{which}: {rerun}");
         assert_eq!(fs::read_link(&h.config).unwrap(), link_target, "{which}");
     }
 }
@@ -439,9 +439,9 @@ fn symlinked_config_directory_is_followed() {
 
     assert!(fs::symlink_metadata(&home).unwrap().is_symlink());
     let updated = fs::read_to_string(dotfiles.join("config.toml")).unwrap();
-    assert!(updated.contains("# dir link") && updated.contains("herdr-tsk.quick-capture"));
+    assert!(updated.contains("# dir link") && updated.contains("herdr-sheeptsk.quick-capture"));
     assert_eq!(backups_in(&dotfiles).len(), 1);
-    assert!(dotfiles.join("tsk-plugins").is_dir());
+    assert!(dotfiles.join("sheeptsk-plugins").is_dir());
     assert_eq!(ok(h.check()).trim(), "bound");
 }
 /// The link's target sits in a linked directory, and its basename is not config.toml:
@@ -473,14 +473,14 @@ fn config_link_into_a_linked_directory_edits_the_real_directory() {
         );
         assert_eq!(fs::read_link(&dir_link).unwrap(), real, "{which}");
         let updated = fs::read_to_string(&target).unwrap();
-        assert!(updated.contains("# real") && updated.contains("herdr-tsk.quick-capture"));
+        assert!(updated.contains("# real") && updated.contains("herdr-sheeptsk.quick-capture"));
         let backups: Vec<_> = fs::read_dir(&real)
             .unwrap()
             .map(|e| e.unwrap().file_name().to_string_lossy().into_owned())
-            .filter(|n| n.starts_with("config.toml.tsk-backup-"))
+            .filter(|n| n.starts_with("config.toml.sheeptsk-backup-"))
             .collect();
         assert_eq!(backups.len(), 1, "{which}: {backups:?}");
-        assert!(output.contains("tsk-backup-"), "{which}");
+        assert!(output.contains("sheeptsk-backup-"), "{which}");
         // Every path setup printed or staged resolves to the real directory, never a link.
         let checked = fs::read_to_string(h.root.join("checked")).unwrap();
         let checked_dir = std::path::Path::new(&checked).parent().unwrap();
@@ -495,7 +495,7 @@ fn config_link_into_a_linked_directory_edits_the_real_directory() {
         );
         let backup_line = output
             .lines()
-            .find(|l| l.contains("tsk-backup-"))
+            .find(|l| l.contains("sheeptsk-backup-"))
             .unwrap()
             .trim()
             .to_string();
@@ -506,7 +506,7 @@ fn config_link_into_a_linked_directory_edits_the_real_directory() {
             "{which}: backup reported through a link: {backup_line}"
         );
         assert!(backups_in(&home).is_empty(), "{which}");
-        assert!(home.join("tsk-plugins").is_dir(), "{which}");
+        assert!(home.join("sheeptsk-plugins").is_dir(), "{which}");
         assert_eq!(ok(h.check()).trim(), "bound", "{which}");
     }
 }

@@ -44,8 +44,8 @@ use std::time::{Duration, Instant};
 
 use ratatui::backend::TestBackend;
 use ratatui::Terminal;
-use tsk_tui::domain::{DomainState, HumanStatus, ProvenanceOrigin, TaskScope};
-use tsk_tui::ui::{apply_intent, draw_board, BoardIntent, BoardModel};
+use sheeptsk_tui::domain::{DomainState, HumanStatus, ProvenanceOrigin, TaskScope};
+use sheeptsk_tui::ui::{apply_intent, draw_board, BoardIntent, BoardModel};
 
 const THIS_REPO: &str = "/repos/tsk";
 const TASK_COUNT: usize = 100;
@@ -246,7 +246,7 @@ fn keypress_to_repaint_p99_under_16ms_during_navigation_at_80x24_with_100_tasks(
     let has_section = ["IN MOTION", "ON DECK", "DONE"]
         .iter()
         .any(|header| plain.contains(header))
-        || ["tsk", "herdr", "alpha", "beta", "global"]
+        || ["sheeptsk", "herdr", "alpha", "beta", "global"]
             .iter()
             .any(|name| plain.contains(&format!("{name} ─")));
     assert!(

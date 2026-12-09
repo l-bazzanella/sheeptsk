@@ -104,7 +104,7 @@ fn run_as(
         .map_err(StatusError::Store)?
 }
 
-/// `tsk status <task> done` through the real host: a done that releases waiting tasks starts
+/// `sheeptsk status <task> done` through the real host: a done that releases waiting tasks starts
 /// them, launching an assigned one's agent.
 pub fn run_done(
     target: TaskAddress,
@@ -234,7 +234,7 @@ fn launch_released_after_done(
         .collect())
 }
 
-/// What `tsk status <task> started` did.
+/// What `sheeptsk status <task> started` did.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum StartOutcome {
     /// A plain status change (or the task was already started).
@@ -259,7 +259,7 @@ pub struct StartFlags {
     pub force: bool,
 }
 
-/// `tsk status <task> started` through the real host: launches where a start launches.
+/// `sheeptsk status <task> started` through the real host: launches where a start launches.
 pub fn run_started(
     target: TaskAddress,
     flags: StartFlags,
@@ -378,7 +378,7 @@ pub fn run_started_with_host(
     Ok(StartOutcome::Dispatched(status, Box::new(result)))
 }
 
-/// `tsk status <task> ready` through the real host: a block left for ready sends its replies
+/// `sheeptsk status <task> ready` through the real host: a block left for ready sends its replies
 /// to the running agent, as the board's `ctrl+b` does. Returns the status-row line when a
 /// delivery was tried.
 pub fn run_ready(
@@ -606,7 +606,7 @@ mod start_tests {
                 .expect("clock")
                 .as_nanos();
             let seq = SEQ.fetch_add(1, Ordering::Relaxed);
-            let dir = std::env::temp_dir().join(format!("tsk-cli-start-{label}-{nanos}-{seq}"));
+            let dir = std::env::temp_dir().join(format!("sheeptsk-cli-start-{label}-{nanos}-{seq}"));
             std::fs::create_dir_all(&dir).expect("state dir");
             std::fs::write(
                 dir.join("config.toml"),
@@ -642,8 +642,8 @@ mod start_tests {
                         id,
                         Dispatch {
                             argv: vec!["true".into()],
-                            worktree: "/tmp/tsk-cli-start-earlier".into(),
-                            branch: "tsk/earlier".into(),
+                            worktree: "/tmp/sheeptsk-cli-start-earlier".into(),
+                            branch: "sheeptsk/earlier".into(),
                             base: Some("main".into()),
                             base_ref: None,
                             base_commit: None,
@@ -733,7 +733,7 @@ mod start_tests {
             _: &str,
         ) -> Result<CreatedWorktree, String> {
             Ok(CreatedWorktree {
-                path: "/tmp/tsk-cli-start-worktree".into(),
+                path: "/tmp/sheeptsk-cli-start-worktree".into(),
                 branch: branch.into(),
                 workspace_id: "w1".into(),
                 root_pane_id: "w1:p1".into(),
@@ -931,7 +931,7 @@ mod start_tests {
         assert_eq!(host.ran, 0);
     }
 
-    /// The agent's own `tsk status N started` never launches another copy, whatever Herdr
+    /// The agent's own `sheeptsk status N started` never launches another copy, whatever Herdr
     /// says about its pane (agent status flaps).
     #[test]
     fn the_agents_own_start_on_its_dispatched_task_launches_nothing() {

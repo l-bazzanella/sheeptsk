@@ -31,8 +31,8 @@ class InstallerTests(unittest.TestCase):
         self.env = dict(os.environ, HOME=str(self.root / "home"), PATH=f"{self.bin}:{host_path}", CURL_ARGS=str(self.root / "curl-args"), ASSETS=str(self.assets), REQUESTS=str(self.root / "requests"), MOCK_OS="Linux", MOCK_ARCH="x86_64")
         self.env["SHELL"] = "/bin/bash"
         self.env.pop("ZDOTDIR", None)
-        self.env.pop("TSK_VERSION", None)
-        self.env.pop("TSK_INSTALL_DIR", None)
+        self.env.pop("SHEEPTSK_VERSION", None)
+        self.env.pop("SHEEPTSK_INSTALL_DIR", None)
         # Packaging CI sets CI=true; clear it so Herdr-prompt branches stay deterministic.
         self.env.pop("CI", None)
         self.setup_log = self.root / "setup-herdr.log"
@@ -45,7 +45,7 @@ with open(os.environ["CURL_ARGS"], "a") as out: out.write(json.dumps(args) + "\\
 with open(os.environ["REQUESTS"], "a") as out: out.write(url + "\\n")
 if os.environ.get("FAIL_DOWNLOAD"): sys.exit(22)
 if url.endswith("/releases/latest"):
-    print("https://github.com/smarzban/tsk/releases/tag/v1.2.3", end="")
+    print("https://github.com/l-bazzanella/sheeptsk/releases/tag/v1.2.3", end="")
 else:
     assert "/releases/download/v1.2.3/" in url, url
     path = pathlib.Path(os.environ["ASSETS"]) / url.rsplit("/", 1)[-1]
@@ -58,15 +58,15 @@ else:
         path.write_text(source)
         path.chmod(0o755)
 
-    def archive(self, target="x86_64-unknown-linux-musl", bad_checksum=False, member="tsk", record_setup=False, legacy=False):
-        archive = self.assets / f"tsk-v1.2.3-{target}.tar.gz"
+    def archive(self, target="x86_64-unknown-linux-musl", bad_checksum=False, member="sheeptsk", record_setup=False, legacy=False):
+        archive = self.assets / f"sheeptsk-v1.2.3-{target}.tar.gz"
         with tarfile.open(archive, "w:gz") as out:
             if legacy:
                 # A release from before the probes existed: `setup --skill-states` and
                 # `setup herdr --check` are usage errors (exit 2, nothing on stdout).
                 data = b"""#!/bin/sh
 if [ "${1:-}" = setup ] && [ "${2:-}" = --detected-ids ]; then
-    if [ -n "${TSK_DETECT_AGENTS:-}" ]; then printf '%s\\n' "$TSK_DETECT_AGENTS"; fi
+    if [ -n "${SHEEPTSK_DETECT_AGENTS:-}" ]; then printf '%s\\n' "$SHEEPTSK_DETECT_AGENTS"; fi
     exit 0
 fi
 if [ "${1:-}" = setup ] && { [ "${2:-}" = --skill-states ] || [ "${3:-}" = --check ]; }; then
@@ -74,7 +74,7 @@ if [ "${1:-}" = setup ] && { [ "${2:-}" = --skill-states ] || [ "${3:-}" = --che
     exit 2
 fi
 if [ "${1:-}" = setup ]; then
-    if [ -n "${TSK_SETUP_LOG:-}" ]; then printf '%s\\n' "$*" >> "$TSK_SETUP_LOG"; fi
+    if [ -n "${SHEEPTSK_SETUP_LOG:-}" ]; then printf '%s\\n' "$*" >> "$SHEEPTSK_SETUP_LOG"; fi
     exit 0
 fi
 echo installed-fixture
@@ -82,52 +82,52 @@ echo installed-fixture
             elif record_setup:
                 data = b"""#!/bin/sh
 if [ "${1:-}" = setup ] && [ "${2:-}" = --detected-ids ]; then
-    if [ -n "${TSK_DETECT_AGENTS:-}" ]; then
-        printf '%s\\n' "$TSK_DETECT_AGENTS"
+    if [ -n "${SHEEPTSK_DETECT_AGENTS:-}" ]; then
+        printf '%s\\n' "$SHEEPTSK_DETECT_AGENTS"
     fi
     exit 0
 fi
 if [ "${1:-}" = setup ] && [ "${2:-}" = --skill-states ]; then
     printf 'embedded\\t1.3.0\\n'
-    if [ -n "${TSK_SKILL_STATES:-}" ]; then
-        printf '%s\\n' "$TSK_SKILL_STATES"
+    if [ -n "${SHEEPTSK_SKILL_STATES:-}" ]; then
+        printf '%s\\n' "$SHEEPTSK_SKILL_STATES"
     fi
     exit 0
 fi
 if [ "${1:-}" = setup ] && [ "${2:-}" = herdr ] && [ "${3:-}" = --check ]; then
-    if [ -n "${TSK_HERDR_BOUND:-}" ]; then echo bound; else echo unbound; fi
+    if [ -n "${SHEEPTSK_HERDR_BOUND:-}" ]; then echo bound; else echo unbound; fi
     exit 0
 fi
 if [ "${1:-}" = setup ] && [ "${2:-}" = rex ] && [ "${3:-}" = --check ]; then
-    if [ -n "${TSK_REX_BOUND:-}" ]; then echo bound; else echo unbound; fi
+    if [ -n "${SHEEPTSK_REX_BOUND:-}" ]; then echo bound; else echo unbound; fi
     exit 0
 fi
 if [ "${1:-}" = setup ] && [ "${2:-}" = rex ]; then
-    if [ -n "${TSK_SETUP_LOG:-}" ]; then
-        printf '%s\\n' "$*" >> "$TSK_SETUP_LOG"
+    if [ -n "${SHEEPTSK_SETUP_LOG:-}" ]; then
+        printf '%s\\n' "$*" >> "$SHEEPTSK_SETUP_LOG"
     fi
-    if [ "${TSK_SETUP_FAIL:-}" = rex ]; then echo "tsk setup: rex keymap failed" >&2; exit 7; fi
-    printf '    Shortcuts:      %s\\n' "${TSK_REX_SHORTCUTS-alt+t board, alt+a quick capture}"
+    if [ "${SHEEPTSK_SETUP_FAIL:-}" = rex ]; then echo "sheeptsk setup: rex keymap failed" >&2; exit 7; fi
+    printf '    Shortcuts:      %s\\n' "${SHEEPTSK_REX_SHORTCUTS-alt+t board, alt+a quick capture}"
     exit 0
 fi
 if [ "${1:-}" = setup ] && [ "${2:-}" = agents ] && [ "${3:-}" = --yes ]; then
-    if [ -n "${TSK_SETUP_LOG:-}" ]; then
-        printf '%s\\n' "$*" >> "$TSK_SETUP_LOG"
+    if [ -n "${SHEEPTSK_SETUP_LOG:-}" ]; then
+        printf '%s\\n' "$*" >> "$SHEEPTSK_SETUP_LOG"
     fi
     exit 0
 fi
 if [ "${1:-}" = setup ] && [ "${2:-}" = herdr ]; then
-    if [ -n "${TSK_SETUP_LOG:-}" ]; then
-        printf '%s\\n' "$*" >> "$TSK_SETUP_LOG"
+    if [ -n "${SHEEPTSK_SETUP_LOG:-}" ]; then
+        printf '%s\\n' "$*" >> "$SHEEPTSK_SETUP_LOG"
     fi
-    if [ "${TSK_SETUP_FAIL:-}" = herdr ]; then echo "tsk setup: config.toml is not writable" >&2; exit 7; fi
+    if [ "${SHEEPTSK_SETUP_FAIL:-}" = herdr ]; then echo "sheeptsk setup: config.toml is not writable" >&2; exit 7; fi
     exit 0
 fi
 if [ "${1:-}" = setup ] && [ -n "${2:-}" ]; then
-    if [ -n "${TSK_SETUP_LOG:-}" ]; then
-        printf '%s\\n' "$*" >> "$TSK_SETUP_LOG"
+    if [ -n "${SHEEPTSK_SETUP_LOG:-}" ]; then
+        printf '%s\\n' "$*" >> "$SHEEPTSK_SETUP_LOG"
     fi
-    if [ -n "${TSK_SETUP_FAIL:-}" ] && [ "$2" = "$TSK_SETUP_FAIL" ]; then echo "tsk setup: skill dir is a symlink" >&2; exit 7; fi
+    if [ -n "${SHEEPTSK_SETUP_FAIL:-}" ] && [ "$2" = "$SHEEPTSK_SETUP_FAIL" ]; then echo "sheeptsk setup: skill dir is a symlink" >&2; exit 7; fi
     exit 0
 fi
 echo installed-fixture
@@ -202,21 +202,21 @@ echo installed-fixture
                 os.close(slave)
             os.close(master)
 
-    @unittest.skipUnless(os.environ.get("TSK_TEST_BINARY"), "set TSK_TEST_BINARY to smoke a built executable")
+    @unittest.skipUnless(os.environ.get("SHEEPTSK_TEST_BINARY"), "set SHEEPTSK_TEST_BINARY to smoke a built executable")
     def test_installed_real_binary_runs_isolated_cli(self):
         system, arch = platform.system(), platform.machine()
         cpu = "aarch64" if arch in ("arm64", "aarch64") else "x86_64"
         target = cpu + ("-apple-darwin" if system == "Darwin" else "-unknown-linux-musl")
-        archive = self.assets / f"tsk-v1.2.3-{target}.tar.gz"
+        archive = self.assets / f"sheeptsk-v1.2.3-{target}.tar.gz"
         # v1.2.3 is the offline HTTP fixture tag, not a public release claim.
         with tarfile.open(archive, "w:gz") as bundle:
-            bundle.add(os.environ["TSK_TEST_BINARY"], arcname="tsk")
+            bundle.add(os.environ["SHEEPTSK_TEST_BINARY"], arcname="sheeptsk")
         digest = hashlib.sha256(archive.read_bytes()).hexdigest()
         (self.assets / "SHA256SUMS").write_text(f"{digest}  {archive.name}\n")
         result = self.run_install(MOCK_OS=system, MOCK_ARCH=arch)
         self.assertEqual(result.returncode, 0, result.stderr)
-        installed = self.root / "home/.local/bin/tsk"
-        isolated = dict(self.env, TSK_STATE_DIR=str(self.root / "state"))
+        installed = self.root / "home/.local/bin/sheeptsk"
+        isolated = dict(self.env, SHEEPTSK_STATE_DIR=str(self.root / "state"))
         subprocess.run([str(installed), "add", "--desk", "-t", "Installed smoke"], env=isolated, check=True, capture_output=True)
         listed = subprocess.run([str(installed), "list", "--desk"], env=isolated, check=True, text=True, capture_output=True)
         self.assertIn("Installed smoke", listed.stdout)
@@ -233,7 +233,7 @@ echo installed-fixture
             self.assertIn("Reopen your terminal", result.stdout)
             self.assertIn("export PATH=", result.stdout)
         self.assertTrue(rc.read_text().startswith("# existing config without final newline\n"))
-        self.assertEqual(rc.read_text().count("# tsk PATH"), 1)
+        self.assertEqual(rc.read_text().count("# sheeptsk PATH"), 1)
         self.assertTrue((home / ".profile").exists())
         # Sourcing both login and interactive config twice must not duplicate PATH.
         command = '. "$HOME/.profile"; . "$HOME/.bashrc"; . "$HOME/.bashrc"; printf "%s" "$PATH"'
@@ -249,20 +249,20 @@ echo installed-fixture
         result = self.run_install()
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertFalse((home / ".bash_profile").exists())
-        self.assertIn("# tsk PATH", profile.read_text())
+        self.assertIn("# sheeptsk PATH", profile.read_text())
 
     def test_zsh_uses_zdotdir_and_printed_export_handles_shell_metacharacters(self):
         self.archive()
         zdot = self.root / "zsh-config"
         dest = self.root / "bin ' $(touch INJECTED) $x `touch INJECTED`"
-        result = self.run_install(SHELL="/bin/zsh", ZDOTDIR=str(zdot), TSK_INSTALL_DIR=str(dest))
+        result = self.run_install(SHELL="/bin/zsh", ZDOTDIR=str(zdot), SHEEPTSK_INSTALL_DIR=str(dest))
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertTrue((zdot / ".zshrc").exists())
         self.assertFalse((Path(self.env["HOME"]) / ".zshrc").exists())
         export = next(line.strip() for line in result.stdout.splitlines() if line.strip().startswith("export PATH="))
         for command in [export, '. "$1"']:
-            activated = subprocess.run(["sh", "-c", command + '; command -v tsk', "sh", str(zdot / ".zshrc")], env=self.env, cwd=self.root, text=True, capture_output=True, check=True)
-            self.assertEqual(activated.stdout.strip(), str(dest / "tsk"))
+            activated = subprocess.run(["sh", "-c", command + '; command -v sheeptsk', "sh", str(zdot / ".zshrc")], env=self.env, cwd=self.root, text=True, capture_output=True, check=True)
+            self.assertEqual(activated.stdout.strip(), str(dest / "sheeptsk"))
         self.assertFalse((self.root / "INJECTED").exists())
 
     def test_existing_path_needs_no_shell_edits(self):
@@ -302,7 +302,7 @@ echo installed-fixture
         self.assertFalse(rc.exists())
         self.assertFalse((home / ".config/fish").exists())
 
-    def test_piped_script_configures_default_zsh_and_new_shell_finds_tsk(self):
+    def test_piped_script_configures_default_zsh_and_new_shell_finds_sheeptsk(self):
         self.archive()
         environment = dict(self.env, SHELL="/bin/zsh")
         result = subprocess.run(["sh"], input=INSTALLER.read_text(), env=environment, cwd=self.root, text=True, capture_output=True, start_new_session=True)
@@ -310,7 +310,7 @@ echo installed-fixture
         home = Path(self.env["HOME"])
         self.assertTrue((home / ".zshrc").exists())
         # Execute the generated source, not just a substring assertion.
-        activated = subprocess.run(["sh", "-c", '. "$HOME/.zshrc"; tsk'], env=environment, text=True, capture_output=True, check=True)
+        activated = subprocess.run(["sh", "-c", '. "$HOME/.zshrc"; sheeptsk'], env=environment, text=True, capture_output=True, check=True)
         self.assertEqual(activated.stdout.strip(), "installed-fixture")
 
     @unittest.skipIf(getattr(os, "geteuid", lambda: -1)() == 0, "root bypasses write permissions")
@@ -326,7 +326,7 @@ echo installed-fixture
         self.assertEqual(rc.read_text(), "# read only\n")
         self.assertIn("configure PATH manually", result.stderr)
         self.assertNotIn("Reopen your terminal", result.stdout)
-        self.assertTrue((home / ".local/bin/tsk").exists())
+        self.assertTrue((home / ".local/bin/sheeptsk").exists())
 
     def test_fresh_interactive_shells_find_the_installed_binary(self):
         self.archive()
@@ -337,14 +337,14 @@ echo installed-fixture
                     self.skipTest(f"{name} is not installed")
                 result = self.run_install(SHELL=shell)
                 self.assertEqual(result.returncode, 0, result.stderr)
-                fresh = subprocess.run([shell, "-i", "-c", "tsk"], env=self.env, stdin=subprocess.DEVNULL, text=True, capture_output=True)
+                fresh = subprocess.run([shell, "-i", "-c", "sheeptsk"], env=self.env, stdin=subprocess.DEVNULL, text=True, capture_output=True)
                 self.assertEqual(fresh.returncode, 0, fresh.stderr)
                 self.assertTrue(fresh.stdout.rstrip().endswith("installed-fixture"), fresh.stdout)
 
     def test_path_separator_directories_are_refused_before_asset_download(self):
         self.archive()
         for name in ["bad:bin", "bad\nbin"]:
-            result = self.run_install(TSK_VERSION="v1.2.3", TSK_INSTALL_DIR=str(self.root / name))
+            result = self.run_install(SHEEPTSK_VERSION="v1.2.3", SHEEPTSK_INSTALL_DIR=str(self.root / name))
             self.assertNotEqual(result.returncode, 0)
             self.assertIn("PATH separators", result.stderr)
             self.assertFalse((self.root / "requests").exists())
@@ -352,15 +352,15 @@ echo installed-fixture
 
     def test_glob_characters_in_install_directory_are_literal(self):
         self.archive()
-        for name in ["tsk*", "tsk?", "tsk[ab]"]:
+        for name in ["sheeptsk*", "sheeptsk?", "sheeptsk[ab]"]:
             with self.subTest(name=name):
                 dest = self.root / name
-                result = self.run_install(TSK_INSTALL_DIR=str(dest), PATH=f"{self.root / 'tsk-old'}:{self.root / 'tska'}:{self.env['PATH']}")
+                result = self.run_install(SHEEPTSK_INSTALL_DIR=str(dest), PATH=f"{self.root / 'sheeptsk-old'}:{self.root / 'tska'}:{self.env['PATH']}")
                 self.assertEqual(result.returncode, 0, result.stderr)
                 self.assertIn("Reopen your terminal", result.stdout)
                 self.assertIn(str(dest), result.stdout)
-                active = subprocess.run(["sh", "-c", '. "$HOME/.bashrc"; command -v tsk'], env=self.env, text=True, capture_output=True, check=True)
-                self.assertEqual(active.stdout.strip(), str(dest / "tsk"))
+                active = subprocess.run(["sh", "-c", '. "$HOME/.bashrc"; command -v sheeptsk'], env=self.env, text=True, capture_output=True, check=True)
+                self.assertEqual(active.stdout.strip(), str(dest / "sheeptsk"))
 
     def test_partial_bash_setup_names_skipped_file_and_keeps_successful_edit(self):
         self.archive()
@@ -372,7 +372,7 @@ echo installed-fixture
         login.symlink_to(target)
         result = self.run_install()
         self.assertEqual(result.returncode, 0, result.stderr)
-        self.assertIn("# tsk PATH", (home / ".bashrc").read_text())
+        self.assertIn("# sheeptsk PATH", (home / ".bashrc").read_text())
         self.assertEqual(target.read_text(), "# managed elsewhere\n")
         self.assertIn(str(login), result.stderr)
         self.assertIn("successful edits were kept", result.stderr)
@@ -384,7 +384,7 @@ echo installed-fixture
                 self.archive(target)
                 result = self.run_install(MOCK_OS=system, MOCK_ARCH=arch)
                 self.assertEqual(result.returncode, 0, result.stderr)
-                installed = self.root / "home/.local/bin/tsk"
+                installed = self.root / "home/.local/bin/sheeptsk"
                 self.assertTrue(os.access(installed, os.X_OK))
                 self.assertIn("installed-fixture", installed.read_text())
         requests = (self.root / "requests").read_text()
@@ -395,36 +395,36 @@ echo installed-fixture
         self.archive()
         dest = self.root / "custom dir"
         dest.mkdir()
-        (dest / "tsk").write_text("old binary")
-        result = self.run_install(TSK_VERSION="v1.2.3", TSK_INSTALL_DIR=str(dest))
+        (dest / "sheeptsk").write_text("old binary")
+        result = self.run_install(SHEEPTSK_VERSION="v1.2.3", SHEEPTSK_INSTALL_DIR=str(dest))
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertNotIn("/releases/latest", (self.root / "requests").read_text())
-        self.assertIn("installed-fixture", (dest / "tsk").read_text())
+        self.assertIn("installed-fixture", (dest / "sheeptsk").read_text())
 
     def test_corrupt_download_preserves_existing_binary(self):
         self.archive(bad_checksum=True)
         dest = self.root / "bin"
         dest.mkdir()
-        (dest / "tsk").write_text("old binary")
-        result = self.run_install(TSK_INSTALL_DIR=str(dest))
+        (dest / "sheeptsk").write_text("old binary")
+        result = self.run_install(SHEEPTSK_INSTALL_DIR=str(dest))
         self.assertNotEqual(result.returncode, 0)
         self.assertIn("checksum", result.stderr)
-        self.assertEqual((dest / "tsk").read_text(), "old binary")
+        self.assertEqual((dest / "sheeptsk").read_text(), "old binary")
 
     def test_refuses_unsupported_platform_and_invalid_version_without_network(self):
-        for options in [dict(MOCK_OS="Windows"), dict(MOCK_ARCH="riscv64"), dict(TSK_VERSION="main"), dict(TSK_VERSION="v1.2.3/../../main"), dict(TSK_VERSION="v1.2.3-rc1")]:
+        for options in [dict(MOCK_OS="Windows"), dict(MOCK_ARCH="riscv64"), dict(SHEEPTSK_VERSION="main"), dict(SHEEPTSK_VERSION="v1.2.3/../../main"), dict(SHEEPTSK_VERSION="v1.2.3-rc1")]:
             with self.subTest(options=options):
                 result = self.run_install(**options)
                 self.assertNotEqual(result.returncode, 0)
                 self.assertFalse((self.root / "requests").exists())
 
     def test_missing_asset_and_missing_executable_do_not_install(self):
-        for member in [None, "not-tsk"]:
+        for member in [None, "not-sheeptsk"]:
             if member:
                 self.archive(member=member)
             result = self.run_install()
             self.assertNotEqual(result.returncode, 0)
-            self.assertFalse((self.root / "home/.local/bin/tsk").exists())
+            self.assertFalse((self.root / "home/.local/bin/sheeptsk").exists())
 
     def test_refuses_symlink_destination(self):
         self.archive()
@@ -432,26 +432,26 @@ echo installed-fixture
         target.write_text("keep")
         dest = self.root / "bin"
         dest.mkdir()
-        (dest / "tsk").symlink_to(target)
-        result = self.run_install(TSK_INSTALL_DIR=str(dest))
+        (dest / "sheeptsk").symlink_to(target)
+        result = self.run_install(SHEEPTSK_INSTALL_DIR=str(dest))
         self.assertNotEqual(result.returncode, 0)
         self.assertEqual(target.read_text(), "keep")
 
     def test_destination_guards_refuse_before_downloading_assets(self):
         self.archive()
         dest = self.root / "directory-destination"
-        (dest / "tsk").mkdir(parents=True)
-        marker = dest / "tsk/keep"
+        (dest / "sheeptsk").mkdir(parents=True)
+        marker = dest / "sheeptsk/keep"
         marker.write_text("untouched")
         for directory, message in [("relative-bin", "absolute path"), (str(dest), "destination is a directory")]:
             with self.subTest(directory=directory):
                 (self.root / "requests").unlink(missing_ok=True)
-                result = self.run_install(TSK_VERSION="v1.2.3", TSK_INSTALL_DIR=directory)
+                result = self.run_install(SHEEPTSK_VERSION="v1.2.3", SHEEPTSK_INSTALL_DIR=directory)
                 self.assertNotEqual(result.returncode, 0)
                 self.assertIn(message, result.stderr)
                 self.assertFalse((self.root / "requests").exists())
                 self.assertFalse((self.root / "relative-bin").exists())
-                self.assertEqual(list((dest / "tsk").iterdir()), [marker])
+                self.assertEqual(list((dest / "sheeptsk").iterdir()), [marker])
                 self.assertEqual(marker.read_text(), "untouched")
 
     def test_every_download_restricts_protocol_redirects_and_tls(self):
@@ -481,7 +481,7 @@ echo installed-fixture
     def test_network_failure_never_installs(self):
         result = self.run_install(FAIL_DOWNLOAD="1")
         self.assertNotEqual(result.returncode, 0)
-        self.assertFalse((self.root / "home/.local/bin/tsk").exists())
+        self.assertFalse((self.root / "home/.local/bin/sheeptsk").exists())
 
     def test_duplicate_checksum_is_refused(self):
         self.archive()
@@ -489,18 +489,18 @@ echo installed-fixture
         sums.write_text(sums.read_text() * 2)
         result = self.run_install()
         self.assertNotEqual(result.returncode, 0)
-        self.assertFalse((self.root / "home/.local/bin/tsk").exists())
+        self.assertFalse((self.root / "home/.local/bin/sheeptsk").exists())
 
     def test_herdr_absent_stays_silent_about_plugin_setup(self):
         self.archive(record_setup=True)
-        result = self.run_install(TSK_SETUP_LOG=str(self.setup_log), PATH=f"{self.bin}:/usr/bin:/bin")
+        result = self.run_install(SHEEPTSK_SETUP_LOG=str(self.setup_log), PATH=f"{self.bin}:/usr/bin:/bin")
         self.assertEqual(result.returncode, 0, result.stderr)
         combined = result.stdout + result.stderr
         self.assertNotIn("Herdr detected", combined)
         self.assertNotIn("Herdr plugin:", combined)
         self.assertNotIn("Agent skills:", combined)
         self.assertNotIn("prefix+t", combined)
-        self.assertIn("Done. Run tsk in a project directory to open the board.", combined)
+        self.assertIn("Done. Run sheeptsk in a project directory to open the board.", combined)
         self.assertFalse(self.setup_log.exists())
 
     def test_custom_install_directory_never_executes_the_published_binary(self):
@@ -508,24 +508,24 @@ echo installed-fixture
         self.command("herdr", "#!/bin/sh\nexit 0\n")
         dest = self.root / "shared-bin"
         result = self.run_install(
-            TSK_INSTALL_DIR=str(dest),
-            TSK_SETUP_LOG=str(self.setup_log),
-            TSK_DETECT_AGENTS="cursor",
+            SHEEPTSK_INSTALL_DIR=str(dest),
+            SHEEPTSK_SETUP_LOG=str(self.setup_log),
+            SHEEPTSK_DETECT_AGENTS="cursor",
         )
         self.assertEqual(result.returncode, 0, result.stderr)
-        self.assertTrue((dest / "tsk").exists())
+        self.assertTrue((dest / "sheeptsk").exists())
         self.assertFalse(self.setup_log.exists())
-        self.assertIn("Done. Run tsk in a project directory to open the board.", result.stdout)
+        self.assertIn("Done. Run sheeptsk in a project directory to open the board.", result.stdout)
         self.assertIn("Custom install directory: setup was not run. When you are ready:", result.stdout)
-        self.assertIn(f"    Herdr plugin:  {dest}/tsk setup herdr", result.stdout)
-        self.assertIn(f"    Agent skills:  {dest}/tsk setup", result.stdout)
+        self.assertIn(f"    Herdr plugin:  {dest}/sheeptsk setup herdr", result.stdout)
+        self.assertIn(f"    Agent skills:  {dest}/sheeptsk setup", result.stdout)
         self.assertNotIn("[y/N]", result.stdout + result.stderr)
 
     def run_update(self, **env):
         env.setdefault("PATH", f"{self.bin}:/usr/bin:/bin")
-        env.setdefault("TSK_INSTALL_DIR", str(self.root / "managed-bin"))
-        env.setdefault("TSK_UPDATE", "1")
-        env.setdefault("TSK_SETUP_LOG", str(self.setup_log))
+        env.setdefault("SHEEPTSK_INSTALL_DIR", str(self.root / "managed-bin"))
+        env.setdefault("SHEEPTSK_UPDATE", "1")
+        env.setdefault("SHEEPTSK_SETUP_LOG", str(self.setup_log))
         return self.run_install(**env)
 
     def setup_calls(self):
@@ -533,9 +533,9 @@ echo installed-fixture
 
     def test_update_names_both_versions(self):
         self.archive(record_setup=True)
-        result = self.run_update(TSK_CURRENT_VERSION="v1.0.0")
+        result = self.run_update(SHEEPTSK_CURRENT_VERSION="v1.0.0")
         self.assertEqual(result.returncode, 0, result.stderr)
-        self.assertIn("Verifying checksum... ok\n\nCurrent version v1.0.0\nInstalling tsk v1.2.3...", result.stdout)
+        self.assertIn("Verifying checksum... ok\n\nCurrent version v1.0.0\nInstalling sheeptsk v1.2.3...", result.stdout)
         self.assertNotIn("Custom install directory", result.stdout)
         self.assertNotIn("Updated in place", result.stdout)
 
@@ -543,13 +543,13 @@ echo installed-fixture
         self.archive()
         result = self.run_install()
         self.assertEqual(result.returncode, 0, result.stderr)
-        self.assertIn("Installing tsk v1.2.3...", result.stdout)
+        self.assertIn("Installing sheeptsk v1.2.3...", result.stdout)
         self.assertNotIn("Current version", result.stdout)
 
     def test_update_refreshes_a_bound_herdr_plugin_without_asking(self):
         self.archive(record_setup=True)
         self.command("herdr", "#!/bin/sh\nexit 0\n")
-        result = self.run_update(TSK_HERDR_BOUND="1")
+        result = self.run_update(SHEEPTSK_HERDR_BOUND="1")
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertIn("Herdr plugin refreshed.", result.stdout)
         self.assertIn("setup herdr", self.setup_calls())
@@ -557,7 +557,7 @@ echo installed-fixture
         self.assertNotIn("    Herdr plugin:", result.stdout)
         # The user's keys are kept, so the closing line must not promise prefix+t.
         self.assertNotIn("prefix+t", result.stdout)
-        self.assertIn("Done. Run tsk in a project directory to open the board.", result.stdout)
+        self.assertIn("Done. Run sheeptsk in a project directory to open the board.", result.stdout)
 
     def test_update_with_unbound_herdr_falls_back_to_the_install_nudge(self):
         self.archive(record_setup=True)
@@ -566,7 +566,7 @@ echo installed-fixture
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertNotIn("Herdr plugin refreshed", result.stdout)
         self.assertNotIn("setup herdr\n", self.setup_log.read_text() + "\n" if self.setup_log.exists() else "")
-        self.assertIn("    Herdr plugin:  tsk setup herdr", result.stdout)
+        self.assertIn("    Herdr plugin:  sheeptsk setup herdr", result.stdout)
 
     @unittest.skipUnless(os.name == "posix", "PTY prompt requires POSIX")
     def test_update_with_unbound_herdr_asks_on_a_tty(self):
@@ -574,9 +574,9 @@ echo installed-fixture
         self.command("herdr", "#!/bin/sh\nexit 0\n")
         result = self.run_install_with_answer(
             b"y\n",
-            TSK_INSTALL_DIR=str(self.root / "managed-bin"),
-            TSK_UPDATE="1",
-            TSK_SETUP_LOG=str(self.setup_log),
+            SHEEPTSK_INSTALL_DIR=str(self.root / "managed-bin"),
+            SHEEPTSK_UPDATE="1",
+            SHEEPTSK_SETUP_LOG=str(self.setup_log),
         )
         self.assertEqual(result.returncode, 0, result.stdout)
         self.assertIn("Herdr detected. Set up the Herdr plugin now? [y/N]", result.stdout)
@@ -585,7 +585,7 @@ echo installed-fixture
     def test_update_refreshes_bound_rex_keys_without_asking(self):
         self.archive(record_setup=True)
         self.command("rex", "#!/bin/sh\nexit 0\n")
-        result = self.run_update(TSK_REX_BOUND="1")
+        result = self.run_update(SHEEPTSK_REX_BOUND="1")
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertIn("Rex keys refreshed.", result.stdout)
         self.assertIn("setup rex", self.setup_calls())
@@ -597,10 +597,10 @@ echo installed-fixture
     def test_update_reports_a_failed_rex_refresh_and_still_succeeds(self):
         self.archive(record_setup=True)
         self.command("rex", "#!/bin/sh\nexit 0\n")
-        result = self.run_update(TSK_REX_BOUND="1", TSK_SETUP_FAIL="rex")
+        result = self.run_update(SHEEPTSK_REX_BOUND="1", SHEEPTSK_SETUP_FAIL="rex")
         self.assertEqual(result.returncode, 0, result.stderr)
-        self.assertIn("tsk setup rex failed; install succeeded.", result.stderr)
-        self.assertIn("    Rex keys:      tsk setup rex", result.stdout)
+        self.assertIn("sheeptsk setup rex failed; install succeeded.", result.stderr)
+        self.assertIn("    Rex keys:      sheeptsk setup rex", result.stdout)
 
     def test_update_with_unbound_rex_falls_back_to_the_install_nudge(self):
         self.archive(record_setup=True)
@@ -609,7 +609,7 @@ echo installed-fixture
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertNotIn("Rex keys refreshed", result.stdout)
         self.assertNotIn("setup rex", self.setup_calls())
-        self.assertIn("    Rex keys:      tsk setup rex", result.stdout)
+        self.assertIn("    Rex keys:      sheeptsk setup rex", result.stdout)
 
     def test_no_rex_means_no_rex_row(self):
         self.archive(record_setup=True)
@@ -623,11 +623,11 @@ echo installed-fixture
         self.command("rex", "#!/bin/sh\nexit 0\n")
         result = self.run_install_with_answer(
             b"y\n",
-            TSK_SETUP_LOG=str(self.setup_log),
+            SHEEPTSK_SETUP_LOG=str(self.setup_log),
             PATH=f"{self.bin}:/usr/bin:/bin",
         )
         self.assertEqual(result.returncode, 0, result.stdout)
-        self.assertIn("Rex detected. Add the tsk board (alt+t) and quick capture (alt+a) keys to Rex now? [y/N]", result.stdout)
+        self.assertIn("Rex detected. Add the sheeptsk board (alt+t) and quick capture (alt+a) keys to Rex now? [y/N]", result.stdout)
         self.assertIn("setup rex", self.setup_calls())
         self.assertIn("or press alt+t in Rex.", result.stdout)
 
@@ -637,13 +637,13 @@ echo installed-fixture
         self.command("rex", "#!/bin/sh\nexit 0\n")
         for shortcuts, closing in [
             ("ctrl+b>t board, alt+a quick capture", "or press ctrl+b>t in Rex."),
-            ("alt+a quick capture", "Done. Run tsk in a project directory to open the board.\r\n"),
+            ("alt+a quick capture", "Done. Run sheeptsk in a project directory to open the board.\r\n"),
         ]:
             with self.subTest(shortcuts=shortcuts):
                 result = self.run_install_with_answer(
                     b"y\n",
-                    TSK_SETUP_LOG=str(self.setup_log),
-                    TSK_REX_SHORTCUTS=shortcuts,
+                    SHEEPTSK_SETUP_LOG=str(self.setup_log),
+                    SHEEPTSK_REX_SHORTCUTS=shortcuts,
                     PATH=f"{self.bin}:/usr/bin:/bin",
                 )
                 self.assertEqual(result.returncode, 0, result.stdout)
@@ -653,12 +653,12 @@ echo installed-fixture
                     self.assertNotIn("in Rex.", result.stdout)
 
     def test_an_old_binary_leaves_rex_alone(self):
-        # A release from before `tsk setup rex`: its probe prints nothing.
+        # A release from before `sheeptsk setup rex`: its probe prints nothing.
         self.archive(legacy=True)
         self.command("rex", "#!/bin/sh\nexit 0\n")
-        for env in ({}, {"TSK_REX_BOUND": "1"}):
+        for env in ({}, {"SHEEPTSK_REX_BOUND": "1"}):
             with self.subTest(env=env):
-                result = self.run_update(TSK_SETUP_LOG=str(self.setup_log), **env)
+                result = self.run_update(SHEEPTSK_SETUP_LOG=str(self.setup_log), **env)
                 self.assertEqual(result.returncode, 0, result.stderr)
                 self.assertNotIn("setup rex", self.setup_calls())
                 self.assertNotIn("Rex", result.stdout + result.stderr)
@@ -666,11 +666,11 @@ echo installed-fixture
 
     def test_update_refreshes_outdated_skills_unattended(self):
         self.archive(record_setup=True)
-        result = self.run_update(TSK_SKILL_STATES="claude\toutdated\t1.2.0\t/h/.claude/skills/tsk-cli/SKILL.md\ncodex\toutdated\t1.2.0\t/h/.codex/skills/tsk-cli/SKILL.md\npi\tcurrent\t1.3.0\t/h/.pi/skills/tsk-cli/SKILL.md")
+        result = self.run_update(SHEEPTSK_SKILL_STATES="claude\toutdated\t1.2.0\t/h/.claude/skills/sheeptsk-cli/SKILL.md\ncodex\toutdated\t1.2.0\t/h/.codex/skills/sheeptsk-cli/SKILL.md\npi\tcurrent\t1.3.0\t/h/.pi/skills/sheeptsk-cli/SKILL.md")
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertNotIn("[Y/n]", result.stdout + result.stderr)
         self.assertEqual(self.setup_calls(), ["setup claude", "setup codex"])
-        self.assertIn("Updated the tsk skill for claude, codex.", result.stdout)
+        self.assertIn("Updated the sheeptsk skill for claude, codex.", result.stdout)
         self.assertNotIn("    Agent skills:", result.stdout)
 
     @unittest.skipUnless(os.name == "posix", "PTY prompt requires POSIX")
@@ -678,39 +678,39 @@ echo installed-fixture
         self.archive(record_setup=True)
         result = self.run_install_with_answer(
             b"\n",
-            TSK_INSTALL_DIR=str(self.root / "managed-bin"),
-            TSK_UPDATE="1",
-            TSK_SETUP_LOG=str(self.setup_log),
-            TSK_SKILL_STATES="claude\toutdated\t1.2.0\t/h/.claude/skills/tsk-cli/SKILL.md",
+            SHEEPTSK_INSTALL_DIR=str(self.root / "managed-bin"),
+            SHEEPTSK_UPDATE="1",
+            SHEEPTSK_SETUP_LOG=str(self.setup_log),
+            SHEEPTSK_SKILL_STATES="claude\toutdated\t1.2.0\t/h/.claude/skills/sheeptsk-cli/SKILL.md",
         )
         self.assertEqual(result.returncode, 0, result.stdout)
-        self.assertIn("tsk skill installed for claude (v1.2.0); update to v1.3.0? [Y/n]", result.stdout)
+        self.assertIn("sheeptsk skill installed for claude (v1.2.0); update to v1.3.0? [Y/n]", result.stdout)
         self.assertEqual(self.setup_calls(), ["setup claude"])
-        self.assertIn("Updated the tsk skill for claude.", result.stdout)
+        self.assertIn("Updated the sheeptsk skill for claude.", result.stdout)
 
     @unittest.skipUnless(os.name == "posix", "PTY prompt requires POSIX")
     def test_update_declined_skill_refresh_leaves_the_nudge(self):
         self.archive(record_setup=True)
         result = self.run_install_with_answer(
             b"n\n",
-            TSK_INSTALL_DIR=str(self.root / "managed-bin"),
-            TSK_UPDATE="1",
-            TSK_SETUP_LOG=str(self.setup_log),
-            TSK_SKILL_STATES="claude\toutdated\t1.2.0\t/h/.claude/skills/tsk-cli/SKILL.md",
+            SHEEPTSK_INSTALL_DIR=str(self.root / "managed-bin"),
+            SHEEPTSK_UPDATE="1",
+            SHEEPTSK_SETUP_LOG=str(self.setup_log),
+            SHEEPTSK_SKILL_STATES="claude\toutdated\t1.2.0\t/h/.claude/skills/sheeptsk-cli/SKILL.md",
         )
         self.assertEqual(result.returncode, 0, result.stdout)
         self.assertIn("[Y/n]", result.stdout)
         self.assertEqual(self.setup_calls(), [])
-        self.assertIn("    Agent skills:  tsk setup", result.stdout)
+        self.assertIn("    Agent skills:  sheeptsk setup", result.stdout)
 
     def test_update_with_current_skills_stays_quiet_and_never_adds_agents(self):
         self.archive(record_setup=True)
-        result = self.run_update(TSK_SKILL_STATES="claude\tcurrent\t1.3.0\t/h/.claude/skills/tsk-cli/SKILL.md\ncursor\tmissing\t-\t/h/.cursor/skills/tsk-cli/SKILL.md")
+        result = self.run_update(SHEEPTSK_SKILL_STATES="claude\tcurrent\t1.3.0\t/h/.claude/skills/sheeptsk-cli/SKILL.md\ncursor\tmissing\t-\t/h/.cursor/skills/sheeptsk-cli/SKILL.md")
         self.assertEqual(result.returncode, 0, result.stderr)
         combined = result.stdout + result.stderr
         self.assertEqual(self.setup_calls(), [])
         self.assertNotIn("Agents detected", combined)
-        self.assertNotIn("Updated the tsk skill", combined)
+        self.assertNotIn("Updated the sheeptsk skill", combined)
         self.assertNotIn("    Agent skills:", combined)
 
     @unittest.skipUnless(os.name == "posix", "PTY prompt requires POSIX")
@@ -718,29 +718,29 @@ echo installed-fixture
         self.archive(record_setup=True)
         result = self.run_install_with_answer(
             b"y\n",
-            TSK_INSTALL_DIR=str(self.root / "managed-bin"),
-            TSK_UPDATE="1",
-            TSK_SETUP_LOG=str(self.setup_log),
-            TSK_SKILL_STATES="cursor\tmissing\t-\t/h/.cursor/skills/tsk-cli/SKILL.md\ncodex\tmissing\t-\t/h/.codex/skills/tsk-cli/SKILL.md",
+            SHEEPTSK_INSTALL_DIR=str(self.root / "managed-bin"),
+            SHEEPTSK_UPDATE="1",
+            SHEEPTSK_SETUP_LOG=str(self.setup_log),
+            SHEEPTSK_SKILL_STATES="cursor\tmissing\t-\t/h/.cursor/skills/sheeptsk-cli/SKILL.md\ncodex\tmissing\t-\t/h/.codex/skills/sheeptsk-cli/SKILL.md",
             PATH=f"{self.bin}:/usr/bin:/bin",
         )
         self.assertEqual(result.returncode, 0, result.stdout)
-        self.assertIn("Agents detected: cursor, codex. Install the tsk skill for them? [y/N]", result.stdout)
+        self.assertIn("Agents detected: cursor, codex. Install the sheeptsk skill for them? [y/N]", result.stdout)
         self.assertEqual(self.setup_calls(), ["setup agents --yes"])
 
     def test_update_onto_a_release_without_the_probes_keeps_the_plain_nudges(self):
-        # The site serves the newest installer to every `tsk update`, including ones that
+        # The site serves the newest installer to every `sheeptsk update`, including ones that
         # land on a release predating the probes. Nothing may go silent there.
         self.archive(legacy=True)
         self.command("herdr", "#!/bin/sh\nexit 0\n")
-        result = self.run_update(TSK_DETECT_AGENTS="cursor claude")
+        result = self.run_update(SHEEPTSK_DETECT_AGENTS="cursor claude")
         self.assertEqual(result.returncode, 0, result.stderr)
         combined = result.stdout + result.stderr
         self.assertNotIn("Herdr plugin refreshed", combined)
-        self.assertNotIn("Updated the tsk skill", combined)
+        self.assertNotIn("Updated the sheeptsk skill", combined)
         self.assertNotIn("[Y/n]", combined)
-        self.assertIn("    Herdr plugin:  tsk setup herdr", result.stdout)
-        self.assertIn("    Agent skills:  tsk setup", result.stdout)
+        self.assertIn("    Herdr plugin:  sheeptsk setup herdr", result.stdout)
+        self.assertIn("    Agent skills:  sheeptsk setup", result.stdout)
         self.assertEqual(self.setup_calls(), [])
 
     def test_update_onto_a_release_without_the_probes_stays_quiet_without_agents(self):
@@ -757,78 +757,78 @@ echo installed-fixture
         # v1.10.0 and v1.2.10 sort before v1.2.3 lexically: the compare must be numeric.
         self.archive(record_setup=True)
         for current in ("v1.3.0", "v1.10.0", "v1.2.10", "v2.0.0", "v10.0.0"):
-            result = self.run_update(TSK_CURRENT_VERSION=current)
+            result = self.run_update(SHEEPTSK_CURRENT_VERSION=current)
             self.assertEqual(result.returncode, 1, (current, result.stdout))
             self.assertIn(f"Current version {current}", result.stdout)
             self.assertIn(f"latest stable release is v1.2.3, older than the installed {current}; nothing changed", result.stderr)
-            self.assertFalse((self.root / "managed-bin/tsk").exists())
+            self.assertFalse((self.root / "managed-bin/sheeptsk").exists())
         self.assertEqual(self.setup_calls(), [])
 
     def test_update_from_an_older_or_equal_copy_proceeds(self):
         # v0.10.9 and v1.1.10 sort after v1.2.3 lexically; a non-release string skips the compare.
         self.archive(record_setup=True)
         for current in ("v1.2.3", "v1.2.2", "v0.10.9", "v1.1.10", "v1.10.0-dev"):
-            result = self.run_update(TSK_CURRENT_VERSION=current)
+            result = self.run_update(SHEEPTSK_CURRENT_VERSION=current)
             self.assertEqual(result.returncode, 0, (current, result.stderr))
-            self.assertIn("Installing tsk v1.2.3...", result.stdout)
+            self.assertIn("Installing sheeptsk v1.2.3...", result.stdout)
 
     def test_update_failed_herdr_refresh_keeps_the_binary_and_the_nudge(self):
         self.archive(record_setup=True)
         self.command("herdr", "#!/bin/sh\nexit 0\n")
-        result = self.run_update(TSK_HERDR_BOUND="1", TSK_SETUP_FAIL="herdr")
+        result = self.run_update(SHEEPTSK_HERDR_BOUND="1", SHEEPTSK_SETUP_FAIL="herdr")
         self.assertEqual(result.returncode, 0, result.stderr)
-        self.assertIn("tsk setup herdr failed; install succeeded.\n    tsk setup: config.toml is not writable", result.stderr)
-        # The reason is tsk's own stderr, not something the installer invented.
+        self.assertIn("sheeptsk setup herdr failed; install succeeded.\n    sheeptsk setup: config.toml is not writable", result.stderr)
+        # The reason is sheeptsk's own stderr, not something the installer invented.
         self.assertEqual(result.stderr.count("config.toml is not writable"), 1)
         self.assertNotIn("Herdr plugin refreshed", result.stdout)
-        self.assertIn("    Herdr plugin:  tsk setup herdr", result.stdout)
+        self.assertIn("    Herdr plugin:  sheeptsk setup herdr", result.stdout)
         self.assertNotIn("prefix+t", result.stdout)
-        self.assertTrue((self.root / "managed-bin/tsk").exists())
+        self.assertTrue((self.root / "managed-bin/sheeptsk").exists())
 
     def test_update_prompt_names_each_agent_with_its_own_version(self):
         self.archive(record_setup=True)
-        result = self.run_update(TSK_SKILL_STATES="claude\toutdated\t1.1.0\t/h/a\ncodex\toutdated\t-\t/h/b")
+        result = self.run_update(SHEEPTSK_SKILL_STATES="claude\toutdated\t1.1.0\t/h/a\ncodex\toutdated\t-\t/h/b")
         self.assertEqual(result.returncode, 0, result.stderr)
         # Unattended: no prompt, but the refresh still runs and names both.
         self.assertEqual(self.setup_calls(), ["setup claude", "setup codex"])
-        self.assertIn("Updated the tsk skill for claude, codex.", result.stdout)
+        self.assertIn("Updated the sheeptsk skill for claude, codex.", result.stdout)
 
     @unittest.skipUnless(os.name == "posix", "PTY prompt requires POSIX")
     def test_update_prompt_lists_mixed_versions_per_agent(self):
         self.archive(record_setup=True)
         result = self.run_install_with_answer(
             b"n\n",
-            TSK_INSTALL_DIR=str(self.root / "managed-bin"),
-            TSK_UPDATE="1",
-            TSK_SETUP_LOG=str(self.setup_log),
-            TSK_SKILL_STATES="claude\toutdated\t1.1.0\t/h/a\ncodex\toutdated\t-\t/h/b",
+            SHEEPTSK_INSTALL_DIR=str(self.root / "managed-bin"),
+            SHEEPTSK_UPDATE="1",
+            SHEEPTSK_SETUP_LOG=str(self.setup_log),
+            SHEEPTSK_SKILL_STATES="claude\toutdated\t1.1.0\t/h/a\ncodex\toutdated\t-\t/h/b",
             PATH=f"{self.bin}:/usr/bin:/bin",
         )
         self.assertEqual(result.returncode, 0, result.stdout)
-        self.assertIn("tsk skill installed for claude (v1.1.0), codex (unknown version); update to v1.3.0? [Y/n]", result.stdout)
+        self.assertIn("sheeptsk skill installed for claude (v1.1.0), codex (unknown version); update to v1.3.0? [Y/n]", result.stdout)
 
     def test_update_reports_a_blocked_skill_and_a_failed_refresh(self):
         self.archive(record_setup=True)
         result = self.run_update(
-            TSK_SKILL_STATES="claude\toutdated\t1.2.0\t/h/.claude/skills/tsk-cli/SKILL.md\ncodex\toutdated\t1.2.0\t/h/.codex/skills/tsk-cli/SKILL.md\npi\tblocked-symlink\t-\t/h/.pi/skills/tsk-cli/SKILL.md",
-            TSK_SETUP_FAIL="codex",
+            SHEEPTSK_SKILL_STATES="claude\toutdated\t1.2.0\t/h/.claude/skills/sheeptsk-cli/SKILL.md\ncodex\toutdated\t1.2.0\t/h/.codex/skills/sheeptsk-cli/SKILL.md\npi\tblocked-symlink\t-\t/h/.pi/skills/sheeptsk-cli/SKILL.md",
+            SHEEPTSK_SETUP_FAIL="codex",
         )
         self.assertEqual(result.returncode, 0, result.stderr)
-        self.assertIn("tsk skill for pi not refreshed: /h/.pi/skills/tsk-cli/SKILL.md is a symlink", result.stderr)
-        self.assertIn("tsk setup codex failed; install succeeded.\n    tsk setup: skill dir is a symlink", result.stderr)
-        self.assertIn("Updated the tsk skill for claude.", result.stdout)
-        self.assertIn("    Agent skills:  tsk setup", result.stdout)
-        self.assertTrue((self.root / "managed-bin/tsk").exists())
+        self.assertIn("sheeptsk skill for pi not refreshed: /h/.pi/skills/sheeptsk-cli/SKILL.md is a symlink", result.stderr)
+        self.assertIn("sheeptsk setup codex failed; install succeeded.\n    sheeptsk setup: skill dir is a symlink", result.stderr)
+        self.assertIn("Updated the sheeptsk skill for claude.", result.stdout)
+        self.assertIn("    Agent skills:  sheeptsk setup", result.stdout)
+        self.assertTrue((self.root / "managed-bin/sheeptsk").exists())
 
     def test_herdr_present_without_tty_skips_with_guidance(self):
         self.archive(record_setup=True)
         self.command("herdr", "#!/bin/sh\nexit 0\n")
-        result = self.run_install(TSK_SETUP_LOG=str(self.setup_log))
+        result = self.run_install(SHEEPTSK_SETUP_LOG=str(self.setup_log))
         self.assertEqual(result.returncode, 0, result.stderr)
         combined = result.stdout + result.stderr
         self.assertNotIn("[y/N]", combined)
-        self.assertIn("Done. Run tsk in a project directory to open the board.", combined)
-        self.assertIn("    Herdr plugin:  tsk setup herdr", combined)
+        self.assertIn("Done. Run sheeptsk in a project directory to open the board.", combined)
+        self.assertIn("    Herdr plugin:  sheeptsk setup herdr", combined)
         self.assertNotIn("prefix+t", combined)
         self.assertNotIn("    Agent skills:", combined)
         self.assertFalse(self.setup_log.exists())
@@ -836,29 +836,29 @@ echo installed-fixture
     def test_herdr_present_in_ci_skips_without_asking(self):
         self.archive(record_setup=True)
         self.command("herdr", "#!/bin/sh\nexit 0\n")
-        result = self.run_install(TSK_SETUP_LOG=str(self.setup_log), CI="1")
+        result = self.run_install(SHEEPTSK_SETUP_LOG=str(self.setup_log), CI="1")
         self.assertEqual(result.returncode, 0, result.stderr)
         combined = result.stdout + result.stderr
         self.assertNotIn("[y/N]", combined)
-        self.assertIn("Done. Run tsk in a project directory to open the board.", combined)
-        self.assertIn("    Herdr plugin:  tsk setup herdr", combined)
+        self.assertIn("Done. Run sheeptsk in a project directory to open the board.", combined)
+        self.assertIn("    Herdr plugin:  sheeptsk setup herdr", combined)
         self.assertNotIn("prefix+t", combined)
         self.assertFalse(self.setup_log.exists())
 
     @unittest.skipUnless(os.name == "posix", "PTY prompt requires POSIX")
-    def test_herdr_prompt_yes_runs_installed_tsk_setup(self):
+    def test_herdr_prompt_yes_runs_installed_sheeptsk_setup(self):
         self.archive(record_setup=True)
         self.command("herdr", "#!/bin/sh\nexit 0\n")
-        result = self.run_install_with_answer(b"y\n", TSK_SETUP_LOG=str(self.setup_log))
+        result = self.run_install_with_answer(b"y\n", SHEEPTSK_SETUP_LOG=str(self.setup_log))
         self.assertEqual(result.returncode, 0, result.stdout)
         self.assertIn("[y/N]", result.stdout)
-        self.assertIn("Running tsk setup herdr...", result.stdout)
-        installed = self.root / "home/.local/bin/tsk"
+        self.assertIn("Running sheeptsk setup herdr...", result.stdout)
+        installed = self.root / "home/.local/bin/sheeptsk"
         self.assertTrue(self.setup_log.exists(), result.stdout)
         self.assertEqual(self.setup_log.read_text().strip(), "setup herdr")
         self.assertTrue(installed.exists())
         self.assertIn(
-            "Done. Run tsk in a project directory to open the board, or press prefix+t in Herdr.",
+            "Done. Run sheeptsk in a project directory to open the board, or press prefix+t in Herdr.",
             result.stdout,
         )
         self.assertNotIn("    Herdr plugin:", result.stdout)
@@ -867,17 +867,17 @@ echo installed-fixture
     def test_herdr_prompt_no_skips_setup_with_guidance(self):
         self.archive(record_setup=True)
         self.command("herdr", "#!/bin/sh\nexit 0\n")
-        result = self.run_install_with_answer(b"n\n", TSK_SETUP_LOG=str(self.setup_log))
+        result = self.run_install_with_answer(b"n\n", SHEEPTSK_SETUP_LOG=str(self.setup_log))
         self.assertEqual(result.returncode, 0, result.stdout)
         self.assertIn("[y/N]", result.stdout)
-        self.assertIn("Done. Run tsk in a project directory to open the board.", result.stdout)
-        self.assertIn("    Herdr plugin:  tsk setup herdr", result.stdout)
+        self.assertIn("Done. Run sheeptsk in a project directory to open the board.", result.stdout)
+        self.assertIn("    Herdr plugin:  sheeptsk setup herdr", result.stdout)
         self.assertNotIn("prefix+t", result.stdout)
         self.assertFalse(self.setup_log.exists())
 
     @unittest.skipUnless(os.name == "posix", "PTY prompt requires POSIX")
     def test_herdr_setup_failure_keeps_install_and_prints_guidance(self):
-        archive = self.assets / "tsk-v1.2.3-x86_64-unknown-linux-musl.tar.gz"
+        archive = self.assets / "sheeptsk-v1.2.3-x86_64-unknown-linux-musl.tar.gz"
         with tarfile.open(archive, "w:gz") as out:
             data = b"""#!/bin/sh
 if [ "${1:-}" = setup ] && [ "${2:-}" = herdr ]; then
@@ -886,7 +886,7 @@ if [ "${1:-}" = setup ] && [ "${2:-}" = herdr ]; then
 fi
 echo installed-fixture
 """
-            info = tarfile.TarInfo("tsk")
+            info = tarfile.TarInfo("sheeptsk")
             info.size = len(data)
             info.mode = 0o755
             out.addfile(info, io.BytesIO(data))
@@ -895,15 +895,15 @@ echo installed-fixture
         self.command("herdr", "#!/bin/sh\nexit 0\n")
         result = self.run_install_with_answer(b"y\n")
         self.assertEqual(result.returncode, 0, result.stdout)
-        self.assertIn("tsk setup herdr failed", result.stdout)
-        self.assertTrue((self.root / "home/.local/bin/tsk").exists())
-        self.assertIn("Done. Run tsk in a project directory to open the board.", result.stdout)
-        self.assertIn("    Herdr plugin:  tsk setup herdr", result.stdout)
+        self.assertIn("sheeptsk setup herdr failed", result.stdout)
+        self.assertTrue((self.root / "home/.local/bin/sheeptsk").exists())
+        self.assertIn("Done. Run sheeptsk in a project directory to open the board.", result.stdout)
+        self.assertIn("    Herdr plugin:  sheeptsk setup herdr", result.stdout)
         self.assertNotIn("prefix+t", result.stdout)
 
     def test_agent_skills_absent_stays_silent(self):
         self.archive(record_setup=True)
-        result = self.run_install(TSK_SETUP_LOG=str(self.setup_log))
+        result = self.run_install(SHEEPTSK_SETUP_LOG=str(self.setup_log))
         self.assertEqual(result.returncode, 0, result.stderr)
         combined = result.stdout + result.stderr
         self.assertNotIn("    Agent skills:", combined)
@@ -912,50 +912,50 @@ echo installed-fixture
     def test_agent_skills_detected_without_tty_nudge(self):
         self.archive(record_setup=True)
         result = self.run_install(
-            TSK_SETUP_LOG=str(self.setup_log),
-            TSK_DETECT_AGENTS="cursor claude",
+            SHEEPTSK_SETUP_LOG=str(self.setup_log),
+            SHEEPTSK_DETECT_AGENTS="cursor claude",
         )
         self.assertEqual(result.returncode, 0, result.stderr)
         combined = result.stdout + result.stderr
         self.assertNotIn("[y/N]", combined)
-        self.assertIn("    Agent skills:  tsk setup", combined)
+        self.assertIn("    Agent skills:  sheeptsk setup", combined)
         self.assertFalse(self.setup_log.exists())
 
     def test_agent_skills_detected_in_ci_nudge(self):
         self.archive(record_setup=True)
         result = self.run_install(
-            TSK_SETUP_LOG=str(self.setup_log),
-            TSK_DETECT_AGENTS="cursor",
+            SHEEPTSK_SETUP_LOG=str(self.setup_log),
+            SHEEPTSK_DETECT_AGENTS="cursor",
             CI="1",
         )
         self.assertEqual(result.returncode, 0, result.stderr)
         combined = result.stdout + result.stderr
         self.assertNotIn("Agents detected:", combined)
-        self.assertIn("    Agent skills:  tsk setup", combined)
+        self.assertIn("    Agent skills:  sheeptsk setup", combined)
 
     @unittest.skipUnless(os.name == "posix", "PTY prompt requires POSIX")
     def test_agent_skills_prompt_yes_runs_agents_yes(self):
         self.archive(record_setup=True)
         result = self.run_install_with_answer(
             b"y\n",
-            TSK_SETUP_LOG=str(self.setup_log),
-            TSK_DETECT_AGENTS="cursor",
+            SHEEPTSK_SETUP_LOG=str(self.setup_log),
+            SHEEPTSK_DETECT_AGENTS="cursor",
         )
         self.assertEqual(result.returncode, 0, result.stdout)
-        self.assertIn("Agents detected: cursor. Install the tsk skill for them?", result.stdout)
+        self.assertIn("Agents detected: cursor. Install the sheeptsk skill for them?", result.stdout)
         self.assertIn("setup agents --yes", self.setup_log.read_text())
-        self.assertNotIn("    Agent skills:  tsk setup", result.stdout)
+        self.assertNotIn("    Agent skills:  sheeptsk setup", result.stdout)
 
     @unittest.skipUnless(os.name == "posix", "PTY prompt requires POSIX")
     def test_agent_skills_prompt_no_nudge(self):
         self.archive(record_setup=True)
         result = self.run_install_with_answer(
             b"n\n",
-            TSK_SETUP_LOG=str(self.setup_log),
-            TSK_DETECT_AGENTS="cursor claude",
+            SHEEPTSK_SETUP_LOG=str(self.setup_log),
+            SHEEPTSK_DETECT_AGENTS="cursor claude",
         )
         self.assertEqual(result.returncode, 0, result.stdout)
-        self.assertIn("    Agent skills:  tsk setup", result.stdout)
+        self.assertIn("    Agent skills:  sheeptsk setup", result.stdout)
         self.assertFalse(self.setup_log.exists())
 
     @unittest.skipUnless(os.name == "posix", "PTY prompt requires POSIX")
@@ -964,18 +964,18 @@ echo installed-fixture
         self.command("herdr", "#!/bin/sh\nexit 0\n")
         result = self.run_install_with_answer(
             b"y\ny\n",
-            TSK_SETUP_LOG=str(self.setup_log),
-            TSK_DETECT_AGENTS="cursor",
+            SHEEPTSK_SETUP_LOG=str(self.setup_log),
+            SHEEPTSK_DETECT_AGENTS="cursor",
         )
         self.assertEqual(result.returncode, 0, result.stdout)
         log = self.setup_log.read_text()
         self.assertIn("setup herdr", log)
         self.assertIn("setup agents --yes", log)
-        self.assertIn("Running tsk setup herdr...", result.stdout)
-        self.assertIn("Running tsk setup agents...", result.stdout)
-        self.assertIn("Agents detected: cursor. Install the tsk skill for them?", result.stdout)
+        self.assertIn("Running sheeptsk setup herdr...", result.stdout)
+        self.assertIn("Running sheeptsk setup agents...", result.stdout)
+        self.assertIn("Agents detected: cursor. Install the sheeptsk skill for them?", result.stdout)
         self.assertIn(
-            "Done. Run tsk in a project directory to open the board, or press prefix+t in Herdr.",
+            "Done. Run sheeptsk in a project directory to open the board, or press prefix+t in Herdr.",
             result.stdout,
         )
         self.assertNotIn("    Herdr plugin:", result.stdout)

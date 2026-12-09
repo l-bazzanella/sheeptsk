@@ -123,7 +123,7 @@ pub fn run(
         Some(None) => Some(None),
         None => None,
     };
-    // Like `tsk status … --on`: a broken profile file reads as no profiles.
+    // Like `sheeptsk status … --on`: a broken profile file reads as no profiles.
     let profiles = fields
         .on
         .as_ref()

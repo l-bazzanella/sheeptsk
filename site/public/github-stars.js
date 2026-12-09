@@ -2,7 +2,7 @@
   // Refresh the built-in star counts from GitHub, at most once an hour per tab.
   const slots = document.querySelectorAll("[data-gh-stars]");
   if (!slots.length) return;
-  const KEY = "tsk-gh-stars";
+  const KEY = "sheeptsk-gh-stars";
   const HOUR = 3600 * 1000;
 
   const format = (count) => {
@@ -27,7 +27,7 @@
     }
   } catch {}
 
-  fetch("https://api.github.com/repos/smarzban/tsk", {
+  fetch("https://api.github.com/repos/l-bazzanella/sheeptsk", {
     headers: { Accept: "application/vnd.github+json" },
   })
     .then((response) => (response.ok ? response.json() : null))

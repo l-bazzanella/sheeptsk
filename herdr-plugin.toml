@@ -1,7 +1,7 @@
 # Tasks board and quick capture inside herdr. Explicit actions only.
 
-id = "herdr-tsk"
-name = "herdr-tsk"
+id = "herdr-sheeptsk"
+name = "herdr-sheeptsk"
 version = "0.14.1"
 description = "Queue board and quick capture inside herdr."
 min_herdr_version = "0.9.0"
@@ -13,22 +13,22 @@ command = ["cargo", "build", "--release"]
 
 [[panes]]
 id = "board"
-title = "tsk"
+title = "sheeptsk"
 placement = "split"
-command = ["./target/release/tsk"]
+command = ["./target/release/sheeptsk"]
 
 [[actions]]
 id = "open-board"
 platforms = ["linux", "macos"]
-title = "Open tsk board"
-description = "Open the tsk board in a split pane beside the current work."
+title = "Open sheeptsk board"
+description = "Open the sheeptsk board in a split pane beside the current work."
 command = ["bash", "scripts/open-board.sh"]
 
 [[actions]]
 id = "open-board-windows"
 platforms = ["windows"]
-title = "Open tsk board"
-description = "Open the tsk board in a split pane beside the current work."
+title = "Open sheeptsk board"
+description = "Open the sheeptsk board in a split pane beside the current work."
 command = ["powershell.exe", "-NoLogo", "-NoProfile", "-ExecutionPolicy", "Bypass", "-File", "scripts/open-board.ps1"]
 
 [[actions]]

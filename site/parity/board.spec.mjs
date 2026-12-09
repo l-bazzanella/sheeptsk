@@ -55,7 +55,7 @@ async function open(page, width) {
   page.on("pageerror", (error) => console.error(error));
   await page.goto("/");
   await page
-    .locator("#tsk-demo")
+    .locator("#sheeptsk-demo")
     .evaluate((el, w) => (el.style.width = `${w}ch`), width);
   await expect(row(page, 12)).toBeVisible();
   await page.locator("#board-demo").focus();
@@ -64,12 +64,12 @@ async function open(page, width) {
 // lines) beside its title line. `aligned` says each prefix line sits on its title line's row.
 async function paintedRow(locator) {
   return locator.evaluate((el) => {
-    const prefixEl = el.querySelector(".tsk-row-prefix");
+    const prefixEl = el.querySelector(".sheeptsk-row-prefix");
     const prefix = prefixEl.textContent.split("\n");
     // Title lines, then any row-label lines that wrapped below them.
     const titles = [
       ...el.querySelectorAll(
-        ".tsk-title-line, .tsk-row-title > .tsk-row-label",
+        ".sheeptsk-title-line, .sheeptsk-row-title > .sheeptsk-row-label",
       ),
     ];
     const lines = titles.map((line, i) =>
@@ -93,7 +93,7 @@ async function paintedRow(locator) {
   });
 }
 async function capture(page, testInfo, name) {
-  await page.locator("#tsk-demo").screenshot({
+  await page.locator("#sheeptsk-demo").screenshot({
     path: testInfo.outputPath(`${name}.png`),
     animations: "disabled",
   });
@@ -123,18 +123,18 @@ test("multi-select gates task marking and ctrl click stays ordinary", async ({
   await open(page, 78);
   await page.keyboard.press("Space");
   await row(page, 12).dispatchEvent("click", { ctrlKey: true });
-  await expect(page.locator("#tsk-demo")).not.toContainText(
+  await expect(page.locator("#sheeptsk-demo")).not.toContainText(
     "selected · esc clear",
   );
 
   await page.keyboard.press("Shift+M");
-  await expect(page.locator("#tsk-demo")).toContainText("multi-select");
+  await expect(page.locator("#sheeptsk-demo")).toContainText("multi-select");
   await row(page, 12).click();
-  await expect(page.locator("#tsk-demo")).toContainText(
+  await expect(page.locator("#sheeptsk-demo")).toContainText(
     "1 selected · esc clear",
   );
   await page.keyboard.press("Shift+M");
-  await expect(page.locator("#tsk-demo")).not.toContainText(
+  await expect(page.locator("#sheeptsk-demo")).not.toContainText(
     "selected · esc clear",
   );
 });
@@ -145,7 +145,7 @@ test("multi-select preserves text input ownership and spends Escape first", asyn
   await open(page, 78);
   await page.keyboard.press("Shift+M");
   await page.keyboard.press("+");
-  const input = page.locator("#tsk-add");
+  const input = page.locator("#sheeptsk-add");
   await input.fill("");
   await input.press("Shift+M");
   await expect(input).toHaveValue("M");
@@ -163,11 +163,11 @@ test("marked task sets complete, delete, and undo as one demo action", async ({
   await page.keyboard.press("Shift+M");
   await page.keyboard.press("Shift+ArrowDown");
   await page.keyboard.press("Space");
-  await expect(page.locator("#tsk-demo")).toContainText(
+  await expect(page.locator("#sheeptsk-demo")).toContainText(
     "2 selected · esc clear",
   );
-  await expect(row(page, 12).locator(".tsk-row-prefix")).toContainText("▪");
-  await expect(row(page, 23).locator(".tsk-row-prefix")).toContainText("▪");
+  await expect(row(page, 12).locator(".sheeptsk-row-prefix")).toContainText("▪");
+  await expect(row(page, 23).locator(".sheeptsk-row-prefix")).toContainText("▪");
 
   await page.keyboard.press("d");
   await expect(row(page, 12)).toHaveCount(0);
@@ -180,11 +180,11 @@ test("marked task sets complete, delete, and undo as one demo action", async ({
   await page.keyboard.press("Shift+ArrowDown");
   await page.keyboard.press("Space");
   await page.keyboard.press("x");
-  await expect(page.locator("#tsk-demo")).toContainText(
+  await expect(page.locator("#sheeptsk-demo")).toContainText(
     "press x again to delete 2 tasks",
   );
   await page.keyboard.press("x");
-  await expect(page.locator("#tsk-demo")).toContainText(
+  await expect(page.locator("#sheeptsk-demo")).toContainText(
     "deleted 2 tasks · u undo",
   );
   await expect(row(page, 12)).toHaveCount(0);
@@ -195,7 +195,7 @@ test("marked task sets complete, delete, and undo as one demo action", async ({
 
   await page.keyboard.press("Shift+M");
   await row(page, 12).click();
-  await expect(page.locator("#tsk-demo")).toContainText(
+  await expect(page.locator("#sheeptsk-demo")).toContainText(
     "1 selected · esc clear",
   );
   await page.keyboard.press("Escape");
@@ -204,17 +204,17 @@ test("marked task sets complete, delete, and undo as one demo action", async ({
   await page.keyboard.press("Escape");
   await page.keyboard.press("x");
   await expect(row(page, 12)).toBeVisible();
-  await expect(page.locator("#tsk-demo")).toContainText(
+  await expect(page.locator("#sheeptsk-demo")).toContainText(
     "press x again to delete",
   );
-  await expect(page.locator("#tsk-demo")).not.toContainText("delete 1 task");
+  await expect(page.locator("#sheeptsk-demo")).not.toContainText("delete 1 task");
   await page.keyboard.press("x");
   await expect(row(page, 12)).toHaveCount(0);
-  await expect(page.locator("#tsk-demo")).toContainText(
+  await expect(page.locator("#sheeptsk-demo")).toContainText(
     'Deleted T12 "Check the release notes and the migration guide before the announcement goes out tomorrow" · u undo',
   );
   // The notice leaves the row after a few seconds; u still restores the task.
-  await expect(page.locator("#tsk-demo")).not.toContainText("Deleted T12", {
+  await expect(page.locator("#sheeptsk-demo")).not.toContainText("Deleted T12", {
     timeout: 6000,
   });
   await page.keyboard.press("u");
@@ -234,8 +234,8 @@ test("task-page demo actions ignore board marks and use the open task", async ({
   await page.keyboard.press("Escape");
   await expect(row(page, 12)).toHaveCount(0);
   // T23, the marked row, stays a review.
-  await expect(row(page, 23).locator(".tsk-row-glyph")).toHaveText("▲");
-  await expect(page.locator("#tsk-demo")).not.toContainText(
+  await expect(row(page, 23).locator(".sheeptsk-row-glyph")).toHaveText("▲");
+  await expect(page.locator("#sheeptsk-demo")).not.toContainText(
     "selected · esc clear",
   );
 });
@@ -249,12 +249,12 @@ test("Escape closes Help then collapses both wide splits", async ({ page }) => {
     } else {
       await page.keyboard.press("ArrowRight");
     }
-    await expect(page.locator(".tsk-wide-split.is-split")).toBeVisible();
+    await expect(page.locator(".sheeptsk-wide-split.is-split")).toBeVisible();
     await page.keyboard.press("?");
     await page.keyboard.press("Escape");
-    await expect(page.locator(".tsk-wide-split.is-split")).toBeVisible();
+    await expect(page.locator(".sheeptsk-wide-split.is-split")).toBeVisible();
     await page.keyboard.press("Escape");
-    await expect(page.locator(".tsk-wide-split")).toHaveCount(0);
+    await expect(page.locator(".sheeptsk-wide-split")).toHaveCount(0);
     await expect(page.locator("#board-demo")).toBeFocused();
     await page.keyboard.press("Escape");
     await expect(page.locator("#board-demo")).not.toBeFocused();
@@ -269,13 +269,13 @@ for (const width of [40, 78, 109, 110]) {
     await row(page, 12).click();
     await page.keyboard.press("Enter");
     const lines = (
-      await page.locator(".tsk-page-block > span").allTextContents()
+      await page.locator(".sheeptsk-page-block > span").allTextContents()
     ).map((line) => line.trimEnd());
     expect(lines.slice(0, -2)).toEqual(
       await readReference(`blocked-page-${width}`),
     );
     expect(lines.at(-1)).toBe("b unblock");
-    await expect(page.locator(".tsk-trail-heading")).toHaveText(
+    await expect(page.locator(".sheeptsk-trail-heading")).toHaveText(
       /^PAPER TRAIL · \d+ ▸$/,
     );
   });
@@ -286,12 +286,12 @@ for (const width of [40, 78, 109, 110]) {
     page,
   }, info) => {
     await open(page, width);
-    await expect(page.locator(".tsk-attribution")).toHaveCount(0);
+    await expect(page.locator(".sheeptsk-attribution")).toHaveCount(0);
     // T24 waits on an agent, so it rides in IN MOTION.
-    await expect(page.locator(".tsk-sec")).toContainText(["IN MOTION"]);
-    await expect(row(page, 24).locator(".tsk-row-glyph")).toHaveText("□");
+    await expect(page.locator(".sheeptsk-sec")).toContainText(["IN MOTION"]);
+    await expect(row(page, 24).locator(".sheeptsk-row-glyph")).toHaveText("□");
     // The blocked row's live line matches the app's at the fixture's clock.
-    await expect(row(page, 12).locator(".tsk-live-line")).toHaveText(
+    await expect(row(page, 12).locator(".sheeptsk-live-line")).toHaveText(
       await readReference(`live-${width}`),
     );
     // Its wrapped title lines carry the live line's gutter, as the app paints them.
@@ -301,7 +301,7 @@ for (const width of [40, 78, 109, 110]) {
     await capture(page, info, "initial");
     await selectTask(page, 13);
     const lines = await row(page, 13)
-      .locator(".tsk-title-line")
+      .locator(".sheeptsk-title-line")
       .allTextContents();
     expect(lines.length).toBeGreaterThan(1);
     const appLines = await readReference(`title-${width}`);
@@ -311,7 +311,7 @@ for (const width of [40, 78, 109, 110]) {
     );
     const bounds = await row(page, 13).evaluate((el) => {
       const r = el.getBoundingClientRect();
-      return [...el.querySelectorAll(".tsk-title-line")].map((line) => {
+      return [...el.querySelectorAll(".sheeptsk-title-line")].map((line) => {
         const range = document.createRange();
         range.selectNodeContents(line);
         const b = range.getBoundingClientRect();
@@ -324,12 +324,12 @@ for (const width of [40, 78, 109, 110]) {
     ).toBeLessThan(1);
     expect(Math.min(...bounds.map((b) => b.right))).toBeGreaterThanOrEqual(15);
     await page.keyboard.press("s");
-    await expect(row(page, 13).locator(".tsk-row-glyph")).toHaveText("●");
+    await expect(row(page, 13).locator(".sheeptsk-row-glyph")).toHaveText("●");
     await expect(row(page, 13)).toHaveClass(/is-sel/);
     await capture(page, info, "started");
     // Started with one of two steps done, its label leads with the count, as the app's does.
     const startedLabel = await row(page, 13)
-      .locator(".tsk-row-label")
+      .locator(".sheeptsk-row-label")
       .allTextContents();
     expect(startedLabel.join(" ").split(/\s+/).join(" ").trim()).toBe(
       "steps 1/2 · desk",
@@ -337,20 +337,20 @@ for (const width of [40, 78, 109, 110]) {
     // The peek's attribution keeps the plain label, without the count.
     if (width < 110) {
       await page.keyboard.press("ArrowRight");
-      await expect(page.locator(".tsk-attribution")).toHaveText("    └─ desk");
+      await expect(page.locator(".sheeptsk-attribution")).toHaveText("    └─ desk");
       await page.keyboard.press("ArrowLeft");
       await expect(row(page, 13)).toHaveClass(/is-sel/);
     }
     await page.keyboard.press("Enter");
-    await expect(page.locator(".tsk-task-column")).toHaveAttribute(
+    await expect(page.locator(".sheeptsk-task-column")).toHaveAttribute(
       "data-status",
       "started",
     );
-    await expect(page.locator(".tsk-page-notes")).toHaveText(
+    await expect(page.locator(".sheeptsk-page-notes")).toHaveText(
       "A plain note for the first matched task-page flow.",
     );
-    await expect(page.locator(".tsk-list")).toHaveCount(0);
-    await expect(page.locator(".tsk-foot")).toHaveCount(1);
+    await expect(page.locator(".sheeptsk-list")).toHaveCount(0);
+    await expect(page.locator(".sheeptsk-foot")).toHaveCount(1);
     await capture(page, info, "page");
     await page.keyboard.press("Escape");
     await expect(row(page, 13)).toHaveClass(/is-sel/);
@@ -372,8 +372,8 @@ for (const width of [40, 78, 109, 110])
         });
       const live = await readReference(`live-T${n}-${width}`);
       if (live.length)
-        await expect(row(page, n).locator(".tsk-live-line")).toHaveText(live);
-      else await expect(row(page, n).locator(".tsk-live-line")).toHaveCount(0);
+        await expect(row(page, n).locator(".sheeptsk-live-line")).toHaveText(live);
+      else await expect(row(page, n).locator(".sheeptsk-live-line")).toHaveCount(0);
     }
   });
 
@@ -383,7 +383,7 @@ for (const width of [40, 78, 109])
     for (const n of [23, 24, 25]) {
       await selectTask(page, n);
       await page.keyboard.press("ArrowRight");
-      await expect(page.locator(".tsk-peek, .tsk-attribution")).toHaveText(
+      await expect(page.locator(".sheeptsk-peek, .sheeptsk-attribution")).toHaveText(
         await readReference(`peek-T${n}-${width}`),
       );
       await page.keyboard.press("ArrowLeft");
@@ -395,7 +395,7 @@ test("verb bars carry the app's verbs for each status", async ({ page }) => {
   const bare = async (name) =>
     (await readReference(name))[0].replaceAll("ctrl+", "");
   await open(page, 78);
-  const footer = page.locator(".tsk-verbs");
+  const footer = page.locator(".sheeptsk-verbs");
   await expect(footer).toHaveText(await bare("footer-T12-78"));
   for (const n of [23, 24, 25, 18]) {
     await selectTask(page, n);
@@ -414,7 +414,7 @@ test("a narrow verb bar drops whole hints and stays one row", async ({
   page,
 }) => {
   await open(page, 40);
-  const footer = page.locator(".tsk-verbs");
+  const footer = page.locator(".sheeptsk-verbs");
   await expect(footer).toHaveText("enter open · : commands · ? help");
   const rows = await footer.evaluate(
     (el) =>
@@ -430,7 +430,7 @@ for (const width of [40, 78, 109, 110])
     await selectTask(page, 23);
     await page.keyboard.press("Enter");
     const lines = (
-      await page.locator(".tsk-page-block > span").allTextContents()
+      await page.locator(".sheeptsk-page-block > span").allTextContents()
     ).map((line) => line.trimEnd());
     expect(lines.slice(0, -2)).toEqual(
       await readReference(`review-page-${width}`),
@@ -443,7 +443,7 @@ test("the split's status row names its stage as the app does", async ({
 }) => {
   await open(page, 110);
   await page.keyboard.press("ArrowRight");
-  await expect(page.locator(".tsk-stage-hint")).toHaveText(
+  await expect(page.locator(".sheeptsk-stage-hint")).toHaveText(
     (await readReference("status-hint-split-110"))[0],
   );
 });
@@ -458,7 +458,7 @@ test("a done leaves an archived waiting task ready", async ({ page }) => {
   await page.keyboard.press("d");
   await page.keyboard.press("z");
   await page.locator("[data-archived-header]").dblclick();
-  await expect(row(page, 25).locator(".tsk-row-glyph")).toHaveText("○");
+  await expect(row(page, 25).locator(".sheeptsk-row-glyph")).toHaveText("○");
 });
 
 // Done on the last task another waits on starts the waiting one, and one undo reverses both.
@@ -466,13 +466,13 @@ test("a done releases the task that runs after it", async ({ page }) => {
   await open(page, 78);
   await selectTask(page, 24);
   await page.keyboard.press("d");
-  await expect(row(page, 25).locator(".tsk-row-glyph")).toHaveText("●");
+  await expect(row(page, 25).locator(".sheeptsk-row-glyph")).toHaveText("●");
   // Started, it moves to IN MOTION, where a desk row names its scope.
-  await expect(row(page, 25).locator(".tsk-row-label")).toHaveText("  desk");
+  await expect(row(page, 25).locator(".sheeptsk-row-label")).toHaveText("  desk");
   await page.keyboard.press("u");
-  await expect(row(page, 24).locator(".tsk-row-glyph")).toHaveText("□");
-  await expect(row(page, 25).locator(".tsk-row-glyph")).toHaveText("○");
-  await expect(row(page, 25).locator(".tsk-row-label")).toHaveText(
+  await expect(row(page, 24).locator(".sheeptsk-row-glyph")).toHaveText("□");
+  await expect(row(page, 25).locator(".sheeptsk-row-glyph")).toHaveText("○");
+  await expect(row(page, 25).locator(".sheeptsk-row-label")).toHaveText(
     "  after T24",
   );
 });
@@ -481,14 +481,14 @@ for (const width of [40, 78, 109])
   test(`peek attribution at ${width}`, async ({ page }, info) => {
     await open(page, width);
     await page.keyboard.press("ArrowRight");
-    await expect(page.locator(".tsk-attribution")).toHaveText(
+    await expect(page.locator(".sheeptsk-attribution")).toHaveText(
       "    └─ #release · tsk-parity",
     );
     // A recorded block's peek replaces the live line: live text, why, Decide; no notes.
-    await expect(page.locator(".tsk-peek, .tsk-attribution")).toHaveText(
+    await expect(page.locator(".sheeptsk-peek, .sheeptsk-attribution")).toHaveText(
       await readReference(`peek-${width}`),
     );
-    await expect(row(page, 12).locator(".tsk-live-line")).toHaveCount(0);
+    await expect(row(page, 12).locator(".sheeptsk-live-line")).toHaveCount(0);
     // The peek keeps the gutter on the wrapped title, so no gap opens above it.
     await expect
       .poll(() => paintedRow(row(page, 12)))
@@ -498,23 +498,23 @@ for (const width of [40, 78, 109])
       });
     await capture(page, info, "project-peek");
     await page.keyboard.press("Escape");
-    await expect(page.locator(".tsk-attribution")).toHaveCount(0);
-    await expect(row(page, 12).locator(".tsk-live-line")).toHaveText(
+    await expect(page.locator(".sheeptsk-attribution")).toHaveCount(0);
+    await expect(row(page, 12).locator(".sheeptsk-live-line")).toHaveText(
       await readReference(`live-${width}`),
     );
     await page.keyboard.press("2");
-    await expect(page.locator(".tsk-tab")).toHaveCount(3);
+    await expect(page.locator(".sheeptsk-tab")).toHaveCount(3);
     await page.keyboard.press("ArrowDown");
     await page.keyboard.press("ArrowRight");
     // A project board leaves its own project out of the label.
-    await expect(page.locator(".tsk-attribution")).toHaveText(
+    await expect(page.locator(".sheeptsk-attribution")).toHaveText(
       "    └─ #release",
     );
     await capture(page, info, "thread-peek");
     await page.keyboard.press("ArrowDown");
     await page.keyboard.press("ArrowRight");
-    await expect(page.locator(".tsk-attribution")).toHaveCount(0);
-    await expect(page.locator(".tsk-peek")).toContainText(["no notes yet"]);
+    await expect(page.locator(".sheeptsk-attribution")).toHaveCount(0);
+    await expect(page.locator(".sheeptsk-peek")).toContainText(["no notes yet"]);
     await capture(page, info, "unlabeled-peek");
   });
 for (const width of [110, 130])
@@ -524,11 +524,11 @@ for (const width of [110, 130])
     await open(page, width);
     await page.keyboard.press("3");
     await page.keyboard.press("ArrowDown");
-    await expect(page.locator(".tsk-wide-split.is-split")).toBeVisible();
+    await expect(page.locator(".sheeptsk-wide-split.is-split")).toBeVisible();
     await page.keyboard.press("l");
-    await expect(page.locator(".tsk-project-preview.is-live")).toBeVisible();
+    await expect(page.locator(".sheeptsk-project-preview.is-live")).toBeVisible();
     const previewRow = page.locator(`[data-preview-task="${id(12)}"]`);
-    await expect(previewRow.locator(".tsk-live-line")).toHaveText(
+    await expect(previewRow.locator(".sheeptsk-live-line")).toHaveText(
       await readReference(`preview-live-${width}`),
     );
     await expect
@@ -538,11 +538,11 @@ for (const width of [110, 130])
         aligned: true,
       });
     await page.keyboard.press("l");
-    const preview = page.locator(".tsk-project-preview");
-    await expect(preview.locator(".tsk-peek, .tsk-attribution")).toHaveText(
+    const preview = page.locator(".sheeptsk-project-preview");
+    await expect(preview.locator(".sheeptsk-peek, .sheeptsk-attribution")).toHaveText(
       await readReference(`preview-peek-${width}`),
     );
-    await expect(previewRow.locator(".tsk-live-line")).toHaveCount(0);
+    await expect(previewRow.locator(".sheeptsk-live-line")).toHaveCount(0);
     await expect
       .poll(() => paintedRow(previewRow))
       .toEqual({
@@ -550,8 +550,8 @@ for (const width of [110, 130])
         aligned: true,
       });
     await page.keyboard.press("h");
-    await expect(preview.locator(".tsk-peek")).toHaveCount(0);
-    await expect(previewRow.locator(".tsk-live-line")).toHaveText(
+    await expect(preview.locator(".sheeptsk-peek")).toHaveCount(0);
+    await expect(previewRow.locator(".sheeptsk-live-line")).toHaveText(
       await readReference(`preview-closed-${width}`),
     );
   });
@@ -559,16 +559,16 @@ for (const width of [110, 130])
 test("110-column boundary and rail mouse return", async ({ page }, info) => {
   await open(page, 109);
   await page.keyboard.press("ArrowRight");
-  await expect(page.locator(".tsk-attribution")).toBeVisible();
-  await page.locator("#tsk-demo").evaluate((el) => (el.style.width = "110ch"));
+  await expect(page.locator(".sheeptsk-attribution")).toBeVisible();
+  await page.locator("#sheeptsk-demo").evaluate((el) => (el.style.width = "110ch"));
   await page.keyboard.press("ArrowRight");
-  await expect(page.locator(".tsk-wide-split.is-split")).toBeVisible();
-  await expect(page.locator(".tsk-peek")).toHaveCount(0);
+  await expect(page.locator(".sheeptsk-wide-split.is-split")).toBeVisible();
+  await expect(page.locator(".sheeptsk-peek")).toHaveCount(0);
   await capture(page, info, "split-110");
   await page.keyboard.press("ArrowRight");
-  await expect(page.locator(".tsk-wide-split.is-rail")).toBeVisible();
+  await expect(page.locator(".sheeptsk-wide-split.is-rail")).toBeVisible();
   await row(page, 13).click();
-  await expect(page.locator(".tsk-wide-split.is-split")).toBeVisible();
+  await expect(page.locator(".sheeptsk-wide-split.is-split")).toBeVisible();
   await expect(row(page, 13)).toHaveClass(/is-sel/);
 });
 
@@ -577,35 +577,35 @@ test("h and l mirror task-detail navigation in every demo board", async ({
 }) => {
   await open(page, 109);
   await page.keyboard.press("l");
-  await expect(page.locator(".tsk-peek").first()).toBeVisible();
+  await expect(page.locator(".sheeptsk-peek").first()).toBeVisible();
   await page.keyboard.press("h");
-  await expect(page.locator(".tsk-peek")).toHaveCount(0);
+  await expect(page.locator(".sheeptsk-peek")).toHaveCount(0);
 
   await open(page, 110);
   await page.keyboard.press("l");
-  await expect(page.locator(".tsk-wide-split.is-split")).toBeVisible();
+  await expect(page.locator(".sheeptsk-wide-split.is-split")).toBeVisible();
   await page.keyboard.press("l");
-  await expect(page.locator(".tsk-wide-split.is-rail")).toBeVisible();
+  await expect(page.locator(".sheeptsk-wide-split.is-rail")).toBeVisible();
   await page.keyboard.press("h");
-  await expect(page.locator(".tsk-wide-split.is-split")).toBeVisible();
+  await expect(page.locator(".sheeptsk-wide-split.is-split")).toBeVisible();
   await page.keyboard.press("h");
-  await expect(page.locator(".tsk-wide-split")).toHaveCount(0);
+  await expect(page.locator(".sheeptsk-wide-split")).toHaveCount(0);
 
   await page.keyboard.press("3");
   await page.keyboard.press("ArrowDown");
-  await expect(page.locator(".tsk-wide-split.is-split")).toBeVisible();
+  await expect(page.locator(".sheeptsk-wide-split.is-split")).toBeVisible();
   await page.keyboard.press("l");
-  await expect(page.locator(".tsk-project-preview.is-live")).toBeVisible();
+  await expect(page.locator(".sheeptsk-project-preview.is-live")).toBeVisible();
   await page.keyboard.press("l");
-  await expect(page.locator(".tsk-peek").first()).toBeVisible();
+  await expect(page.locator(".sheeptsk-peek").first()).toBeVisible();
   await page.keyboard.press("h");
-  await expect(page.locator(".tsk-peek")).toHaveCount(0);
+  await expect(page.locator(".sheeptsk-peek")).toHaveCount(0);
   await page.keyboard.press("Enter");
-  await expect(page.locator(".tsk-task-column")).toBeVisible();
+  await expect(page.locator(".sheeptsk-task-column")).toBeVisible();
   await page.keyboard.press("h");
-  await expect(page.locator(".tsk-project-preview.is-live")).toBeVisible();
+  await expect(page.locator(".sheeptsk-project-preview.is-live")).toBeVisible();
   await page.keyboard.press("h");
-  await expect(page.locator(".tsk-wide-split.is-split")).toBeVisible();
+  await expect(page.locator(".sheeptsk-wide-split.is-split")).toBeVisible();
 });
 
 for (const width of [110, 130]) {
@@ -644,12 +644,12 @@ for (const width of [110, 130]) {
         );
       };
       click();
-      const split = !!document.querySelector(".tsk-wide-split.is-split");
+      const split = !!document.querySelector(".sheeptsk-wide-split.is-split");
       click();
-      return { split, full: !document.querySelector(".tsk-list") };
+      return { split, full: !document.querySelector(".sheeptsk-list") };
     }, id(13));
     expect(result).toEqual({ split: true, full: true });
-    await expect(page.locator(".tsk-task-column")).toContainText("END");
+    await expect(page.locator(".sheeptsk-task-column")).toContainText("END");
   });
 }
 
@@ -658,25 +658,25 @@ test("projects overview opens a live project preview and keeps its task seat", a
 }) => {
   await open(page, 110);
   await page.keyboard.press("3");
-  await expect(page.locator(".tsk-project-row")).toHaveCount(1);
-  await expect(page.locator(".tsk-wide-split")).toHaveCount(0);
+  await expect(page.locator(".sheeptsk-project-row")).toHaveCount(1);
+  await expect(page.locator(".sheeptsk-wide-split")).toHaveCount(0);
   await page.keyboard.press("ArrowDown");
-  await expect(page.locator(".tsk-wide-split.is-split")).toBeVisible();
-  await page.locator(".tsk-project-row").click();
-  await expect(page.locator(".tsk-wide-split.is-split")).toBeVisible();
+  await expect(page.locator(".sheeptsk-wide-split.is-split")).toBeVisible();
+  await page.locator(".sheeptsk-project-row").click();
+  await expect(page.locator(".sheeptsk-wide-split.is-split")).toBeVisible();
   await page.keyboard.press("ArrowLeft");
-  await expect(page.locator(".tsk-wide-split")).toHaveCount(0);
-  await page.locator(".tsk-project-row").click();
+  await expect(page.locator(".sheeptsk-wide-split")).toHaveCount(0);
+  await page.locator(".sheeptsk-project-row").click();
   await page.keyboard.press("ArrowDown");
-  await expect(page.locator(".tsk-wide-split.is-split")).toBeVisible();
-  await expect(page.locator(".tsk-project-preview.is-preview")).toBeVisible();
+  await expect(page.locator(".sheeptsk-wide-split.is-split")).toBeVisible();
+  await expect(page.locator(".sheeptsk-project-preview.is-preview")).toBeVisible();
   await page.locator("[data-preview-task]").first().click();
-  await expect(page.locator(".tsk-wide-split.is-rail")).toBeVisible();
+  await expect(page.locator(".sheeptsk-wide-split.is-rail")).toBeVisible();
   await page.locator("[data-project-row]").first().click();
-  await expect(page.locator(".tsk-wide-split.is-split")).toBeVisible();
+  await expect(page.locator(".sheeptsk-wide-split.is-split")).toBeVisible();
   await page.keyboard.press("ArrowRight");
-  await expect(page.locator(".tsk-wide-split.is-rail")).toBeVisible();
-  await expect(page.locator(".tsk-project-preview.is-live")).toBeVisible();
+  await expect(page.locator(".sheeptsk-wide-split.is-rail")).toBeVisible();
+  await expect(page.locator(".sheeptsk-project-preview.is-live")).toBeVisible();
   await expect(page.locator("[data-preview-task]")).not.toHaveCount(0);
   await page.keyboard.press("t");
   await expect(
@@ -696,18 +696,18 @@ test("projects overview opens a live project preview and keeps its task seat", a
     }),
   ).toHaveCount(0);
   await page.keyboard.press("Enter");
-  await expect(page.locator(".tsk-task-column")).toHaveAttribute(
+  await expect(page.locator(".sheeptsk-task-column")).toHaveAttribute(
     "data-status",
     "blocked",
   );
   await page.keyboard.press("ArrowLeft");
-  await expect(page.locator(".tsk-project-preview.is-live")).toBeVisible();
+  await expect(page.locator(".sheeptsk-project-preview.is-live")).toBeVisible();
   await page.locator("[data-project-row]").first().click();
-  await expect(page.locator(".tsk-wide-split.is-split")).toBeVisible();
+  await expect(page.locator(".sheeptsk-wide-split.is-split")).toBeVisible();
   await page.keyboard.press("ArrowRight");
-  await expect(page.locator(".tsk-project-preview.is-live")).toBeVisible();
+  await expect(page.locator(".sheeptsk-project-preview.is-live")).toBeVisible();
   await page.keyboard.press("Escape");
-  await expect(page.locator(".tsk-wide-split.is-split")).toBeVisible();
+  await expect(page.locator(".sheeptsk-wide-split.is-split")).toBeVisible();
 });
 
 test("projects preview keeps an unsaved page draft when the index retakes focus", async ({
@@ -719,14 +719,14 @@ test("projects preview keeps an unsaved page draft when the index retakes focus"
   await page.keyboard.press("ArrowRight");
   await page.keyboard.press("Enter");
   await page.keyboard.press("e");
-  await page.locator("#tsk-preview-edit").fill("Unsaved preview title");
+  await page.locator("#sheeptsk-preview-edit").fill("Unsaved preview title");
   await page.locator("[data-project-row]").first().click();
-  await expect(page.locator(".tsk-wide-split.is-split")).toBeVisible();
+  await expect(page.locator(".sheeptsk-wide-split.is-split")).toBeVisible();
   await page.keyboard.press("Escape");
-  await expect(page.locator(".tsk-wide-split.is-split")).toBeVisible();
+  await expect(page.locator(".sheeptsk-wide-split.is-split")).toBeVisible();
   await expect(page.locator("#board-demo")).toBeFocused();
   await page.keyboard.press("ArrowRight");
-  await expect(page.locator("#tsk-preview-edit")).toHaveValue(
+  await expect(page.locator("#sheeptsk-preview-edit")).toHaveValue(
     "Unsaved preview title",
   );
 });
@@ -741,15 +741,15 @@ for (const resolution of ["cancel", "save"]) {
     await page.keyboard.press("ArrowRight");
     await page.keyboard.press("Enter");
     await page.keyboard.press("e");
-    const editor = page.locator("#tsk-preview-edit");
+    const editor = page.locator("#sheeptsk-preview-edit");
     await expect(editor).toBeFocused();
     const originalDraft = await editor.inputValue();
     await editor.fill("Resolved preview title");
     await page.locator("[data-project-row]").first().click();
     await page.keyboard.press("Escape");
-    const status = page.locator(".tsk-status-row");
+    const status = page.locator(".sheeptsk-status-row");
     const refusal = "save or cancel edits before switching tasks";
-    await expect(page.locator(".tsk-wide-split.is-split")).toBeVisible();
+    await expect(page.locator(".sheeptsk-wide-split.is-split")).toBeVisible();
     await expect(status).toContainText(refusal);
     await page.keyboard.press("ArrowRight");
     await expect(editor).toHaveValue("Resolved preview title");
@@ -758,14 +758,14 @@ for (const resolution of ["cancel", "save"]) {
     await expect(editor).toHaveCount(0);
     await expect.soft(status).not.toContainText(refusal);
     await page.keyboard.press("ArrowLeft");
-    await expect(page.locator(".tsk-project-preview.is-live")).toBeVisible();
+    await expect(page.locator(".sheeptsk-project-preview.is-live")).toBeVisible();
     await page.keyboard.press("ArrowLeft");
-    await expect(page.locator(".tsk-wide-split.is-split")).toBeVisible();
+    await expect(page.locator(".sheeptsk-wide-split.is-split")).toBeVisible();
     await expect.soft(status).not.toContainText(refusal);
     await page.keyboard.press("Escape");
-    await expect(page.locator(".tsk-wide-split")).toHaveCount(0);
+    await expect(page.locator(".sheeptsk-wide-split")).toHaveCount(0);
     await page.keyboard.press("ArrowRight");
-    await expect(page.locator(".tsk-wide-split.is-split")).toBeVisible();
+    await expect(page.locator(".sheeptsk-wide-split.is-split")).toBeVisible();
     await expect.soft(status).not.toContainText(refusal);
     await page.keyboard.press("ArrowRight");
     await page.keyboard.press("e");
@@ -779,8 +779,8 @@ async function expectFormRing(
   page,
   { preview = false, title, notes, start = "title" },
 ) {
-  const column = page.locator(".tsk-task-column");
-  const edit = preview ? "#tsk-preview-edit" : "#tsk-edit";
+  const column = page.locator(".sheeptsk-task-column");
+  const edit = preview ? "#sheeptsk-preview-edit" : "#sheeptsk-edit";
   const step = preview ? "[data-preview-step]" : "[data-step]";
   await expect(column).toHaveAttribute("data-edit-field", start);
   if (start === "title") {
@@ -850,7 +850,7 @@ test("task page and expanded quick-add keep the full reversible form ring", asyn
   await page.keyboard.press("Escape");
 
   await page.keyboard.press("+");
-  await page.locator("#tsk-add").fill("Quick ring");
+  await page.locator("#sheeptsk-add").fill("Quick ring");
   await page.keyboard.press("Tab");
   await expect(
     page.locator("[data-task]").filter({ hasText: "Quick ring" }),
@@ -861,7 +861,7 @@ test("task page and expanded quick-add keep the full reversible form ring", asyn
     start: "notes",
   });
   await page.keyboard.press("Escape");
-  await expect(page.locator("#tsk-add")).toHaveValue("Quick ring");
+  await expect(page.locator("#sheeptsk-add")).toHaveValue("Quick ring");
   await expect(
     page.locator("[data-task]").filter({ hasText: "Quick ring" }),
   ).toHaveCount(0);
@@ -872,13 +872,13 @@ test("Tab does not persist an empty task title", async ({ page }) => {
   await page.locator('[data-tab="project"]').click();
   await page.locator("#board-demo").focus();
   await page.keyboard.press("Enter");
-  const originalTitle = await page.locator(".tsk-task-header").textContent();
+  const originalTitle = await page.locator(".sheeptsk-task-header").textContent();
   await page.keyboard.press("Control+e");
-  await expect(page.locator("#tsk-edit")).toBeFocused();
-  await page.locator("#tsk-edit").fill("");
+  await expect(page.locator("#sheeptsk-edit")).toBeFocused();
+  await page.locator("#sheeptsk-edit").fill("");
   await page.keyboard.press("Tab");
   await page.keyboard.press("Escape");
-  await expect(page.locator(".tsk-task-header")).toHaveText(
+  await expect(page.locator(".sheeptsk-task-header")).toHaveText(
     originalTitle || "",
   );
 });
@@ -891,7 +891,7 @@ test("a resize repaint keeps the focused editor's selection", async ({
   await page.locator("#board-demo").focus();
   await page.keyboard.press("Enter");
   await page.keyboard.press("Control+e");
-  const editor = page.locator("#tsk-edit");
+  const editor = page.locator("#sheeptsk-edit");
   await expect(editor).toBeFocused();
   const frames = () =>
     page.evaluate(async () => {
@@ -908,7 +908,7 @@ test("a resize repaint keeps the focused editor's selection", async ({
   expect(length).toBeGreaterThan(1);
   // The board repaints on resize, as Playwright's fill can race it.
   await page.evaluate(() => {
-    const demo = document.getElementById("tsk-demo");
+    const demo = document.getElementById("sheeptsk-demo");
     demo.style.width = `${demo.getBoundingClientRect().width - 9}px`;
   });
   await frames();
@@ -932,9 +932,9 @@ test("project preview expanded quick-add uses the same ring without saving", asy
   await page.keyboard.press("ArrowDown");
   await page.keyboard.press("ArrowRight");
   await page.keyboard.press("+");
-  await page.locator("#tsk-add").fill("Preview capture");
+  await page.locator("#sheeptsk-add").fill("Preview capture");
   await page.keyboard.press("Tab");
-  await expect(page.locator(".tsk-task-column")).toContainText(
+  await expect(page.locator(".sheeptsk-task-column")).toContainText(
     "Preview capture",
   );
   await expectFormRing(page, {
@@ -944,7 +944,7 @@ test("project preview expanded quick-add uses the same ring without saving", asy
     start: "notes",
   });
   await page.keyboard.press("Escape");
-  await expect(page.locator("#tsk-add")).toHaveValue("Preview capture");
+  await expect(page.locator("#sheeptsk-add")).toHaveValue("Preview capture");
   await page.keyboard.press("Escape");
   await expect(
     page.locator("[data-preview-task]").filter({ hasText: "Preview capture" }),
@@ -963,7 +963,7 @@ test("landing column readout excludes board padding", async ({ page }) => {
     const readout = document.createElement("span");
     readout.dataset.cols = "";
     split.append(readout);
-    document.getElementById("tsk-demo").style.padding = "20px";
+    document.getElementById("sheeptsk-demo").style.padding = "20px";
   });
   await page.addScriptTag({ url: "/public/landing.js" });
   await expect(page.locator("[data-cols] b")).toHaveText("78");
@@ -972,7 +972,7 @@ test("landing column readout excludes board padding", async ({ page }) => {
 for (const width of [40, 78])
   test(`row labels flow after the title at ${width}`, async ({ page }) => {
     await open(page, width);
-    await expect(row(page, 16).locator(".tsk-row-label")).toHaveText(
+    await expect(row(page, 16).locator(".sheeptsk-row-label")).toHaveText(
       width === 40 ? "#triage" : "  #triage",
     );
   });
@@ -1047,7 +1047,7 @@ test("a click selects a header and a double-click opens or folds it", async ({
 test("a click on `: commands` opens the palette from every footer that shows it", async ({
   page,
 }) => {
-  const palette = page.locator(".tsk-palette");
+  const palette = page.locator(".sheeptsk-palette");
   const clickOpens = async (selector) => {
     await page.locator(selector).click();
     await expect(palette).toBeVisible();
@@ -1064,16 +1064,16 @@ test("a click on `: commands` opens the palette from every footer that shows it"
   await page.keyboard.press("3");
   await page.keyboard.press("ArrowDown");
   await page.keyboard.press("l");
-  await expect(page.locator(".tsk-project-preview.is-live")).toBeVisible();
+  await expect(page.locator(".sheeptsk-project-preview.is-live")).toBeVisible();
   await clickOpens('[data-preview-verb="palette"]');
   await page.keyboard.press("Enter");
-  await expect(page.locator(".tsk-task-column")).toBeVisible();
+  await expect(page.locator(".sheeptsk-task-column")).toBeVisible();
   await clickOpens('[data-preview-page-verb="palette"]');
   // Its status commands act on the preview's own task.
   await page.keyboard.press(":");
   await page.keyboard.type("set status: done");
   await page.keyboard.press("Enter");
   await expect(
-    page.locator(".tsk-task-column .tsk-verbs, .tsk-verbs").last(),
+    page.locator(".sheeptsk-task-column .sheeptsk-verbs, .sheeptsk-verbs").last(),
   ).toContainText("u undo");
 });

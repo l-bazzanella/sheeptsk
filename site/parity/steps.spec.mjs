@@ -4,7 +4,7 @@ import { test, expect } from "@playwright/test";
 async function open(page, width) {
   await page.goto("/");
   await page
-    .locator("#tsk-demo")
+    .locator("#sheeptsk-demo")
     .evaluate((el, w) => (el.style.width = `${w}ch`), width);
   await page.locator("#board-demo").focus();
   const t13 = page.locator(
@@ -20,7 +20,7 @@ async function open(page, width) {
 for (const width of [40, 78, 109, 110])
   test(`task page and step actions at ${width}`, async ({ page }, info) => {
     await open(page, width);
-    await expect(page.locator(".tsk-steps-heading")).toHaveText("steps 1/2");
+    await expect(page.locator(".sheeptsk-steps-heading")).toHaveText("steps 1/2");
     await expect(page.locator("[data-step]")).toHaveCount(2);
     const reference = await readReference(`steps-${width}`);
     expect(
@@ -28,34 +28,34 @@ for (const width of [40, 78, 109, 110])
         await page
           .locator("[data-step]")
           .nth(1)
-          .locator(".tsk-step-text > span")
+          .locator(".sheeptsk-step-text > span")
           .allTextContents()
       ).map((x) => x.trimEnd()),
     ).toEqual(reference);
 
-    await expect(page.locator(".tsk-page-meta")).toContainText("⎇ default");
+    await expect(page.locator(".sheeptsk-page-meta")).toContainText("⎇ default");
     // The dates moved from the footer to the paper trail.
-    await expect(page.locator(".tsk-page-meta")).not.toContainText("created");
-    await expect(page.locator(".tsk-meta-row")).toHaveCount(1);
+    await expect(page.locator(".sheeptsk-page-meta")).not.toContainText("created");
+    await expect(page.locator(".sheeptsk-meta-row")).toHaveCount(1);
     // The paper trail opens collapsed and dim; `g` shows every entry and folds them again.
-    const heading = page.locator(".tsk-trail-heading");
+    const heading = page.locator(".sheeptsk-trail-heading");
     await expect(heading).toHaveText(/^PAPER TRAIL · \d+ ▸$/);
     await expect(heading).toHaveClass(/\bdim\b/);
-    await expect(page.locator(".tsk-trail-entry")).toHaveCount(0);
+    await expect(page.locator(".sheeptsk-trail-entry")).toHaveCount(0);
     await page.keyboard.press("g");
     await expect(heading).toHaveText(/^PAPER TRAIL · \d+ ▾$/);
-    await expect(page.locator(".tsk-trail-entry").last()).toContainText(
+    await expect(page.locator(".sheeptsk-trail-entry").last()).toContainText(
       "created · you",
     );
     await page.keyboard.press("g");
-    await expect(page.locator(".tsk-trail-entry")).toHaveCount(0);
+    await expect(page.locator(".sheeptsk-trail-entry")).toHaveCount(0);
     const scrollbarRows = await readReference(`page-scrollbar-${width}`);
-    const chrome = await page.locator("#tsk-demo").evaluate((el) => {
+    const chrome = await page.locator("#sheeptsk-demo").evaluate((el) => {
       const origin = el.getBoundingClientRect();
-      const track = el.querySelector(".tsk-page-scrollbar:not([hidden])");
+      const track = el.querySelector(".sheeptsk-page-scrollbar:not([hidden])");
       if (!track) return { rows: [], atFrameEdge: true, overflow: false };
       const lineHeight = parseFloat(getComputedStyle(el).lineHeight);
-      const body = el.querySelector(".tsk-task-surface");
+      const body = el.querySelector(".sheeptsk-task-surface");
       return {
         rows: [...track.children]
           .filter((row) => row.textContent === "▌")
@@ -73,8 +73,8 @@ for (const width of [40, 78, 109, 110])
     expect(chrome.atFrameEdge).toBe(true);
     expect(chrome.overflow).toBe(scrollbarRows.length > 0);
     if (width < 110) {
-      const fits = await page.locator(".tsk-narrow-header").evaluate((el) => {
-        const title = el.querySelector(".tsk-page-title > span"),
+      const fits = await page.locator(".sheeptsk-narrow-header").evaluate((el) => {
+        const title = el.querySelector(".sheeptsk-page-title > span"),
           status = el.querySelector(".tsk-state-slot");
         const range = document.createRange();
         range.selectNodeContents(title);
@@ -88,7 +88,7 @@ for (const width of [40, 78, 109, 110])
     }
 
     await page
-      .locator("#tsk-demo")
+      .locator("#sheeptsk-demo")
       .screenshot({ path: info.outputPath("page.png") });
     await page.keyboard.press("Tab");
     await expect(page.locator("[data-step]").first()).toHaveAttribute(
@@ -96,15 +96,15 @@ for (const width of [40, 78, 109, 110])
       "true",
     );
     await page.keyboard.press("Enter");
-    await expect(page.locator(".tsk-steps-heading")).toHaveText("steps 2/2");
-    await expect(page.locator(".tsk-task-column")).toHaveAttribute(
+    await expect(page.locator(".sheeptsk-steps-heading")).toHaveText("steps 2/2");
+    await expect(page.locator(".sheeptsk-task-column")).toHaveAttribute(
       "data-status",
       "started",
     );
     await page.keyboard.press("e");
-    await page.locator("#tsk-step-edit").fill("Renamed first step");
+    await page.locator("#sheeptsk-step-edit").fill("Renamed first step");
     await page.keyboard.press("Enter");
-    await expect(page.locator(".tsk-task-column")).toHaveAttribute(
+    await expect(page.locator(".sheeptsk-task-column")).toHaveAttribute(
       "data-edit-state",
       "unsaved",
     );
@@ -113,19 +113,19 @@ for (const width of [40, 78, 109, 110])
       "Read the sample notes",
     );
     await page.keyboard.press("e");
-    await page.locator("#tsk-step-edit").fill("Saved rename");
+    await page.locator("#sheeptsk-step-edit").fill("Saved rename");
     await page.keyboard.press("Shift+Enter");
     await expect(page.locator("[data-step]").first()).toContainText(
       "Saved rename",
     );
     await page.keyboard.press("a");
     await page.keyboard.press("Enter");
-    await expect(page.locator(".tsk-step-refusal")).toHaveText("text required");
-    await page.locator("#tsk-step-edit").fill("New step");
+    await expect(page.locator(".sheeptsk-step-refusal")).toHaveText("text required");
+    await page.locator("#sheeptsk-step-edit").fill("New step");
     await page.keyboard.press("Enter");
     await expect(page.locator("[data-step]")).toHaveCount(3);
-    await expect(page.locator("#tsk-step-edit")).toHaveValue("");
-    await page.locator("#tsk-step-edit").fill("Another step");
+    await expect(page.locator("#sheeptsk-step-edit")).toHaveValue("");
+    await page.locator("#sheeptsk-step-edit").fill("Another step");
     await page.keyboard.press("Shift+Enter");
     await expect(page.locator("[data-step]")).toHaveCount(4);
     await page.locator("[data-step]").last().click();
@@ -134,7 +134,7 @@ for (const width of [40, 78, 109, 110])
     await page.keyboard.press("x");
     await expect(page.locator("[data-step]")).toHaveCount(3);
     await page
-      .locator("#tsk-demo")
+      .locator("#sheeptsk-demo")
       .screenshot({ path: info.outputPath("steps-edited.png") });
     await page.keyboard.press("Escape");
     await page.keyboard.press("Enter");
@@ -150,12 +150,12 @@ test("the paper trail stays painted while a field is edited", async ({
   page,
 }) => {
   await open(page, 78);
-  const column = page.locator(".tsk-task-column");
-  const heading = page.locator(".tsk-trail-heading");
+  const column = page.locator(".sheeptsk-task-column");
+  const heading = page.locator(".sheeptsk-trail-heading");
   // A click on the heading expands the trail, like `g`.
   await heading.click();
   await expect(heading).toHaveText(/PAPER TRAIL · \d+ ▾$/);
-  await expect(page.locator(".tsk-trail-entry").first()).toContainText(
+  await expect(page.locator(".sheeptsk-trail-entry").first()).toContainText(
     "ready → started · you",
   );
   await page.locator("#board-demo").focus();
@@ -165,7 +165,7 @@ test("the paper trail stays painted while a field is edited", async ({
   await page.keyboard.press("Tab");
   await expect(column).toHaveAttribute("data-edit-field", "notes");
   await expect(heading).toHaveText(/PAPER TRAIL · \d+ ▾$/);
-  await expect(page.locator(".tsk-trail-entry").last()).toContainText(
+  await expect(page.locator(".sheeptsk-trail-entry").last()).toContainText(
     "created · you",
   );
   await page.keyboard.press("Escape");
@@ -178,7 +178,7 @@ test("landing project task page keeps its default base visible", async ({
   await page.locator('[data-tab="project"]').click();
   await page.locator("#board-demo").focus();
   await page.keyboard.press("Enter");
-  await expect(page.locator(".tsk-page-meta")).toContainText(
+  await expect(page.locator(".sheeptsk-page-meta")).toContainText(
     "⎇ main (default)",
   );
 });
@@ -189,14 +189,14 @@ test("the paper trail collapses when the page is reopened", async ({
   page,
 }) => {
   await open(page, 78);
-  const heading = page.locator(".tsk-trail-heading");
+  const heading = page.locator(".sheeptsk-trail-heading");
   await page.keyboard.press("g");
   await expect(heading).toHaveText(/^PAPER TRAIL · \d+ ▾$/);
   await page.keyboard.press("Escape");
   await expect(heading).toHaveCount(0);
   await page.keyboard.press("Enter");
   await expect(heading).toHaveText(/^PAPER TRAIL · \d+ ▸$/);
-  await expect(page.locator(".tsk-trail-entry")).toHaveCount(0);
+  await expect(page.locator(".sheeptsk-trail-entry")).toHaveCount(0);
 });
 
 // Tab walks the steps, `+ step`, then the trail heading, where Enter expands it; Tab wraps on.
@@ -204,7 +204,7 @@ test("Tab reaches the paper trail heading after + step and Enter expands it", as
   page,
 }) => {
   await open(page, 78);
-  const heading = page.locator(".tsk-trail-heading");
+  const heading = page.locator(".sheeptsk-trail-heading");
   for (let i = 0; i < 4; i += 1) await page.keyboard.press("Tab");
   await expect(heading).toHaveAttribute("aria-selected", "true");
   await expect(heading).toHaveText(/^▸ PAPER TRAIL · \d+ ▸$/);
@@ -226,14 +226,14 @@ test("the project preview page's trail is a Tab stop and resets on reopen", asyn
 }) => {
   await page.goto("/");
   await page
-    .locator("#tsk-demo")
+    .locator("#sheeptsk-demo")
     .evaluate((el, w) => (el.style.width = `${w}ch`), 110);
   await page.locator("#board-demo").focus();
   await page.keyboard.press("3");
   await page.keyboard.press("ArrowDown");
   await page.keyboard.press("ArrowRight");
   await page.keyboard.press("Enter");
-  const heading = page.locator(".tsk-trail-heading");
+  const heading = page.locator(".sheeptsk-trail-heading");
   await expect(heading).toHaveText(/^PAPER TRAIL · \d+ ▸$/);
   for (let i = 0; i < 12; i += 1) {
     if ((await heading.getAttribute("aria-selected")) === "true") break;
@@ -242,7 +242,7 @@ test("the project preview page's trail is a Tab stop and resets on reopen", asyn
   await expect(heading).toHaveAttribute("aria-selected", "true");
   await page.keyboard.press("Enter");
   await expect(heading).toHaveText(/PAPER TRAIL · \d+ ▾$/);
-  const column = page.locator(".tsk-task-column");
+  const column = page.locator(".sheeptsk-task-column");
   const first = await column.getAttribute("aria-label");
   // Another task's page opens collapsed.
   await page.keyboard.press("ArrowLeft");

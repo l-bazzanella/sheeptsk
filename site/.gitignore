@@ -22,7 +22,7 @@ pnpm-debug.log*
 # leftover decode/lock scratch (never ship)
 tmp/
 
-# generated from ../../skills/tsk-cli/SKILL.md and ../../skills/tsk-coordinator/SKILL.md
+# generated from ../../skills/sheeptsk-cli/SKILL.md and ../../skills/sheeptsk-coordinator/SKILL.md
 src/content/docs/docs/agents.md
 src/content/docs/docs/coordinator.md
 

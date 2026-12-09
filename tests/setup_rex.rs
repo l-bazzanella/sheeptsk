@@ -1,4 +1,4 @@
-//! `tsk setup rex` end to end against a stub `rex`: the installed binary path, the probe,
+//! `sheeptsk setup rex` end to end against a stub `rex`: the installed binary path, the probe,
 //! reruns, and a noninteractive conflict.
 #![cfg(unix)]
 use std::{
@@ -11,7 +11,7 @@ use std::{
 
 static NEXT: AtomicU64 = AtomicU64::new(0);
 
-/// Logs each call. `keymap` reports the bindings `tsk.lua` declares plus `$FIXTURE/user`
+/// Logs each call. `keymap` reports the bindings `sheeptsk.lua` declares plus `$FIXTURE/user`
 /// (one JSON binding object per line); `config check` passes unless `$SCENARIO` is `old`.
 const STUB: &str = r#"#!/bin/sh
 [ "$1" = --autostart=false ] && shift
@@ -23,8 +23,8 @@ case "$1 $2" in
   'keymap --json')
     sep=
     printf '{"bindings":['
-    if [ -f "$FIXTURE/cfg/rex/tsk.lua" ]; then
-      grep '^rex.bind(' "$FIXTURE/cfg/rex/tsk.lua" | sed 's/^rex.bind("\([^"]*\)", "\([^"]*\)")$/{"keys":["\1"],"action":"\2","source":"tsk.lua:1"}/' > "$FIXTURE/ours"
+    if [ -f "$FIXTURE/cfg/rex/sheeptsk.lua" ]; then
+      grep '^rex.bind(' "$FIXTURE/cfg/rex/sheeptsk.lua" | sed 's/^rex.bind("\([^"]*\)", "\([^"]*\)")$/{"keys":["\1"],"action":"\2","source":"sheeptsk.lua:1"}/' > "$FIXTURE/ours"
       for line in $(cat "$FIXTURE/ours"); do printf '%s%s' "$sep" "$line"; sep=,; done
     fi
     if [ -f "$FIXTURE/user" ]; then
@@ -46,12 +46,12 @@ struct Rex {
 impl Rex {
     fn new() -> Self {
         let root = std::env::temp_dir().join(format!(
-            "tsk-setup-rex-{}-{}",
+            "sheeptsk-setup-rex-{}-{}",
             std::process::id(),
             NEXT.fetch_add(1, Ordering::Relaxed)
         ));
         fs::create_dir_all(root.join("bin")).unwrap();
-        symlink(env!("CARGO_BIN_EXE_tsk"), root.join("bin/tsk")).unwrap();
+        symlink(env!("CARGO_BIN_EXE_sheeptsk"), root.join("bin/sheeptsk")).unwrap();
         crate::stub::write_stub(&root.join("bin/rex"), STUB, 0o755);
         Self { root }
     }
@@ -59,8 +59,8 @@ impl Rex {
         self.root.join("cfg/rex/init.lua")
     }
     fn run(&self, scenario: &str, args: &[&str]) -> Output {
-        Command::new(self.root.join("bin/tsk"))
-            .arg0("tsk")
+        Command::new(self.root.join("bin/sheeptsk"))
+            .arg0("sheeptsk")
             .args(["setup", "rex"])
             .args(args)
             .env(
@@ -111,11 +111,11 @@ fn setup_writes_the_keys_reloads_and_the_probe_reports_bound() {
         stdout.contains("Shortcuts:      alt+t board, alt+a quick capture"),
         "{stdout}"
     );
-    let managed = fs::read_to_string(rex.root.join("cfg/rex/tsk.lua")).unwrap();
+    let managed = fs::read_to_string(rex.root.join("cfg/rex/sheeptsk.lua")).unwrap();
     // The managed file launches the invoked path, not a PATH lookup.
-    let bin = rex.root.join("bin/tsk");
+    let bin = rex.root.join("bin/sheeptsk");
     assert!(
-        managed.contains(&format!("local TSK_BIN = \"{}\"\n", bin.display())),
+        managed.contains(&format!("local SHEEPTSK_BIN = \"{}\"\n", bin.display())),
         "{managed}"
     );
     assert!(rex.calls().contains("config reload"));
@@ -128,7 +128,7 @@ fn setup_writes_the_keys_reloads_and_the_probe_reports_bound() {
     assert!(again.status.success(), "{}", text(&again));
     assert_eq!(fs::read_to_string(rex.config()).unwrap(), init);
     assert_eq!(
-        fs::read_to_string(rex.root.join("cfg/rex/tsk.lua")).unwrap(),
+        fs::read_to_string(rex.root.join("cfg/rex/sheeptsk.lua")).unwrap(),
         managed
     );
 }
@@ -164,7 +164,7 @@ fn an_old_rex_is_refused_with_a_readable_message() {
     assert_eq!(output.status.code(), Some(1));
     let stderr = String::from_utf8_lossy(&output.stderr);
     assert!(
-        stderr.contains("Rex API revision 9 found; tsk needs revision 10 or newer"),
+        stderr.contains("Rex API revision 9 found; sheeptsk needs revision 10 or newer"),
         "{stderr}"
     );
     assert!(!rex.root.join("cfg").exists());

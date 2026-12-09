@@ -12,9 +12,9 @@ use std::sync::{Mutex, MutexGuard, OnceLock};
 use std::time::Duration;
 use std::time::{SystemTime, UNIX_EPOCH};
 
-use tsk_tui::cli::{run_with, run_with_terminal_width};
-use tsk_tui::domain::{Dispatch, DomainState, HumanStatus, ProvenanceOrigin, TaskScope};
-use tsk_tui::store::TaskStore;
+use sheeptsk_tui::cli::{run_with, run_with_terminal_width};
+use sheeptsk_tui::domain::{Dispatch, DomainState, HumanStatus, ProvenanceOrigin, TaskScope};
+use sheeptsk_tui::store::TaskStore;
 
 static TEMP_SEQ: AtomicU64 = AtomicU64::new(0);
 
@@ -100,7 +100,7 @@ fn temp_state_dir(label: &str) -> PathBuf {
         .expect("clock after epoch")
         .as_nanos();
     let seq = TEMP_SEQ.fetch_add(1, Ordering::Relaxed);
-    let dir = std::env::temp_dir().join(format!("tsk-cli-list-{label}-{nanos}-{seq}"));
+    let dir = std::env::temp_dir().join(format!("sheeptsk-cli-list-{label}-{nanos}-{seq}"));
     std::fs::create_dir_all(&dir).expect("create state directory");
     dir
 }
@@ -115,11 +115,11 @@ fn state_dir_arg(dir: &Path) -> String {
     dir.to_string_lossy().into_owned()
 }
 
-fn list(args: &[String]) -> tsk_tui::cli::CliOutput {
+fn list(args: &[String]) -> sheeptsk_tui::cli::CliOutput {
     run_with(args, Cursor::new(Vec::<u8>::new()), true)
 }
 
-fn list_at_width(args: &[String], terminal_width: usize) -> tsk_tui::cli::CliOutput {
+fn list_at_width(args: &[String], terminal_width: usize) -> sheeptsk_tui::cli::CliOutput {
     run_with_terminal_width(
         args,
         Cursor::new(Vec::<u8>::new()),
@@ -133,7 +133,7 @@ fn list_does_not_seed_agent_profiles() {
     let _env = env_lock();
     let dir = temp_state_dir("no-agent-seed");
     let output = list(&[
-        "tsk".into(),
+        "sheeptsk".into(),
         "list".into(),
         "--state-dir".into(),
         state_dir_arg(&dir),
@@ -201,7 +201,7 @@ fn list_filters_by_assignee_and_json_includes_nullable_assignee() {
     TaskStore::new(&dir).save(&state).expect("save");
 
     let filtered = list(&[
-        "tsk".into(),
+        "sheeptsk".into(),
         "list".into(),
         "--state-dir".into(),
         state_dir_arg(&dir),
@@ -214,7 +214,7 @@ fn list_filters_by_assignee_and_json_includes_nullable_assignee() {
     assert!(!filtered.stdout.contains("T2"), "{}", filtered.stdout);
 
     let json = list(&[
-        "tsk".into(),
+        "sheeptsk".into(),
         "list".into(),
         "--state-dir".into(),
         state_dir_arg(&dir),
@@ -259,7 +259,7 @@ fn list_human_and_json_include_each_tasks_optional_base() {
     TaskStore::new(&dir).save(&state).expect("save");
 
     let human = list(&[
-        "tsk".into(),
+        "sheeptsk".into(),
         "list".into(),
         "--state-dir".into(),
         state_dir_arg(&dir),
@@ -269,7 +269,7 @@ fn list_human_and_json_include_each_tasks_optional_base() {
     assert!(human.stdout.contains("based ⎇ release"), "{human:?}");
 
     let json = list(&[
-        "tsk".into(),
+        "sheeptsk".into(),
         "list".into(),
         "--state-dir".into(),
         state_dir_arg(&dir),
@@ -356,7 +356,7 @@ fn list_defaults_to_invocation_project_open_tasks_in_human_and_json_group_order(
     TaskStore::new(&dir).save(&state).expect("seed store");
 
     let human = list(&[
-        "tsk".into(),
+        "sheeptsk".into(),
         "list".into(),
         "--state-dir".into(),
         state_dir_arg(&dir),
@@ -369,7 +369,7 @@ fn list_defaults_to_invocation_project_open_tasks_in_human_and_json_group_order(
     );
 
     let json = list(&[
-        "tsk".into(),
+        "sheeptsk".into(),
         "list".into(),
         "--json".into(),
         "--state-dir".into(),
@@ -423,7 +423,7 @@ fn list_resolves_named_and_global_scopes() {
     TaskStore::new(&dir).save(&state).expect("seed store");
 
     let named = list(&[
-        "tsk".into(),
+        "sheeptsk".into(),
         "list".into(),
         "-p".into(),
         "widget".into(),
@@ -439,7 +439,7 @@ fn list_resolves_named_and_global_scopes() {
     assert_eq!(named_rows[0]["project"], "/projects/Widget");
 
     let global = list(&[
-        "tsk".into(),
+        "sheeptsk".into(),
         "list".into(),
         "--desk".into(),
         "--json".into(),
@@ -503,7 +503,7 @@ fn list_done_and_deleted_filters_are_status_and_soft_delete_specific() {
     TaskStore::new(&dir).save(&state).expect("seed store");
 
     let done = list(&[
-        "tsk".into(),
+        "sheeptsk".into(),
         "list".into(),
         "--done".into(),
         "--state-dir".into(),
@@ -513,7 +513,7 @@ fn list_done_and_deleted_filters_are_status_and_soft_delete_specific() {
     assert_eq!(done.stdout, "DONE\n - 1 done visible\n");
 
     let deleted = list(&[
-        "tsk".into(),
+        "sheeptsk".into(),
         "list".into(),
         "--deleted".into(),
         "--json".into(),
@@ -537,7 +537,7 @@ fn list_done_and_deleted_filters_are_status_and_soft_delete_specific() {
     assert_eq!(deleted_rows[1]["status"], "open");
 
     let deleted_human = list(&[
-        "tsk".into(),
+        "sheeptsk".into(),
         "list".into(),
         "--deleted".into(),
         "--state-dir".into(),
@@ -643,7 +643,7 @@ fn list_all_groups_each_status_by_concise_scope_for_every_filter() {
         .expect("project basename");
 
     let open = list(&[
-        "tsk".into(),
+        "sheeptsk".into(),
         "list".into(),
         "--all".into(),
         "--state-dir".into(),
@@ -658,7 +658,7 @@ fn list_all_groups_each_status_by_concise_scope_for_every_filter() {
     );
 
     let open_json = list(&[
-        "tsk".into(),
+        "sheeptsk".into(),
         "list".into(),
         "--all".into(),
         "--json".into(),
@@ -684,7 +684,7 @@ fn list_all_groups_each_status_by_concise_scope_for_every_filter() {
     );
 
     let done = list(&[
-        "tsk".into(),
+        "sheeptsk".into(),
         "list".into(),
         "--all".into(),
         "--done".into(),
@@ -726,7 +726,7 @@ fn list_all_groups_each_status_by_concise_scope_for_every_filter() {
         );
     }
     let done_human = list(&[
-        "tsk".into(),
+        "sheeptsk".into(),
         "list".into(),
         "--all".into(),
         "--done".into(),
@@ -739,7 +739,7 @@ fn list_all_groups_each_status_by_concise_scope_for_every_filter() {
     );
 
     let deleted = list(&[
-        "tsk".into(),
+        "sheeptsk".into(),
         "list".into(),
         "--all".into(),
         "--deleted".into(),
@@ -759,7 +759,7 @@ fn list_all_groups_each_status_by_concise_scope_for_every_filter() {
         vec!["other deleted", "global deleted"]
     );
     let deleted_human = list(&[
-        "tsk".into(),
+        "sheeptsk".into(),
         "list".into(),
         "--all".into(),
         "--deleted".into(),
@@ -829,7 +829,7 @@ fn list_all_distinguishes_global_from_project_global_and_uses_visible_scope_labe
     TaskStore::new(&dir).save(&state).expect("seed store");
 
     let output = list(&[
-        "tsk".into(),
+        "sheeptsk".into(),
         "list".into(),
         "--all".into(),
         "--state-dir".into(),
@@ -890,7 +890,7 @@ fn list_all_uses_shortest_unique_trailing_scope_labels_across_statuses() {
     TaskStore::new(&dir).save(&state).expect("seed store");
 
     let output = list(&[
-        "tsk".into(),
+        "sheeptsk".into(),
         "list".into(),
         "--all".into(),
         "--state-dir".into(),
@@ -927,7 +927,7 @@ fn list_all_preserves_raw_scope_syntax_after_trailing_segments_are_exhausted() {
     TaskStore::new(&dir).save(&state).expect("seed store");
 
     let output = list(&[
-        "tsk".into(),
+        "sheeptsk".into(),
         "list".into(),
         "--all".into(),
         "--state-dir".into(),
@@ -966,7 +966,7 @@ fn list_all_visibly_escapes_and_disambiguates_control_scope_labels() {
     TaskStore::new(&dir).save(&state).expect("seed store");
 
     let output = list(&[
-        "tsk".into(),
+        "sheeptsk".into(),
         "list".into(),
         "--all".into(),
         "--state-dir".into(),
@@ -1009,7 +1009,7 @@ fn human_list_escapes_terminal_control_titles_without_changing_json() {
 
     for view in [vec![], vec!["--done"], vec!["--deleted"]] {
         let mut args = vec![
-            "tsk".into(),
+            "sheeptsk".into(),
             "list".into(),
             "--desk".into(),
             "--state-dir".into(),
@@ -1025,7 +1025,7 @@ fn human_list_escapes_terminal_control_titles_without_changing_json() {
     }
 
     let json = list(&[
-        "tsk".into(),
+        "sheeptsk".into(),
         "list".into(),
         "--desk".into(),
         "--json".into(),
@@ -1060,7 +1060,7 @@ fn direct_human_list_wraps_notes_with_a_hanging_indent() {
 
     let output = list_at_width(
         &[
-            "tsk".into(),
+            "sheeptsk".into(),
             "list".into(),
             task.to_string(),
             "--state-dir".into(),
@@ -1081,7 +1081,7 @@ fn direct_human_list_wraps_notes_with_a_hanging_indent() {
     );
 
     let redirected = list(&[
-        "tsk".into(),
+        "sheeptsk".into(),
         "list".into(),
         task.to_string(),
         "--state-dir".into(),
@@ -1101,7 +1101,7 @@ fn direct_human_list_wraps_notes_with_a_hanging_indent() {
 
     let json = list_at_width(
         &[
-            "tsk".into(),
+            "sheeptsk".into(),
             "list".into(),
             task.to_string(),
             "--json".into(),
@@ -1135,7 +1135,7 @@ fn scoped_human_list_wraps_task_rows_and_scope_labels() {
 
     let output = list_at_width(
         &[
-            "tsk".into(),
+            "sheeptsk".into(),
             "list".into(),
             "--all".into(),
             "--state-dir".into(),
@@ -1186,7 +1186,7 @@ fn unscoped_human_list_wraps_threaded_task_rows() {
 
     let output = list_at_width(
         &[
-            "tsk".into(),
+            "sheeptsk".into(),
             "list".into(),
             "--desk".into(),
             "--state-dir".into(),
@@ -1212,8 +1212,8 @@ fn unscoped_human_list_wraps_threaded_task_rows() {
 
 #[test]
 fn list_help_wraps_at_eighty_while_usage_errors_follow_the_terminal_width() {
-    let help = list_at_width(&["tsk".into(), "list".into(), "--help".into()], 50);
-    let wide_help = list_at_width(&["tsk".into(), "list".into(), "--help".into()], 100);
+    let help = list_at_width(&["sheeptsk".into(), "list".into(), "--help".into()], 50);
+    let wide_help = list_at_width(&["sheeptsk".into(), "list".into(), "--help".into()], 100);
     assert_eq!(help.code, 0);
     assert_eq!(help.stdout, wide_help.stdout);
     let help_width = help
@@ -1228,7 +1228,7 @@ fn list_help_wraps_at_eighty_while_usage_errors_follow_the_terminal_width() {
         help.stdout
     );
 
-    let usage = list_at_width(&["tsk".into(), "list".into(), "--bogus".into()], 50);
+    let usage = list_at_width(&["sheeptsk".into(), "list".into(), "--bogus".into()], 50);
     assert_eq!(usage.code, 2);
     assert!(usage.stdout.is_empty());
     assert!(
@@ -1315,7 +1315,7 @@ fn direct_human_list_keeps_note_lines_and_escapes_other_controls() {
     TaskStore::new(&dir).save(&state).expect("seed store");
 
     let human = list(&[
-        "tsk".into(),
+        "sheeptsk".into(),
         "list".into(),
         task.to_string(),
         "--state-dir".into(),
@@ -1331,7 +1331,7 @@ fn direct_human_list_keeps_note_lines_and_escapes_other_controls() {
     assert!(!human.stdout.contains('\u{0007}'));
 
     let json = list(&[
-        "tsk".into(),
+        "sheeptsk".into(),
         "list".into(),
         task.to_string(),
         "--json".into(),
@@ -1361,7 +1361,7 @@ fn human_list_escapes_terminal_control_thread_markers_without_changing_json() {
     TaskStore::new(&dir).save(&state).expect("seed store");
 
     let human = list(&[
-        "tsk".into(),
+        "sheeptsk".into(),
         "list".into(),
         "--desk".into(),
         "--state-dir".into(),
@@ -1373,7 +1373,7 @@ fn human_list_escapes_terminal_control_thread_markers_without_changing_json() {
     assert!(!human.stdout.contains('\u{0007}'));
 
     let json = list(&[
-        "tsk".into(),
+        "sheeptsk".into(),
         "list".into(),
         "--desk".into(),
         "--json".into(),
@@ -1400,7 +1400,7 @@ fn list_equals_state_dir_form_accepts_dash_leading_value() {
     );
     TaskStore::new(&state_dir).save(&state).expect("seed state");
     let binary =
-        std::env::var("CARGO_BIN_EXE_tsk").expect("Cargo must provide the tsk binary path");
+        std::env::var("CARGO_BIN_EXE_sheeptsk").expect("Cargo must provide the sheeptsk binary path");
 
     let output = std::process::Command::new(binary)
         .current_dir(&cwd)
@@ -1440,7 +1440,7 @@ fn bare_list_outside_a_repo_stays_on_desk_while_the_directory_is_addressable() {
     TaskStore::new(&dir).save(&state).expect("seed store");
 
     let output = list(&[
-        "tsk".into(),
+        "sheeptsk".into(),
         "list".into(),
         "--json".into(),
         "--state-dir".into(),
@@ -1454,7 +1454,7 @@ fn bare_list_outside_a_repo_stays_on_desk_while_the_directory_is_addressable() {
     assert!(rows[0]["project"].is_null());
 
     let project = list(&[
-        "tsk".into(),
+        "sheeptsk".into(),
         "list".into(),
         "--project".into(),
         outside.to_string_lossy().into_owned(),
@@ -1479,7 +1479,7 @@ fn list_rejects_conflicting_scope_and_filter_flags_and_missing_project_values() 
 
     for args in [
         vec![
-            "tsk".into(),
+            "sheeptsk".into(),
             "list".into(),
             "--all".into(),
             "--project".into(),
@@ -1488,7 +1488,7 @@ fn list_rejects_conflicting_scope_and_filter_flags_and_missing_project_values() 
             state_dir_arg(&dir),
         ],
         vec![
-            "tsk".into(),
+            "sheeptsk".into(),
             "list".into(),
             "--all".into(),
             "--desk".into(),
@@ -1496,7 +1496,7 @@ fn list_rejects_conflicting_scope_and_filter_flags_and_missing_project_values() 
             state_dir_arg(&dir),
         ],
         vec![
-            "tsk".into(),
+            "sheeptsk".into(),
             "list".into(),
             "--desk".into(),
             "--project".into(),
@@ -1505,7 +1505,7 @@ fn list_rejects_conflicting_scope_and_filter_flags_and_missing_project_values() 
             state_dir_arg(&dir),
         ],
         vec![
-            "tsk".into(),
+            "sheeptsk".into(),
             "list".into(),
             "--done".into(),
             "--deleted".into(),
@@ -1513,7 +1513,7 @@ fn list_rejects_conflicting_scope_and_filter_flags_and_missing_project_values() 
             state_dir_arg(&dir),
         ],
         vec![
-            "tsk".into(),
+            "sheeptsk".into(),
             "list".into(),
             "-p".into(),
             "--json".into(),
@@ -1521,7 +1521,7 @@ fn list_rejects_conflicting_scope_and_filter_flags_and_missing_project_values() 
             state_dir_arg(&dir),
         ],
         vec![
-            "tsk".into(),
+            "sheeptsk".into(),
             "list".into(),
             "-p".into(),
             "-maintenance".into(),
@@ -1532,7 +1532,7 @@ fn list_rejects_conflicting_scope_and_filter_flags_and_missing_project_values() 
         let output = list(&args);
         assert_eq!(output.code, 2);
         assert!(output.stdout.is_empty());
-        assert!(output.stderr.contains("usage: tsk list"));
+        assert!(output.stderr.contains("usage: sheeptsk list"));
     }
 
     let _ = std::fs::remove_dir_all(dir);
@@ -1544,7 +1544,7 @@ fn list_thread_parse_rejects_invalid_space_and_equals_forms() {
     let dir = temp_state_dir("invalid-thread");
 
     for thread in ["--thread", "--thread=bad_name"] {
-        let mut args = vec!["tsk".into(), "list".into(), thread.into()];
+        let mut args = vec!["sheeptsk".into(), "list".into(), thread.into()];
         if thread == "--thread" {
             args.push("bad_name".into());
         }
@@ -1574,7 +1574,7 @@ fn list_equals_project_form_accepts_dash_leading_scope() {
     TaskStore::new(&dir).save(&state).expect("seed store");
 
     let output = list(&[
-        "tsk".into(),
+        "sheeptsk".into(),
         "list".into(),
         "--project=-maintenance".into(),
         "--json".into(),
@@ -1613,7 +1613,7 @@ fn list_when_state_dir_is_a_file_exits_3() {
     std::fs::write(&state_file, "not a directory").expect("create state-dir file");
 
     let output = list(&[
-        "tsk".into(),
+        "sheeptsk".into(),
         "list".into(),
         "--json".into(),
         "--state-dir".into(),
@@ -1652,10 +1652,10 @@ fn list_state_dir_flag_wins_over_environment() {
     TaskStore::new(&argument_dir)
         .save(&argument_state)
         .expect("save argument state");
-    let _state_dir = EnvironmentGuard::set("TSK_STATE_DIR", &environment_dir);
+    let _state_dir = EnvironmentGuard::set("SHEEPTSK_STATE_DIR", &environment_dir);
 
     let output = list(&[
-        "tsk".into(),
+        "sheeptsk".into(),
         "list".into(),
         "--desk".into(),
         "--json".into(),
@@ -1686,10 +1686,10 @@ fn list_uses_environment_state_dir_by_default() {
     TaskStore::new(&dir)
         .save(&state)
         .expect("save default state");
-    let _state_dir = EnvironmentGuard::set("TSK_STATE_DIR", &dir);
+    let _state_dir = EnvironmentGuard::set("SHEEPTSK_STATE_DIR", &dir);
 
     let output = list(&[
-        "tsk".into(),
+        "sheeptsk".into(),
         "list".into(),
         "--desk".into(),
         "--json".into(),
@@ -1705,7 +1705,7 @@ fn list_uses_environment_state_dir_by_default() {
 
 /// One task whose steps carry chosen ids `aaa1…`/`aaa2…`, shaped through
 /// the store document because step ids are otherwise minted by the domain.
-fn state_with_steps(done_first: bool) -> (DomainState, tsk_tui::domain::Step) {
+fn state_with_steps(done_first: bool) -> (DomainState, sheeptsk_tui::domain::Step) {
     let mut state = DomainState::new();
     let id = state
         .create(
@@ -1746,7 +1746,7 @@ fn list_task_prints_step_lines_with_state_and_short_id() {
     TaskStore::new(&dir).save(&state).expect("seed store");
 
     let output = list(&[
-        "tsk".into(),
+        "sheeptsk".into(),
         "list".into(),
         task.to_string(),
         "--state-dir".into(),
@@ -1775,7 +1775,7 @@ fn list_task_prints_step_lines_with_state_and_short_id() {
     );
 
     let json = list(&[
-        "tsk".into(),
+        "sheeptsk".into(),
         "list".into(),
         task.to_string(),
         "--json".into(),
@@ -1833,12 +1833,12 @@ fn direct_json_includes_the_full_existing_dispatch_base_and_commit() {
             Dispatch {
                 argv: vec!["runner".into()],
                 worktree: "/tmp/worktree".into(),
-                branch: "tsk/t1-dispatched".into(),
+                branch: "sheeptsk/t1-dispatched".into(),
                 base: Some("origin/main".into()),
                 base_commit: Some("0123456789abcdef".into()),
                 base_remote: None,
                 base_ref: None,
-                host: tsk_tui::domain::AgentHost::Herdr,
+                host: sheeptsk_tui::domain::AgentHost::Herdr,
                 session: "workspace-1".into(),
                 at: SystemTime::now(),
                 cleaned: false,
@@ -1848,7 +1848,7 @@ fn direct_json_includes_the_full_existing_dispatch_base_and_commit() {
     TaskStore::new(&dir).save(&state).expect("seed store");
 
     let output = list(&[
-        "tsk".into(),
+        "sheeptsk".into(),
         "list".into(),
         "T1".into(),
         "--json".into(),
@@ -1868,14 +1868,14 @@ fn direct_json_includes_the_full_existing_dispatch_base_and_commit() {
 
     // A Rex dispatch names its session only.
     let mut record = state.get(id).unwrap().dispatch.clone().unwrap();
-    record.host = tsk_tui::domain::AgentHost::Rex;
+    record.host = sheeptsk_tui::domain::AgentHost::Rex;
     record.session = "session:s1".into();
     state
         .record_dispatch(id, record)
         .expect("record Rex dispatch");
     TaskStore::new(&dir).save(&state).expect("save");
     let output = list(&[
-        "tsk".into(),
+        "sheeptsk".into(),
         "list".into(),
         "T1".into(),
         "--json".into(),
@@ -1904,7 +1904,7 @@ fn list_task_without_steps_keeps_task_rows_and_rejects_conflicting_flags() {
     let task = state.tasks()[0].id;
 
     let plain = list(&[
-        "tsk".into(),
+        "sheeptsk".into(),
         "list".into(),
         task.to_string(),
         "--state-dir".into(),
@@ -1917,7 +1917,7 @@ fn list_task_without_steps_keeps_task_rows_and_rejects_conflicting_flags() {
     );
 
     let plain_json = list(&[
-        "tsk".into(),
+        "sheeptsk".into(),
         "list".into(),
         task.to_string(),
         "--json".into(),
@@ -1938,7 +1938,7 @@ fn list_task_without_steps_keeps_task_rows_and_rejects_conflicting_flags() {
 
     for extra in ["--desk", "--all", "--done", "--deleted"] {
         let output = list(&[
-            "tsk".into(),
+            "sheeptsk".into(),
             "list".into(),
             task.to_string(),
             extra.into(),
@@ -1947,10 +1947,10 @@ fn list_task_without_steps_keeps_task_rows_and_rejects_conflicting_flags() {
         ]);
         assert_eq!(output.code, 2, "task id with {extra} is usage");
         assert!(output.stdout.is_empty());
-        assert!(output.stderr.contains("usage: tsk list"));
+        assert!(output.stderr.contains("usage: sheeptsk list"));
     }
     let threaded = list(&[
-        "tsk".into(),
+        "sheeptsk".into(),
         "list".into(),
         task.to_string(),
         "--thread".into(),
@@ -1960,10 +1960,10 @@ fn list_task_without_steps_keeps_task_rows_and_rejects_conflicting_flags() {
     ]);
     assert_eq!(threaded.code, 2, "task id with --thread is usage");
     assert!(threaded.stdout.is_empty());
-    assert!(threaded.stderr.contains("usage: tsk list"));
+    assert!(threaded.stderr.contains("usage: sheeptsk list"));
 
     let invalid = list(&[
-        "tsk".into(),
+        "sheeptsk".into(),
         "list".into(),
         "not-a-uuid".into(),
         "--state-dir".into(),
@@ -2011,7 +2011,7 @@ fn list_thread_filters_after_scope_selection() {
     TaskStore::new(&dir).save(&state).expect("seed store");
 
     let scoped = list(&[
-        "tsk".into(),
+        "sheeptsk".into(),
         "list".into(),
         "--project".into(),
         "selected".into(),
@@ -2033,7 +2033,7 @@ fn list_thread_filters_after_scope_selection() {
     );
 
     let all = list(&[
-        "tsk".into(),
+        "sheeptsk".into(),
         "list".into(),
         "--all".into(),
         "--thread=RELEASE".into(),
@@ -2075,7 +2075,7 @@ fn json_rows_always_carry_thread_field() {
     TaskStore::new(&dir).save(&state).expect("seed store");
 
     let output = list(&[
-        "tsk".into(),
+        "sheeptsk".into(),
         "list".into(),
         "--desk".into(),
         "--json".into(),
@@ -2105,7 +2105,7 @@ fn json_list_rows_include_number() {
     TaskStore::new(&dir).save(&state).expect("seed store");
 
     let output = list(&[
-        "tsk".into(),
+        "sheeptsk".into(),
         "list".into(),
         "--desk".into(),
         "--json".into(),
@@ -2135,7 +2135,7 @@ fn human_list_rows_show_bare_digits() {
     TaskStore::new(&dir).save(&state).expect("seed store");
 
     let output = list(&[
-        "tsk".into(),
+        "sheeptsk".into(),
         "list".into(),
         "--desk".into(),
         "--state-dir".into(),
@@ -2181,7 +2181,7 @@ fn list_displayed_or_bare_number_finds_the_task_from_another_cwd() {
         format!("t{number}"),
     ] {
         let output = list(&[
-            "tsk".into(),
+            "sheeptsk".into(),
             "list".into(),
             operand,
             "--json".into(),
@@ -2238,7 +2238,7 @@ fn list_bare_digits_finds_done_and_deleted_tasks() {
             .number
             .expect("task number");
         let args = [
-            "tsk".into(),
+            "sheeptsk".into(),
             "list".into(),
             number.to_string(),
             "--state-dir".into(),
@@ -2282,7 +2282,7 @@ fn list_uuid_still_finds_the_task() {
     TaskStore::new(&dir).save(&state).expect("seed store");
 
     let output = list(&[
-        "tsk".into(),
+        "sheeptsk".into(),
         "list".into(),
         task.to_string(),
         "--json".into(),
@@ -2320,7 +2320,7 @@ fn list_bare_digits_with_scope_or_status_flags_is_usage() {
 
     for flag in ["--desk", "--all", "--thread=release", "--done", "--deleted"] {
         let output = list(&[
-            "tsk".into(),
+            "sheeptsk".into(),
             "list".into(),
             number.clone(),
             flag.into(),
@@ -2329,7 +2329,7 @@ fn list_bare_digits_with_scope_or_status_flags_is_usage() {
         ]);
         assert_eq!(output.code, 2, "number with {flag}");
         assert!(output.stdout.is_empty());
-        assert!(output.stderr.contains("usage: tsk list"));
+        assert!(output.stderr.contains("usage: sheeptsk list"));
         assert!(output.stderr.contains("cannot be used with"));
         assert!(!output.stderr.contains("invalid task id"));
     }
@@ -2340,14 +2340,14 @@ fn list_bare_digits_with_scope_or_status_flags_is_usage() {
 fn list_unknown_number_matches_unknown_uuid_refusal() {
     let dir = temp_state_dir("unknown-number");
     let unknown_number = list(&[
-        "tsk".into(),
+        "sheeptsk".into(),
         "list".into(),
         "999".into(),
         "--state-dir".into(),
         state_dir_arg(&dir),
     ]);
     let unknown_uuid = list(&[
-        "tsk".into(),
+        "sheeptsk".into(),
         "list".into(),
         "00000000-0000-4000-8000-000000000001".into(),
         "--state-dir".into(),
@@ -2406,7 +2406,7 @@ fn human_output_appends_thread_marker_iff_row_threaded_snapshots() {
         .expect("project basename");
 
     let scoped = list(&[
-        "tsk".into(),
+        "sheeptsk".into(),
         "list".into(),
         "--state-dir".into(),
         state_dir_arg(&dir),
@@ -2417,7 +2417,7 @@ fn human_output_appends_thread_marker_iff_row_threaded_snapshots() {
     );
 
     let all = list(&[
-        "tsk".into(),
+        "sheeptsk".into(),
         "list".into(),
         "--all".into(),
         "--state-dir".into(),
@@ -2431,7 +2431,7 @@ fn human_output_appends_thread_marker_iff_row_threaded_snapshots() {
     );
 
     let single = list(&[
-        "tsk".into(),
+        "sheeptsk".into(),
         "list".into(),
         step.to_string(),
         "--state-dir".into(),
@@ -2501,7 +2501,7 @@ fn default_list_views_exclude_archived_tasks_and_tasks_of_archived_projects() {
     TaskStore::new(&dir).save(&state).expect("seed store");
 
     let output = list(&[
-        "tsk".into(),
+        "sheeptsk".into(),
         "list".into(),
         "--all".into(),
         "--state-dir".into(),
@@ -2524,7 +2524,7 @@ fn default_list_views_exclude_archived_tasks_and_tasks_of_archived_projects() {
     }
 
     let done = list(&[
-        "tsk".into(),
+        "sheeptsk".into(),
         "list".into(),
         "--done".into(),
         "--all".into(),
@@ -2575,7 +2575,7 @@ fn every_list_view_omits_notices_and_a_notice_uuid_is_unknown() {
     TaskStore::new(&dir).save(&state).expect("seed store");
 
     let run = |extra: &[&str]| {
-        let mut args: Vec<String> = vec!["tsk".into(), "list".into(), "--desk".into()];
+        let mut args: Vec<String> = vec!["sheeptsk".into(), "list".into(), "--desk".into()];
         args.extend(extra.iter().map(|flag| flag.to_string()));
         args.push("--state-dir".into());
         args.push(state_dir_arg(&dir));
@@ -2608,7 +2608,7 @@ fn every_list_view_omits_notices_and_a_notice_uuid_is_unknown() {
     assert!(rows[0].get("notice").is_none());
 
     let by_uuid = list(&[
-        "tsk".into(),
+        "sheeptsk".into(),
         "list".into(),
         open_notice.to_string(),
         "--state-dir".into(),
@@ -2679,7 +2679,7 @@ fn list_archived_marks_task_and_project_rows_once_per_id() {
     TaskStore::new(&dir).save(&state).expect("seed store");
 
     let human = list(&[
-        "tsk".into(),
+        "sheeptsk".into(),
         "list".into(),
         "--archived".into(),
         "--all".into(),
@@ -2715,7 +2715,7 @@ fn list_archived_marks_task_and_project_rows_once_per_id() {
     );
 
     let json = list(&[
-        "tsk".into(),
+        "sheeptsk".into(),
         "list".into(),
         "--archived".into(),
         "--all".into(),
@@ -2751,7 +2751,7 @@ fn archived_conflicts_are_usage_errors() {
         (vec!["--deleted".to_string()], "--deleted"),
     ] {
         let mut args = vec![
-            "tsk".to_string(),
+            "sheeptsk".to_string(),
             "list".to_string(),
             "--archived".to_string(),
             "--state-dir".to_string(),
@@ -2768,7 +2768,7 @@ fn archived_conflicts_are_usage_errors() {
     }
 
     let with_task = list(&[
-        "tsk".into(),
+        "sheeptsk".into(),
         "list".into(),
         "--archived".into(),
         "T1".into(),
@@ -2808,7 +2808,7 @@ fn list_open_and_ready_filters_and_json_status() {
     TaskStore::new(&dir).save(&state).expect("seed store");
 
     let open = list(&[
-        "tsk".into(),
+        "sheeptsk".into(),
         "list".into(),
         "--open".into(),
         "--json".into(),
@@ -2823,7 +2823,7 @@ fn list_open_and_ready_filters_and_json_status() {
     assert_eq!(open_rows[0]["status"], "open");
 
     let ready = list(&[
-        "tsk".into(),
+        "sheeptsk".into(),
         "list".into(),
         "--ready".into(),
         "--json".into(),
@@ -2851,7 +2851,7 @@ fn list_open_and_ready_conflicts_are_usage_errors() {
         vec!["--archived".to_string()],
     ] {
         let mut args = vec![
-            "tsk".to_string(),
+            "sheeptsk".to_string(),
             "list".to_string(),
             "--open".to_string(),
             "--state-dir".to_string(),
@@ -2865,7 +2865,7 @@ fn list_open_and_ready_conflicts_are_usage_errors() {
     }
 
     let with_task = list(&[
-        "tsk".into(),
+        "sheeptsk".into(),
         "list".into(),
         "T1".into(),
         "--ready".into(),
@@ -2938,7 +2938,7 @@ fn list_from_an_aliased_launch_repo_matches_the_stored_project() {
         Some(real.to_string_lossy().into_owned()),
     ] {
         let mut args: Vec<String> = vec![
-            "tsk".into(),
+            "sheeptsk".into(),
             "list".into(),
             "--state-dir".into(),
             state_dir_arg(&dir),
@@ -2972,10 +2972,10 @@ fn list_from_an_aliased_launch_repo_matches_the_stored_project() {
     let _ = std::fs::remove_dir_all(dir);
 }
 
-/// A verb run by a dispatched agent (`TSK_AGENT`) records the agent as the author, with what
+/// A verb run by a dispatched agent (`SHEEPTSK_AGENT`) records the agent as the author, with what
 /// changed; the same verb without it records you. JSON lists both, newest first.
 #[test]
-fn activity_records_the_agent_from_tsk_agent_and_you_otherwise() {
+fn activity_records_the_agent_from_sheeptsk_agent_and_you_otherwise() {
     let _lock = env_lock();
     let dir = temp_state_dir("activity-author");
     let mut state = DomainState::new();
@@ -2989,7 +2989,7 @@ fn activity_records_the_agent_from_tsk_agent_and_you_otherwise() {
     let status = |to: &str| {
         run_with(
             [
-                "tsk",
+                "sheeptsk",
                 "status",
                 "1",
                 to,
@@ -3001,19 +3001,19 @@ fn activity_records_the_agent_from_tsk_agent_and_you_otherwise() {
         )
     };
     {
-        let _agent = EnvironmentGuard::set("TSK_AGENT", "claude");
+        let _agent = EnvironmentGuard::set("SHEEPTSK_AGENT", "claude");
         assert_eq!(status("started").code, 0);
     }
     {
-        let _agent = EnvironmentGuard::set("TSK_AGENT", "");
+        let _agent = EnvironmentGuard::set("SHEEPTSK_AGENT", "");
         assert_eq!(status("ready").code, 0);
     }
     {
         // `edit` names no author itself: the whole verb runs as the agent.
-        let _agent = EnvironmentGuard::set("TSK_AGENT", "claude");
+        let _agent = EnvironmentGuard::set("SHEEPTSK_AGENT", "claude");
         let edit = run_with(
             [
-                "tsk",
+                "sheeptsk",
                 "edit",
                 "1",
                 "--notes",
@@ -3027,7 +3027,7 @@ fn activity_records_the_agent_from_tsk_agent_and_you_otherwise() {
         assert_eq!(edit.code, 0, "{}", edit.stderr);
     }
     let json = list(&[
-        "tsk".into(),
+        "sheeptsk".into(),
         "list".into(),
         "1".into(),
         "--json".into(),
@@ -3056,7 +3056,7 @@ fn activity_records_the_agent_from_tsk_agent_and_you_otherwise() {
     );
 
     let plain = list(&[
-        "tsk".into(),
+        "sheeptsk".into(),
         "list".into(),
         "1".into(),
         "--state-dir".into(),
@@ -3072,8 +3072,8 @@ fn activity_records_the_agent_from_tsk_agent_and_you_otherwise() {
     );
 }
 
-fn cli(dir: &Path, args: &[&str]) -> tsk_tui::cli::CliOutput {
-    let mut argv: Vec<String> = vec!["tsk".into()];
+fn cli(dir: &Path, args: &[&str]) -> sheeptsk_tui::cli::CliOutput {
+    let mut argv: Vec<String> = vec!["sheeptsk".into()];
     argv.extend(args.iter().map(|arg| (*arg).to_owned()));
     argv.push("--state-dir".into());
     argv.push(state_dir_arg(dir));
@@ -3268,13 +3268,13 @@ fn seed_threads_across_scopes(label: &str) -> (PathBuf, PathBuf, PathBuf) {
 }
 
 fn list_args(dir: &Path, rest: &[&str]) -> Vec<String> {
-    let mut args: Vec<String> = vec!["tsk".into(), "list".into()];
+    let mut args: Vec<String> = vec!["sheeptsk".into(), "list".into()];
     args.extend(rest.iter().map(|arg| arg.to_string()));
     args.extend(["--state-dir".into(), state_dir_arg(dir)]);
     args
 }
 
-fn json_rows(output: &tsk_tui::cli::CliOutput) -> Vec<serde_json::Value> {
+fn json_rows(output: &sheeptsk_tui::cli::CliOutput) -> Vec<serde_json::Value> {
     assert_eq!(output.code, 0, "{}", output.stderr);
     serde_json::from_str(&output.stdout).expect("JSON rows")
 }
@@ -3831,7 +3831,7 @@ fn seed_colliding_basenames(label: &str) -> (PathBuf, String, String) {
         std::fs::create_dir_all(&project).expect("create project directory");
         let path = project.to_string_lossy().into_owned();
         let added = list(&[
-            "tsk".into(),
+            "sheeptsk".into(),
             "add".into(),
             "-t".into(),
             format!("{site} task"),
@@ -3859,7 +3859,7 @@ fn list_project_refuses_a_basename_shared_by_two_projects() {
         assert_eq!(
             output.stderr,
             format!(
-                "tsk list: unknown-project: project {} is ambiguous: {a}, {b}\n",
+                "sheeptsk list: unknown-project: project {} is ambiguous: {a}, {b}\n",
                 args[1]
             ),
             "{args:?}"
@@ -4027,7 +4027,7 @@ fn list_shows_step_progress_on_live_rows_and_counts_in_every_json_row() {
     TaskStore::new(&dir).save(&state).expect("save");
     let args = |extra: &[&str]| {
         let mut args: Vec<String> = vec![
-            "tsk".into(),
+            "sheeptsk".into(),
             "list".into(),
             "--state-dir".into(),
             state_dir_arg(&dir),

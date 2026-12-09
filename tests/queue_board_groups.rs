@@ -7,15 +7,15 @@ use crossterm::event::{KeyCode, KeyEvent, KeyModifiers};
 use ratatui::backend::TestBackend;
 use ratatui::layout::Rect;
 use ratatui::Terminal;
-use tsk_tui::domain::{DomainState, HumanStatus, ProvenanceOrigin, TaskScope};
-use tsk_tui::ui::board::{
+use sheeptsk_tui::domain::{DomainState, HumanStatus, ProvenanceOrigin, TaskScope};
+use sheeptsk_tui::ui::board::{
     apply_intent, board_hit_map, draw_board, BoardInputMode, BoardModel, FilterTab, ListPickerKind,
     ProjectsView,
 };
-use tsk_tui::ui::input::{map_key, BoardIntent};
-use tsk_tui::ui::mouse::{left_click, map_board_mouse};
-use tsk_tui::ui::queue::{is_group_header_id, GroupBy, NavTab, SectionKind, SortBy};
-use tsk_tui::ui::render::QueueHitTarget;
+use sheeptsk_tui::ui::input::{map_key, BoardIntent};
+use sheeptsk_tui::ui::mouse::{left_click, map_board_mouse};
+use sheeptsk_tui::ui::queue::{is_group_header_id, GroupBy, NavTab, SectionKind, SortBy};
+use sheeptsk_tui::ui::render::QueueHitTarget;
 use uuid::Uuid;
 
 const ALPHA: &str = "/repos/alpha";
@@ -290,9 +290,9 @@ fn g_and_s_open_pickers_whose_choices_follow_the_surface() {
 }
 
 /// Agent profiles named `names`, as `config.toml` would define them.
-fn profiles(names: &[&str]) -> tsk_tui::agents::AgentProfiles {
+fn profiles(names: &[&str]) -> sheeptsk_tui::agents::AgentProfiles {
     let dir = std::env::temp_dir().join(format!(
-        "tsk-groups-profiles-{}-{}",
+        "sheeptsk-groups-profiles-{}-{}",
         std::process::id(),
         PROFILE_SEQ.fetch_add(1, std::sync::atomic::Ordering::Relaxed)
     ));
@@ -302,7 +302,7 @@ fn profiles(names: &[&str]) -> tsk_tui::agents::AgentProfiles {
         .map(|name| format!("[agent.{name}]\ncommand = [\"{name}\"]\n"))
         .collect();
     std::fs::write(dir.join("config.toml"), content).expect("config");
-    let loaded = tsk_tui::agents::AgentProfiles::load(&dir).expect("profiles");
+    let loaded = sheeptsk_tui::agents::AgentProfiles::load(&dir).expect("profiles");
     let _ = std::fs::remove_dir_all(&dir);
     loaded
 }
@@ -459,7 +459,7 @@ fn the_desk_filter_has_an_assignees_tab_and_its_tabs_wrap_both_ways() {
         board
             .model
             .desk_filter()
-            .label(&tsk_tui::scope::ProjectNames::untitled()),
+            .label(&sheeptsk_tui::scope::ProjectNames::untitled()),
         "@claude"
     );
     assert_eq!(board.visible_tasks(), [board.desk, board.alpha_one]);
@@ -477,7 +477,7 @@ fn the_desk_filter_has_an_assignees_tab_and_its_tabs_wrap_both_ways() {
         board
             .model
             .desk_filter()
-            .label(&tsk_tui::scope::ProjectNames::untitled()),
+            .label(&sheeptsk_tui::scope::ProjectNames::untitled()),
         "alpha @claude"
     );
     assert_eq!(board.visible_tasks(), [board.alpha_one]);
@@ -495,7 +495,7 @@ fn the_desk_filter_has_an_assignees_tab_and_its_tabs_wrap_both_ways() {
         board
             .model
             .desk_filter()
-            .label(&tsk_tui::scope::ProjectNames::untitled()),
+            .label(&sheeptsk_tui::scope::ProjectNames::untitled()),
         "alpha unassigned"
     );
     assert_eq!(board.visible_tasks(), [board.alpha_two]);
@@ -557,7 +557,7 @@ fn config_board_defaults_seed_the_desk_project_boards_and_the_preview_seat() {
     let mut board = assigned_board();
     board
         .model
-        .set_layout_defaults(tsk_tui::agents::BoardDefaults {
+        .set_layout_defaults(sheeptsk_tui::agents::BoardDefaults {
             group: GroupBy::Assignee,
             sort: SortBy::Title,
             project_group: GroupBy::Thread,
@@ -794,7 +794,7 @@ fn t_on_the_desk_opens_a_tabbed_filter_whose_choices_combine() {
         board
             .model
             .desk_filter()
-            .label(&tsk_tui::scope::ProjectNames::untitled()),
+            .label(&sheeptsk_tui::scope::ProjectNames::untitled()),
         "alpha"
     );
     let listed: Vec<Uuid> = board.model.visible_ids();
@@ -805,7 +805,7 @@ fn t_on_the_desk_opens_a_tabbed_filter_whose_choices_combine() {
         board
             .model
             .desk_filter()
-            .label(&tsk_tui::scope::ProjectNames::untitled()),
+            .label(&sheeptsk_tui::scope::ProjectNames::untitled()),
         "alpha #ship"
     );
     assert_eq!(board.model.visible_ids(), [board.alpha_one]);
@@ -1032,10 +1032,10 @@ fn f_shift_f_and_shift_m_work_on_inbox_sub_headers() {
     board.select(loose);
     board.key(KeyEvent::new(KeyCode::Char('F'), KeyModifiers::SHIFT));
     let visible = board.model.visible_ids();
-    assert!(visible.contains(&tsk_tui::ui::queue::INBOX_HEADER_ROW_ID));
+    assert!(visible.contains(&sheeptsk_tui::ui::queue::INBOX_HEADER_ROW_ID));
     assert!(!visible.contains(&ship_header), "under the folded inbox");
     let index = board.model.selected_index().expect("selection");
-    assert_eq!(visible[index], tsk_tui::ui::queue::INBOX_HEADER_ROW_ID);
+    assert_eq!(visible[index], sheeptsk_tui::ui::queue::INBOX_HEADER_ROW_ID);
 
     // Shift+F again unfolds everything, inbox sub-groups included.
     board.key(KeyEvent::new(KeyCode::Char('F'), KeyModifiers::SHIFT));
@@ -1116,7 +1116,7 @@ fn clicking_the_layout_control_and_the_desk_filter_tabs() {
         board
             .model
             .desk_filter()
-            .label(&tsk_tui::scope::ProjectNames::untitled()),
+            .label(&sheeptsk_tui::scope::ProjectNames::untitled()),
         "beta"
     );
     board.click(QueueHitTarget::NavChip);
@@ -1127,7 +1127,7 @@ fn clicking_the_layout_control_and_the_desk_filter_tabs() {
         board
             .model
             .desk_filter()
-            .label(&tsk_tui::scope::ProjectNames::untitled()),
+            .label(&sheeptsk_tui::scope::ProjectNames::untitled()),
         "beta #ship"
     );
     assert_eq!(board.visible_tasks(), [board.beta]);
@@ -1282,7 +1282,7 @@ fn defaults_drop_before_a_chosen_group_when_a_long_filter_crowds_the_header() {
         board
             .model
             .desk_filter()
-            .label(&tsk_tui::scope::ProjectNames::untitled()),
+            .label(&sheeptsk_tui::scope::ProjectNames::untitled()),
         "#release-candidate-x"
     );
 
@@ -1374,7 +1374,7 @@ fn enter_on_a_thread_sub_header_opens_its_thread_view_and_no_thread_opens_nothin
 #[test]
 fn enter_on_the_inbox_header_does_nothing() {
     let (mut board, ship_one, _, _) = grouped_inbox();
-    board.select_row(tsk_tui::ui::queue::INBOX_HEADER_ROW_ID);
+    board.select_row(sheeptsk_tui::ui::queue::INBOX_HEADER_ROW_ID);
     board.key(press(KeyCode::Enter));
     assert!(board.model.inbox_header_selected());
     assert!(board.model.visible_ids().contains(&ship_one), "no fold");
@@ -1403,7 +1403,7 @@ fn arrows_fold_and_unfold_sub_headers_and_the_inbox_in_place() {
         "→ leaves the cursor on it"
     );
 
-    board.select_row(tsk_tui::ui::queue::INBOX_HEADER_ROW_ID);
+    board.select_row(sheeptsk_tui::ui::queue::INBOX_HEADER_ROW_ID);
     board.apply(BoardIntent::FoldHeader);
     assert!(!board.model.visible_ids().contains(&ship));
     board.apply(BoardIntent::FoldHeader);
@@ -1502,7 +1502,7 @@ fn a_sub_header_verb_bar_offers_open_and_its_fold_arrow() {
         .expect("no thread")
         .2;
     let verbs = |board: &Board| {
-        tsk_tui::ui::board::board_verb_items(&board.model)
+        sheeptsk_tui::ui::board::board_verb_items(&board.model)
             .iter()
             .map(|entry| (entry.key, entry.label))
             .collect::<Vec<_>>()
@@ -1539,7 +1539,7 @@ fn enter_on_the_desk_sub_header_on_the_desk_keeps_search_and_marks() {
         .expect("desk group")
         .2;
     board.select_row(desk_header);
-    let bar: Vec<(&str, &str)> = tsk_tui::ui::board::board_verb_items(&board.model)
+    let bar: Vec<(&str, &str)> = sheeptsk_tui::ui::board::board_verb_items(&board.model)
         .iter()
         .map(|entry| (entry.key, entry.label))
         .collect();

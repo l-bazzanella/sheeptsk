@@ -1,11 +1,11 @@
-//! `tsk setup rex`: the board and quick-capture actions and keys in the Rex config.
+//! `sheeptsk setup rex`: the board and quick-capture actions and keys in the Rex config.
 //!
-//! tsk owns one file, `tsk.lua`, beside the Rex `init.lua`, and adds one `require("tsk")`
+//! sheeptsk owns one file, `sheeptsk.lua`, beside the Rex `init.lua`, and adds one `require("sheeptsk")`
 //! line to the end of `init.lua` so its bindings stack over the user's. Every decision
 //! (version, conflicts, key notation) is made before the first write; the merged config is
 //! checked with `rex config check` after the write and both files are restored if Rex
 //! rejects it. The keys in use are recorded in the managed file's header, so a rerun without
-//! key flags (`tsk update`) keeps them.
+//! key flags (`sheeptsk update`) keeps them.
 use super::{backup_name_for, confirm, error, installed_binary, resolve_config, Dir, TempFile};
 use std::{
     env,
@@ -14,17 +14,17 @@ use std::{
     process::Command,
 };
 
-pub const BOARD_ACTION: &str = "tsk_board";
-pub const CAPTURE_ACTION: &str = "tsk_capture";
+pub const BOARD_ACTION: &str = "sheeptsk_board";
+pub const CAPTURE_ACTION: &str = "sheeptsk_capture";
 pub const DEFAULT_BOARD_KEY: &str = "alt+t";
 pub const DEFAULT_CAPTURE_KEY: &str = "alt+a";
 /// The lowest Rex server API revision (`rex version`) the managed actions were built and
 /// tested against: `rex.action`, `rex.session.new_layer`, and terminal block calls.
 pub const MIN_REX_API_REVISION: u64 = 10;
 
-const MANAGED: &str = "tsk.lua";
-const MARKER: &str = "-- Managed by tsk setup rex.";
-const REQUIRE_LINE: &str = "require(\"tsk\") -- tsk setup rex: board and quick-capture keys";
+const MANAGED: &str = "sheeptsk.lua";
+const MARKER: &str = "-- Managed by sheeptsk setup rex.";
+const REQUIRE_LINE: &str = "require(\"sheeptsk\") -- sheeptsk setup rex: board and quick-capture keys";
 const BOARD_KEY_HEADER: &str = "-- board-key: ";
 const CAPTURE_KEY_HEADER: &str = "-- capture-key: ";
 const NONE: &str = "none";
@@ -47,7 +47,7 @@ pub struct RexSetupResult {
     pub config: PathBuf,
     pub backup: Option<PathBuf>,
     pub declined_conflicts: bool,
-    /// The keys each tsk action is on after the reload, `(keys, label)`: only keys where it
+    /// The keys each sheeptsk action is on after the reload, `(keys, label)`: only keys where it
     /// is the binding Rex tries first.
     pub shortcuts: Vec<(String, &'static str)>,
     /// Keys setup bound that a later binding of the user's still takes, `(key, label, source)`.
@@ -122,7 +122,7 @@ pub fn require_min_rex(version_output: &str) -> io::Result<()> {
         })?;
     if revision < MIN_REX_API_REVISION {
         return Err(error(format!(
-            "Rex API revision {revision} found; tsk needs revision {MIN_REX_API_REVISION} or newer. Update Rex, then run tsk setup rex again"
+            "Rex API revision {revision} found; sheeptsk needs revision {MIN_REX_API_REVISION} or newer. Update Rex, then run sheeptsk setup rex again"
         )));
     }
     Ok(())
@@ -181,8 +181,8 @@ fn is_managed(text: &str) -> bool {
     text.starts_with(MARKER)
 }
 
-/// Whether a live (uncommented) line of `init.lua` requires the `tsk` module.
-pub fn requires_tsk(init: &str) -> bool {
+/// Whether a live (uncommented) line of `init.lua` requires the `sheeptsk` module.
+pub fn requires_sheeptsk(init: &str) -> bool {
     init.lines().any(|line| {
         let line = line.trim_start();
         let Some(rest) = line.strip_prefix("require") else {
@@ -190,7 +190,7 @@ pub fn requires_tsk(init: &str) -> bool {
         };
         let rest = rest.trim_start();
         let rest = rest.strip_prefix('(').unwrap_or(rest).trim_start();
-        rest.starts_with("\"tsk\"") || rest.starts_with("'tsk'")
+        rest.starts_with("\"sheeptsk\"") || rest.starts_with("'sheeptsk'")
     })
 }
 
@@ -250,7 +250,7 @@ fn parse_keymap(text: &str) -> io::Result<Keymap> {
 }
 
 fn ours(binding: &Binding) -> bool {
-    binding.source.starts_with("tsk.lua:")
+    binding.source.starts_with("sheeptsk.lua:")
         || binding.action == BOARD_ACTION
         || binding.action == CAPTURE_ACTION
 }
@@ -313,11 +313,11 @@ fn managed_file(
 ) -> String {
     let record = |k: Option<&[String]>| k.map_or_else(|| NONE.to_string(), key_text);
     let mut out = format!(
-        "{MARKER} Rerun `tsk setup rex` to update it; edits here are overwritten.\n\
+        "{MARKER} Rerun `sheeptsk setup rex` to update it; edits here are overwritten.\n\
          {BOARD_KEY_HEADER}{}\n\
          {CAPTURE_KEY_HEADER}{}\n\n\
          -- Absolute path: Rex's login shell may not have the install directory on PATH.\n\
-         local TSK_BIN = {}\n\n",
+         local SHEEPTSK_BIN = {}\n\n",
         record(board),
         record(capture),
         lua_string(binary)
@@ -339,7 +339,7 @@ fn managed_file(
     out
 }
 
-/// `init.lua` with tsk's require line last, so its bindings stack over the user's. tsk's own
+/// `init.lua` with sheeptsk's require line last, so its bindings stack over the user's. sheeptsk's own
 /// marked line moves to the end when the user added lines after it; a require the user
 /// wrote themselves stays where it is.
 fn with_require(init: Option<&str>) -> String {
@@ -351,17 +351,17 @@ fn with_require(init: Option<&str>) -> String {
         }
     }
     match init {
-        Some(text) if requires_tsk(text) => text.to_string(),
+        Some(text) if requires_sheeptsk(text) => text.to_string(),
         Some("") => format!("{REQUIRE_LINE}\n"),
         Some(text) if text.ends_with('\n') => format!("{text}\n{REQUIRE_LINE}\n"),
         Some(text) => format!("{text}\n\n{REQUIRE_LINE}\n"),
         None => format!(
-            "-- Rex config. tsk setup rex added the line below; it loads tsk.lua beside this file.\n{REQUIRE_LINE}\n"
+            "-- Rex config. sheeptsk setup rex added the line below; it loads sheeptsk.lua beside this file.\n{REQUIRE_LINE}\n"
         ),
     }
 }
 
-/// `tsk setup rex --check`: the managed file is in place and `init.lua` loads it. Reads
+/// `sheeptsk setup rex --check`: the managed file is in place and `init.lua` loads it. Reads
 /// files only; never calls Rex.
 pub fn rex_setup_present() -> io::Result<bool> {
     if cfg!(windows) {
@@ -376,7 +376,7 @@ pub fn rex_setup_present() -> io::Result<bool> {
     };
     let managed = read(&dir.join(MANAGED))?;
     let init = read(&init)?;
-    Ok(managed.as_deref().is_some_and(is_managed) && init.as_deref().is_some_and(requires_tsk))
+    Ok(managed.as_deref().is_some_and(is_managed) && init.as_deref().is_some_and(requires_sheeptsk))
 }
 
 pub fn run(
@@ -387,7 +387,7 @@ pub fn run(
 ) -> io::Result<RexSetupResult> {
     if cfg!(windows) {
         return Err(error(
-            "Rex runs on macOS and Linux; tsk setup rex is not available on Windows",
+            "Rex runs on macOS and Linux; sheeptsk setup rex is not available on Windows",
         ));
     }
     let binary = installed_binary()?;
@@ -428,7 +428,7 @@ fn wanted_key(
     let user_bound = keymap
         .bindings
         .iter()
-        .any(|b| b.action == action && !b.source.starts_with("tsk.lua:"));
+        .any(|b| b.action == action && !b.source.starts_with("sheeptsk.lua:"));
     if user_bound {
         return Ok(None);
     }
@@ -495,18 +495,18 @@ pub(crate) fn run_at(
     if let Some(text) = &before_managed {
         if !is_managed(text) {
             return Err(error(format!(
-                "{} exists and was not written by tsk; rename it, then run tsk setup rex again (no changes made)",
+                "{} exists and was not written by sheeptsk; rename it, then run sheeptsk setup rex again (no changes made)",
                 dir_path.join(MANAGED).display()
             )));
         }
     }
-    // The user's config must load cleanly before tsk adds to it. Errors in the managed file
-    // are tsk's own and are replaced below.
+    // The user's config must load cleanly before sheeptsk adds to it. Errors in the managed file
+    // are sheeptsk's own and are replaced below.
     if before_init.is_some() {
-        let errors = config_check(host, &init_path, Some("tsk.lua:"))?;
+        let errors = config_check(host, &init_path, Some("sheeptsk.lua:"))?;
         if !errors.is_empty() {
             return Err(error(format!(
-                "the Rex config has errors; fix them, then run tsk setup rex again (no changes made):\n{}",
+                "the Rex config has errors; fix them, then run sheeptsk setup rex again (no changes made):\n{}",
                 errors.join("\n")
             )));
         }
@@ -523,7 +523,7 @@ pub(crate) fn run_at(
         };
         if !same(served, config) && !same(served, &init_path) {
             return Err(error(format!(
-                "the running Rex server reads {}, but tsk setup rex edits {}; set REX_CONFIG to the server's config, then run it again (no changes made)",
+                "the running Rex server reads {}, but sheeptsk setup rex edits {}; set REX_CONFIG to the server's config, then run it again (no changes made)",
                 served.display(),
                 config.display()
             )));
@@ -585,7 +585,7 @@ pub(crate) fn run_at(
             .collect();
         if !interactive {
             return Err(error(format!(
-                "{text} is already bound in the Rex config: {}; rerun tsk setup rex in an interactive terminal to replace it, or pick another key with --board-key or --capture-key (no changes made)",
+                "{text} is already bound in the Rex config: {}; rerun sheeptsk setup rex in an interactive terminal to replace it, or pick another key with --board-key or --capture-key (no changes made)",
                 detail.trim_end().replace('\n', ", ")
             )));
         }
@@ -608,7 +608,7 @@ pub(crate) fn run_at(
     let board = resolve(board)?;
     let capture = resolve(capture)?;
     // A key the user agreed to hand over earlier is hidden from the keymap by the managed
-    // file's own unbind, so it is no conflict now: carry that unbind forward while tsk
+    // file's own unbind, so it is no conflict now: carry that unbind forward while sheeptsk
     // still binds a key it would swallow.
     for previous in before_managed
         .as_deref()
@@ -649,13 +649,13 @@ pub(crate) fn run_at(
     // Rex checks the managed file on its own first, so a bad key names the flag's file.
     let mut staged_managed = TempFile {
         dir: &dir,
-        name: format!(".tsk-rex-{}.lua", uuid::Uuid::new_v4()).into(),
+        name: format!(".sheeptsk-rex-{}.lua", uuid::Uuid::new_v4()).into(),
     };
     dir.write_new(&staged_managed.name, &managed)?;
     let errors = config_check(host, &dir.path.join(&staged_managed.name), None)?;
     if !errors.is_empty() {
         return Err(error(format!(
-            "Rex rejected the tsk keys (no changes made): {}",
+            "Rex rejected the sheeptsk keys (no changes made): {}",
             // The staged file's name and line mean nothing to the user; the message does.
             errors
                 .iter()
@@ -679,7 +679,7 @@ pub(crate) fn run_at(
     let init_changed = before_init.as_deref() != Some(init.as_str());
     let mut staged_init = TempFile {
         dir: init_dir,
-        name: format!(".tsk-rex-init-{}.lua", uuid::Uuid::new_v4()).into(),
+        name: format!(".sheeptsk-rex-init-{}.lua", uuid::Uuid::new_v4()).into(),
     };
     let mut staged_backup = None;
     let mut backup = None;
@@ -688,7 +688,7 @@ pub(crate) fn run_at(
         if let Some(original) = &before_init {
             let staged = TempFile {
                 dir: init_dir,
-                name: format!(".tsk-rex-backup-{}.tmp", uuid::Uuid::new_v4()).into(),
+                name: format!(".sheeptsk-rex-backup-{}.tmp", uuid::Uuid::new_v4()).into(),
             };
             init_dir.write_new(&staged.name, original)?;
             staged_backup = Some(staged);
@@ -708,7 +708,7 @@ pub(crate) fn run_at(
         let put_back = |d: &Dir, name: &Path, text: &Option<String>| -> io::Result<()> {
             match text {
                 Some(text) => {
-                    let tmp = PathBuf::from(format!(".tsk-rex-restore-{}", uuid::Uuid::new_v4()));
+                    let tmp = PathBuf::from(format!(".sheeptsk-rex-restore-{}", uuid::Uuid::new_v4()));
                     d.write_new(&tmp, text)?;
                     d.rename(&tmp, name)
                 }
@@ -771,7 +771,7 @@ pub(crate) fn run_at(
         ))
     })?;
     let after = parse_keymap(&rex_ok(host, &["keymap", "--json"])?)?;
-    // The keymap lists each key's stack top first: a key counts only where tsk is on top.
+    // The keymap lists each key's stack top first: a key counts only where sheeptsk is on top.
     let top = |keys: &[String]| after.bindings.iter().find(|b| b.keys == keys);
     let labels = [(BOARD_ACTION, "board"), (CAPTURE_ACTION, "quick capture")];
     let shortcuts = labels

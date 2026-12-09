@@ -27,7 +27,7 @@ pub enum Surface {
     Guide,
     FindBoardPane,
     FindBoardTab,
-    /// Internal: `tsk --name-agent <pane> <name>`, the detached helper `tsk dispatch` starts to
+    /// Internal: `sheeptsk --name-agent <pane> <name>`, the detached helper `sheeptsk dispatch` starts to
     /// name its agent once Herdr detects it.
     NameAgent,
     GlobalHelp,
@@ -39,7 +39,7 @@ pub enum Surface {
 /// The internal flag of the detached agent-naming helper.
 pub const NAME_AGENT_FLAG: &str = "--name-agent";
 
-/// The store `tsk capture` opens, from the arguments after `capture`: `--state-dir <dir>`
+/// The store `sheeptsk capture` opens, from the arguments after `capture`: `--state-dir <dir>`
 /// or `--state-dir=<dir>`, else `None` for the default. Any other argument is refused with
 /// the reason.
 pub fn capture_state_dir<S: AsRef<str>>(
@@ -150,26 +150,26 @@ mod tests {
 
     #[test]
     fn add_dash_t_capture_stays_add() {
-        assert_eq!(route(["tsk", "add", "-t", "capture"], None), Surface::Add);
+        assert_eq!(route(["sheeptsk", "add", "-t", "capture"], None), Surface::Add);
     }
 
     #[test]
     fn tokens_after_add_do_not_select_a_surface() {
         assert_eq!(
-            route(["tsk", "add", "-t", "--find-board-pane"], None),
+            route(["sheeptsk", "add", "-t", "--find-board-pane"], None),
             Surface::Add
         );
     }
 
     #[test]
     fn unknown_positional_is_usage() {
-        assert_eq!(route(["tsk", "foo"], None), Surface::Usage);
+        assert_eq!(route(["sheeptsk", "foo"], None), Surface::Usage);
     }
 
     #[test]
     fn unknown_pre_positional_flag_is_usage_even_with_capture_env() {
         assert_eq!(
-            route(["tsk", "--something"], Some("capture")),
+            route(["sheeptsk", "--something"], Some("capture")),
             Surface::Usage
         );
     }
@@ -177,7 +177,7 @@ mod tests {
     #[test]
     fn find_board_pane_with_extra_argument_is_usage() {
         assert_eq!(
-            route(["tsk", "--find-board-pane", "extra"], None),
+            route(["sheeptsk", "--find-board-pane", "extra"], None),
             Surface::Usage
         );
     }
@@ -185,16 +185,16 @@ mod tests {
     #[test]
     fn name_agent_is_a_hidden_surface_taking_exactly_a_pane_and_a_name() {
         assert_eq!(
-            route(["tsk", "--name-agent", "p1", "t12-claude"], None),
+            route(["sheeptsk", "--name-agent", "p1", "t12-claude"], None),
             Surface::NameAgent
         );
-        assert_eq!(route(["tsk", "--name-agent", "p1"], None), Surface::Usage);
+        assert_eq!(route(["sheeptsk", "--name-agent", "p1"], None), Surface::Usage);
         assert_eq!(
-            route(["tsk", "--name-agent", "p1", "t12-claude", "x"], None),
+            route(["sheeptsk", "--name-agent", "p1", "t12-claude", "x"], None),
             Surface::Usage
         );
         assert_eq!(
-            route(["tsk", "add", "--name-agent", "p1", "t12-claude"], None),
+            route(["sheeptsk", "add", "--name-agent", "p1", "t12-claude"], None),
             Surface::Add
         );
     }
@@ -202,11 +202,11 @@ mod tests {
     #[test]
     fn find_board_tab_is_a_hidden_global_surface() {
         assert_eq!(
-            route(["tsk", "--find-board-tab"], Some("capture")),
+            route(["sheeptsk", "--find-board-tab"], Some("capture")),
             Surface::FindBoardTab
         );
         assert_eq!(
-            route(["tsk", "--find-board-tab", "extra"], None),
+            route(["sheeptsk", "--find-board-tab", "extra"], None),
             Surface::Usage
         );
     }
@@ -240,13 +240,13 @@ mod tests {
 
     #[test]
     fn subcommand_wins_over_capture_env() {
-        assert_eq!(route(["tsk", "add"], Some("capture")), Surface::Add);
+        assert_eq!(route(["sheeptsk", "add"], Some("capture")), Surface::Add);
     }
 
     #[test]
     fn steps_positional_selects_steps_surface() {
         assert_eq!(
-            route(["tsk", "steps", "id", "toggle", "abc"], None),
+            route(["sheeptsk", "steps", "id", "toggle", "abc"], None),
             Surface::Steps
         );
     }
@@ -254,7 +254,7 @@ mod tests {
     #[test]
     fn checks_positional_selects_checks_surface() {
         assert_eq!(
-            route(["tsk", "checks", "T12", "set", "1", "passed"], None),
+            route(["sheeptsk", "checks", "T12", "set", "1", "passed"], None),
             Surface::Checks
         );
     }
@@ -262,7 +262,7 @@ mod tests {
     #[test]
     fn trash_positional_selects_trash_surface() {
         assert_eq!(
-            route(["tsk", "trash", "restore", "T3"], None),
+            route(["sheeptsk", "trash", "restore", "T3"], None),
             Surface::Trash
         );
     }
@@ -270,54 +270,54 @@ mod tests {
     #[test]
     fn status_positional_selects_status_surface() {
         assert_eq!(
-            route(["tsk", "status", "T3", "started"], None),
+            route(["sheeptsk", "status", "T3", "started"], None),
             Surface::Status
         );
     }
 
     #[test]
     fn reply_positional_selects_reply_surface() {
-        assert_eq!(route(["tsk", "reply", "T3", "yes"], None), Surface::Reply);
+        assert_eq!(route(["sheeptsk", "reply", "T3", "yes"], None), Surface::Reply);
     }
 
     #[test]
     fn clean_positional_selects_clean_surface() {
-        assert_eq!(route(["tsk", "clean", "T3"], None), Surface::Clean);
+        assert_eq!(route(["sheeptsk", "clean", "T3"], None), Surface::Clean);
     }
 
     #[test]
     fn edit_positional_selects_edit_surface() {
         assert_eq!(
-            route(["tsk", "edit", "T3", "--title", "new"], None),
+            route(["sheeptsk", "edit", "T3", "--title", "new"], None),
             Surface::Edit
         );
     }
 
     #[test]
     fn capture_env_selects_capture_without_subcommand() {
-        assert_eq!(route(["tsk"], Some("capture")), Surface::Capture);
+        assert_eq!(route(["sheeptsk"], Some("capture")), Surface::Capture);
     }
 
     #[test]
     fn no_args_selects_board() {
-        assert_eq!(route(["tsk"], None), Surface::Board);
+        assert_eq!(route(["sheeptsk"], None), Surface::Board);
     }
 
     #[test]
     fn guide_selects_guide_surface() {
-        assert_eq!(route(["tsk", "guide"], None), Surface::Guide);
+        assert_eq!(route(["sheeptsk", "guide"], None), Surface::Guide);
     }
 
     #[test]
     fn update_selects_update_surface() {
-        assert_eq!(route(["tsk", "update"], None), Surface::Update);
+        assert_eq!(route(["sheeptsk", "update"], None), Surface::Update);
     }
 
     #[test]
     fn help_and_version_are_global_surfaces() {
-        assert_eq!(route(["tsk", "help", "add"], None), Surface::Help);
-        assert_eq!(route(["tsk", "--version"], None), Surface::Version);
-        assert_eq!(route(["tsk", "-V"], None), Surface::Version);
-        assert_eq!(route(["tsk", "add", "--version"], None), Surface::Add);
+        assert_eq!(route(["sheeptsk", "help", "add"], None), Surface::Help);
+        assert_eq!(route(["sheeptsk", "--version"], None), Surface::Version);
+        assert_eq!(route(["sheeptsk", "-V"], None), Surface::Version);
+        assert_eq!(route(["sheeptsk", "add", "--version"], None), Surface::Add);
     }
 }

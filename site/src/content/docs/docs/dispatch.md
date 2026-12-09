@@ -3,7 +3,7 @@ title: Dispatch
 description: Hand a task to an agent in its own worktree and a Herdr workspace or Rex tab, then merge and clean up.
 ---
 
-Dispatch hands a task to a coding agent. The agent gets its own Git branch, worktree, and a Herdr workspace or Rex tab. When you complete the task, tsk tidies them up.
+Dispatch hands a task to a coding agent. The agent gets its own Git branch, worktree, and a Herdr workspace or Rex tab. When you complete the task, sheeptsk tidies them up.
 
 Dispatch needs [Herdr](/docs/install/#add-to-herdr) or [Rex](/docs/install/#add-to-rex), a task in a project that is a Git repository, and an agent assignee. Assigning works everywhere. On Windows, dispatch is a [preview](#windows-preview).
 
@@ -17,7 +17,7 @@ An assignee says who does the task: an agent profile from [`config.toml`](/docs/
 | Palette | **set assignee** |
 | Quick-add | `!a name` ([capture](/docs/capture/)) |
 | Task page | The **Assignee** field, or the footer's `@name` |
-| CLI | `tsk add --assignee`, `tsk edit --assignee` ([CLI](/docs/cli/#edit)) |
+| CLI | `sheeptsk add --assignee`, `sheeptsk edit --assignee` ([CLI](/docs/cli/#edit)) |
 
 With tasks marked, one choice assigns the whole set, and one `ctrl+u` undoes it. Rows never show the assignee. The peek and task page footers show it as `@claude`.
 
@@ -48,18 +48,18 @@ The picker lists every person ever assigned, so a typo stays. In the picker, sel
 
 ## Dispatch
 
-Start an assigned task to dispatch it: `ctrl+s`, palette **set status: started**, or [`tsk status T12 started`](/docs/cli/#status). A dispatch:
+Start an assigned task to dispatch it: `ctrl+s`, palette **set status: started**, or [`sheeptsk status T12 started`](/docs/cli/#status). A dispatch:
 
 1. creates a branch and worktree from the task's [base branch](#base-branch),
 2. opens a Herdr workspace in the worktree, or in Rex a tab there, in the session you dispatch from,
 3. runs the assignee's profile command there,
 4. records the dispatch on the task and sets it to started, in one save.
 
-If the launch fails, the task stays unstarted with no dispatch, and the status row says why. tsk removes the worktree, workspace, and new branch that launch created. A worktree with changes stays, but its workspace or tab still closes. The message names anything left. A started task with a live dispatch shows `◉` instead of `●`.
+If the launch fails, the task stays unstarted with no dispatch, and the status row says why. sheeptsk removes the worktree, workspace, and new branch that launch created. A worktree with changes stays, but its workspace or tab still closes. The message names anything left. A started task with a live dispatch shows `◉` instead of `●`.
 
 If Rex answers without naming the tab it opened, the worktree and branch stay, since the agent may run there. Check the session before you dispatch again.
 
-The agent's instructions come from the profile's prompt. Without one, a default prompt asks it to open a pull request into the base and set the task to review. A profile's `prompt_append` adds your own lines to the default, and a project's settings can add more and name who gets the review. See [prompt and placeholders](/docs/storage/#prompt-and-placeholders) and [project settings](/docs/storage/#project-settings). `tsk dispatch T12 --show-prompt` prints what an agent would get.
+The agent's instructions come from the profile's prompt. Without one, a default prompt asks it to open a pull request into the base and set the task to review. A profile's `prompt_append` adds your own lines to the default, and a project's settings can add more and name who gets the review. See [prompt and placeholders](/docs/storage/#prompt-and-placeholders) and [project settings](/docs/storage/#project-settings). `sheeptsk dispatch T12 --show-prompt` prints what an agent would get.
 
 `ctrl+u` right after a dispatch undoes the start only. The agent keeps running in its worktree, and the status row says so:
 
@@ -87,19 +87,19 @@ Names come from the task number and title. For T12 `Fix login timeout`, assigned
 
 | Name | Value |
 | --- | --- |
-| Branch | `tsk/t12-fix-login-timeout` |
-| Worktree directory | `tsk-t12-fix-login-timeout` |
+| Branch | `sheeptsk/t12-fix-login-timeout` |
+| Worktree directory | `sheeptsk-t12-fix-login-timeout` |
 | Herdr workspace | `T12 Fix login timeout` |
 | Herdr agent, Rex tab and its pane | `t12-claude` |
 
 - The title part keeps whole words within 30 characters.
 - The worktree directory keeps only ASCII letters and digits.
-- When a name is taken, tsk appends `-2`, `-3`, and so on.
-- The worktree goes under `<worktrees>/<repo>/`, such as `~/.tsk/worktrees/app/tsk-t12-fix-login-timeout`. `<worktrees>` is the `worktrees` folder in the [state directory](/docs/storage/#location), or the folder set in [`[dispatch]`](/docs/storage/#worktree-location).
-- tsk names the agent once Herdr detects it, so `herdr agent get t12-claude` finds it. If Herdr detects no agent within 30 seconds, it stays unnamed.
-- In Rex, the tab opens in the session you dispatch from, without taking focus. The tab and its pane carry the agent name from the start. tsk finds the agent by its pane name, so renaming the tab is safe.
+- When a name is taken, sheeptsk appends `-2`, `-3`, and so on.
+- The worktree goes under `<worktrees>/<repo>/`, such as `~/.tsk/worktrees/app/sheeptsk-t12-fix-login-timeout`. `<worktrees>` is the `worktrees` folder in the [state directory](/docs/storage/#location), or the folder set in [`[dispatch]`](/docs/storage/#worktree-location).
+- sheeptsk names the agent once Herdr detects it, so `herdr agent get t12-claude` finds it. If Herdr detects no agent within 30 seconds, it stays unnamed.
+- In Rex, the tab opens in the session you dispatch from, without taking focus. The tab and its pane carry the agent name from the start. sheeptsk finds the agent by its pane name, so renaming the tab is safe.
 - In Rex, the pane stays open after the agent exits, so an error it printed stays readable. Cleanup closes the tab, never the session.
-- A Rex dispatch made before tabs keeps its own session: tsk checks and relaunches into that whole session. Cleanup closes that session only while it holds one tab with the task's agent and no other task's pane. Otherwise it closes nothing: close the session yourself once its work is done, and cleanup finishes.
+- A Rex dispatch made before tabs keeps its own session: sheeptsk checks and relaunches into that whole session. Cleanup closes that session only while it holds one tab with the task's agent and no other task's pane. Otherwise it closes nothing: close the session yourself once its work is done, and cleanup finishes.
 
 The task page shows the worktree, the branch, and where the dispatch started, such as `from origin/main @ 3333b79`.
 
@@ -108,10 +108,10 @@ The task page shows the worktree, the branch, and where the dispatch started, su
 A dispatch starts from the task's base branch, or from the repository's default branch (`origin/HEAD`) when none is set. It never starts from whatever your board or terminal has checked out.
 
 - A local branch that tracks a remote starts from the remote branch.
-- tsk fetches the remote first, unless it fetched it in the last 60 seconds.
+- sheeptsk fetches the remote first, unless it fetched it in the last 60 seconds.
 - Offline, it starts from the local copy and says so.
 
-Set a base with palette **set base**, the task page's `⎇` footer or **Base** field, or `!b branch` in [quick-add](/docs/capture/). From the CLI, use `tsk add --base` or `tsk edit --base`. With tasks marked, one choice sets the whole set as one undo step.
+Set a base with palette **set base**, the task page's `⎇` footer or **Base** field, or `!b branch` in [quick-add](/docs/capture/). From the CLI, use `sheeptsk add --base` or `sheeptsk edit --base`. With tasks marked, one choice sets the whole set as one undo step.
 
 A base must be an existing branch, not a tag or commit. Starting never asks for one.
 
@@ -148,7 +148,7 @@ Starting a dispatched task whose agent is gone opens a card. The agent is gone w
 ▸ y  relaunch @claude in the same worktree · start T12
   n  start T12 · don't relaunch @claude
 
-worktree  ~/.tsk/worktrees/app/tsk-t12-fix-login-timeout
+worktree  ~/.tsk/worktrees/app/sheeptsk-t12-fix-login-timeout
 
                                         esc cancel
 ```
@@ -192,8 +192,8 @@ PR #42 is still open:
   y  don't merge · mark done · remove worktree and agent pane · keep the branch and the PR open
   n  don't merge · mark done · keep everything
 
-worktree  ~/.tsk/worktrees/app/tsk-t12-fix-login-timeout
-branch    tsk/t12-fix-login-timeout
+worktree  ~/.tsk/worktrees/app/sheeptsk-t12-fix-login-timeout
+branch    sheeptsk/t12-fix-login-timeout
 
                                                      esc cancel
 ```
@@ -228,7 +228,7 @@ Cleanup closes the dispatch's Herdr workspace or Rex tab and removes its worktre
 - A squash or rebase merge leaves no Git ancestry, so with `gh` logged in, cleanup asks GitHub. It deletes the branch only when the pull request merged into the recorded base and its head is exactly the local branch tip.
 - Otherwise it keeps the branch and says why: not merged, fetch failed, base gone, or branch checked out elsewhere.
 
-Cleanup never touches uncommitted changes, the project root, or any path other than the recorded worktree. tsk never deletes remote branches. The task keeps its dispatch record, marked cleaned. From a script, use [`tsk clean`](/docs/cli/#clean).
+Cleanup never touches uncommitted changes, the project root, or any path other than the recorded worktree. sheeptsk never deletes remote branches. The task keeps its dispatch record, marked cleaned. From a script, use [`sheeptsk clean`](/docs/cli/#clean).
 
 ### A marked set
 
@@ -260,17 +260,17 @@ The method comes from [`[merge]` in `config.toml`](/docs/storage/#configuration)
 
 - It merges only when the pull request's head is exactly the local branch tip.
 - Branch protection, required checks, and reviews apply as on GitHub.
-- tsk then asks GitHub again and goes on only when the pull request shows merged. A merge queue that only accepted it changes nothing: `PR #42 is queued, not merged yet · nothing changed`.
+- sheeptsk then asks GitHub again and goes on only when the pull request shows merged. A merge queue that only accepted it changes nothing: `PR #42 is queued, not merged yet · nothing changed`.
 - On success the task is marked done and cleaned as with `y`. The outcome says whether GitHub deleted the remote branch.
 - When the merge fails, nothing changes, and the card shows gh's reason.
 
-Quitting waits for a running merge. On a marked set, `m` merges each open pull request in turn, and one failure never stops the others. From a script, use [`tsk status T12 done --merge`](/docs/cli/#status).
+Quitting waits for a running merge. On a marked set, `m` merges each open pull request in turn, and one failure never stops the others. From a script, use [`sheeptsk status T12 done --merge`](/docs/cli/#status).
 
 ## Windows (preview)
 
 Herdr on Windows is a preview, and so is dispatch there. Rex [does not run on Windows](/docs/install/#rex-setup-details).
 
-- A profile's `command` must find an `.exe` or a PowerShell script. A batch file (`.cmd`, `.bat`) is refused, because cmd.exe could run task text as commands. Dispatch refuses it with `agent-config` before it creates anything. When tsk cannot see where the command leads, the workspace opens and its pane refuses instead.
+- A profile's `command` must find an `.exe` or a PowerShell script. A batch file (`.cmd`, `.bat`) is refused, because cmd.exe could run task text as commands. Dispatch refuses it with `agent-config` before it creates anything. When sheeptsk cannot see where the command leads, the workspace opens and its pane refuses instead.
 - A PowerShell script works as a shim that hands its arguments to a program, like the `.ps1` files npm installs. A script that reads `$args` itself sees the arguments escaped.
 - The [state directory](/docs/storage/#location) must not contain `$`, `` ` ``, `%`, `"`, or `!`. Dispatch refuses one that does.
 - If Git's `core.longpaths` is off, each dispatch says so. Turn it on with `git config --global core.longpaths true`.

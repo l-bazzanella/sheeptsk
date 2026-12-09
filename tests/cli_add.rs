@@ -7,9 +7,9 @@ use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Mutex, MutexGuard, OnceLock};
 use std::time::{SystemTime, UNIX_EPOCH};
 
-use tsk_tui::cli::{parser, run_with};
-use tsk_tui::domain::{DomainState, HumanStatus, ProvenanceOrigin, TaskScope};
-use tsk_tui::store::TaskStore;
+use sheeptsk_tui::cli::{parser, run_with};
+use sheeptsk_tui::domain::{DomainState, HumanStatus, ProvenanceOrigin, TaskScope};
+use sheeptsk_tui::store::TaskStore;
 
 static TEMP_SEQ: AtomicU64 = AtomicU64::new(0);
 static ENV_LOCK: OnceLock<Mutex<()>> = OnceLock::new();
@@ -27,12 +27,12 @@ fn temp_state_dir(label: &str) -> PathBuf {
         .expect("clock after epoch")
         .as_nanos();
     let seq = TEMP_SEQ.fetch_add(1, Ordering::Relaxed);
-    let dir = std::env::temp_dir().join(format!("tsk-cli-add-{label}-{nanos}-{seq}"));
+    let dir = std::env::temp_dir().join(format!("sheeptsk-cli-add-{label}-{nanos}-{seq}"));
     std::fs::create_dir_all(&dir).expect("create state directory");
     dir
 }
 
-fn add(args: &[String], stdin_is_tty: bool) -> tsk_tui::cli::CliOutput {
+fn add(args: &[String], stdin_is_tty: bool) -> sheeptsk_tui::cli::CliOutput {
     run_with(args, Cursor::new(Vec::<u8>::new()), stdin_is_tty)
 }
 
@@ -61,7 +61,7 @@ fn write_agents(dir: &std::path::Path) {
 }
 
 fn init_git_project(path: &std::path::Path) {
-    tsk_tui::git_base::stretch_default_deadlines_for_tests();
+    sheeptsk_tui::git_base::stretch_default_deadlines_for_tests();
     std::fs::create_dir_all(path).expect("create project");
     for args in [
         &["init", "-q", "-b", "main"][..],
@@ -105,7 +105,7 @@ fn add_base_validates_against_the_resolved_task_project_and_persists() {
 
     let output = add(
         &[
-            "tsk".into(),
+            "sheeptsk".into(),
             "add".into(),
             "--state-dir".into(),
             state_dir_arg(&dir),
@@ -128,7 +128,7 @@ fn add_base_validates_against_the_resolved_task_project_and_persists() {
 
     let unknown = add(
         &[
-            "tsk".into(),
+            "sheeptsk".into(),
             "add".into(),
             "--state-dir".into(),
             state_dir_arg(&dir),
@@ -147,7 +147,7 @@ fn add_base_validates_against_the_resolved_task_project_and_persists() {
 
     let desk = add(
         &[
-            "tsk".into(),
+            "sheeptsk".into(),
             "add".into(),
             "--state-dir".into(),
             state_dir_arg(&dir),
@@ -172,7 +172,7 @@ fn add_assignee_flag_and_json_plan_follow_the_name_rule_and_round_trip() {
     write_agents(&dir);
     let output = add(
         &[
-            "tsk".into(),
+            "sheeptsk".into(),
             "add".into(),
             "--state-dir".into(),
             state_dir_arg(&dir),
@@ -200,7 +200,7 @@ fn add_assignee_flag_and_json_plan_follow_the_name_rule_and_round_trip() {
     std::fs::write(&plan, r#"[{"title":"planned","assignee":"reviewer"}]"#).expect("write plan");
     let planned = add(
         &[
-            "tsk".into(),
+            "sheeptsk".into(),
             "add".into(),
             "--state-dir".into(),
             state_dir_arg(&dir),
@@ -220,7 +220,7 @@ fn add_assignee_flag_and_json_plan_follow_the_name_rule_and_round_trip() {
     // Any other name is a person, said out loud so a mistyped profile is caught.
     let person = add(
         &[
-            "tsk".into(),
+            "sheeptsk".into(),
             "add".into(),
             "--state-dir".into(),
             state_dir_arg(&dir),
@@ -243,12 +243,12 @@ fn add_assignee_flag_and_json_plan_follow_the_name_rule_and_round_trip() {
         .find(|task| task.title == "for dana")
         .expect("dana");
     assert_eq!(dana.assignee.as_deref(), Some("dana"));
-    assert_eq!(dana.assignee_kind, tsk_tui::domain::AssigneeKind::Person);
+    assert_eq!(dana.assignee_kind, sheeptsk_tui::domain::AssigneeKind::Person);
 
     // `me` is you: no person line, stored as `you`.
     let mine = add(
         &[
-            "tsk".into(),
+            "sheeptsk".into(),
             "add".into(),
             "--state-dir".into(),
             state_dir_arg(&dir),
@@ -274,7 +274,7 @@ fn add_does_not_seed_agent_profiles() {
     let dir = temp_state_dir("no-agent-seed");
     let output = add(
         &[
-            "tsk".into(),
+            "sheeptsk".into(),
             "add".into(),
             "--state-dir".into(),
             state_dir_arg(&dir),
@@ -302,7 +302,7 @@ fn malformed_agent_profiles_are_lazy_and_assignment_is_a_usage_error() {
 
     let ordinary = add(
         &[
-            "tsk".into(),
+            "sheeptsk".into(),
             "add".into(),
             "--state-dir".into(),
             state_dir_arg(&dir),
@@ -315,7 +315,7 @@ fn malformed_agent_profiles_are_lazy_and_assignment_is_a_usage_error() {
 
     let assigned = add(
         &[
-            "tsk".into(),
+            "sheeptsk".into(),
             "add".into(),
             "--state-dir".into(),
             state_dir_arg(&dir),
@@ -349,7 +349,7 @@ fn json_plan_unknown_assignee_is_a_person() {
 
     let output = add(
         &[
-            "tsk".into(),
+            "sheeptsk".into(),
             "add".into(),
             "--state-dir".into(),
             state_dir_arg(&dir),
@@ -367,12 +367,12 @@ fn json_plan_unknown_assignee_is_a_person() {
     assert_eq!(state.tasks()[0].assignee.as_deref(), Some("reviewer"));
     assert_eq!(
         state.tasks()[0].assignee_kind,
-        tsk_tui::domain::AssigneeKind::Agent
+        sheeptsk_tui::domain::AssigneeKind::Agent
     );
     assert_eq!(state.tasks()[1].assignee.as_deref(), Some("missing"));
     assert_eq!(
         state.tasks()[1].assignee_kind,
-        tsk_tui::domain::AssigneeKind::Person
+        sheeptsk_tui::domain::AssigneeKind::Person
     );
 
     let _ = std::fs::remove_dir_all(dir);
@@ -392,7 +392,7 @@ fn json_plan_malformed_assignee_values_refuse_per_item() {
 
     let output = add(
         &[
-            "tsk".into(),
+            "sheeptsk".into(),
             "add".into(),
             "--state-dir".into(),
             state_dir_arg(&dir),
@@ -422,7 +422,7 @@ fn add_dedupe_distinguishes_assignees_and_matches_equal_assignees() {
     write_agents(&dir);
     let run = |assignee: Option<&str>| {
         let mut args = vec![
-            "tsk".into(),
+            "sheeptsk".into(),
             "add".into(),
             "--state-dir".into(),
             state_dir_arg(&dir),
@@ -466,7 +466,7 @@ fn add_thread_flag_applies_to_every_item_and_round_trips() {
     let dir = temp_state_dir("thread-flag");
     let output = add(
         &[
-            "tsk".into(),
+            "sheeptsk".into(),
             "add".into(),
             "--state-dir".into(),
             state_dir_arg(&dir),
@@ -495,7 +495,7 @@ fn thread_flag_with_file_is_usage_error_exit_2() {
     std::fs::write(&plan, r#"[{"title":"from file"}]"#).expect("write plan");
     let output = add(
         &[
-            "tsk".into(),
+            "sheeptsk".into(),
             "add".into(),
             "--state-dir".into(),
             state_dir_arg(&dir),
@@ -526,7 +526,7 @@ fn thread_flag_ignores_piped_plan_and_creates_only_flag_task() {
     let dir = temp_state_dir("thread-stdin-plan");
     let output = run_with(
         [
-            "tsk",
+            "sheeptsk",
             "add",
             "--state-dir",
             &state_dir_arg(&dir),
@@ -562,7 +562,7 @@ fn plan_item_thread_applies_per_item() {
     .expect("write plan");
     let output = add(
         &[
-            "tsk".into(),
+            "sheeptsk".into(),
             "add".into(),
             "--state-dir".into(),
             state_dir_arg(&dir),
@@ -580,7 +580,7 @@ fn plan_item_thread_applies_per_item() {
 
     let stdin_dir = temp_state_dir("plan-item-thread-stdin");
     let stdin = run_with(
-        ["tsk", "add", "--state-dir", &state_dir_arg(&stdin_dir)],
+        ["sheeptsk", "add", "--state-dir", &state_dir_arg(&stdin_dir)],
         Cursor::new(r#"[{"title":"threaded from stdin","thread":"ops"}]"#),
         false,
     );
@@ -607,7 +607,7 @@ fn plan_with_utf8_byte_order_mark_parses_from_file_and_stdin() {
     std::fs::write(&plan, "\u{feff}[{\"title\":\"bom from file\"}]").expect("write plan");
     let output = add(
         &[
-            "tsk".into(),
+            "sheeptsk".into(),
             "add".into(),
             "--state-dir".into(),
             state_dir_arg(&dir),
@@ -619,7 +619,7 @@ fn plan_with_utf8_byte_order_mark_parses_from_file_and_stdin() {
     assert_eq!(output.code, 0, "{}", output.stderr);
 
     let stdin = run_with(
-        ["tsk", "add", "--state-dir", &state_dir_arg(&dir)],
+        ["sheeptsk", "add", "--state-dir", &state_dir_arg(&dir)],
         Cursor::new("\u{feff}[{\"title\":\"bom from stdin\"}]"),
         false,
     );
@@ -642,7 +642,7 @@ fn invalid_thread_flag_is_usage_error_exit_2_nothing_persisted() {
     let dir = temp_state_dir("invalid-thread-flag");
     let output = add(
         &[
-            "tsk".into(),
+            "sheeptsk".into(),
             "add".into(),
             "--state-dir".into(),
             state_dir_arg(&dir),
@@ -672,7 +672,7 @@ fn invalid_plan_item_thread_fails_item_exit_1_others_persist() {
     let dir = temp_state_dir("invalid-plan-thread");
     let output = run_with(
         [
-            "tsk",
+            "sheeptsk",
             "add",
             "--state-dir",
             &state_dir_arg(&dir),
@@ -705,7 +705,7 @@ fn idempotency_key_includes_thread_both_directions() {
     let threaded_first_dir = temp_state_dir("thread-idempotency-threaded-first");
     let threaded_first = add(
         &[
-            "tsk".into(),
+            "sheeptsk".into(),
             "add".into(),
             "--state-dir".into(),
             state_dir_arg(&threaded_first_dir),
@@ -720,7 +720,7 @@ fn idempotency_key_includes_thread_both_directions() {
     assert_eq!(threaded_first.code, 0);
     let unthreaded_second = add(
         &[
-            "tsk".into(),
+            "sheeptsk".into(),
             "add".into(),
             "--state-dir".into(),
             state_dir_arg(&threaded_first_dir),
@@ -743,7 +743,7 @@ fn idempotency_key_includes_thread_both_directions() {
     let unthreaded_first_dir = temp_state_dir("thread-idempotency-unthreaded-first");
     let unthreaded_first = add(
         &[
-            "tsk".into(),
+            "sheeptsk".into(),
             "add".into(),
             "--state-dir".into(),
             state_dir_arg(&unthreaded_first_dir),
@@ -756,7 +756,7 @@ fn idempotency_key_includes_thread_both_directions() {
     assert_eq!(unthreaded_first.code, 0);
     let threaded_second = add(
         &[
-            "tsk".into(),
+            "sheeptsk".into(),
             "add".into(),
             "--state-dir".into(),
             state_dir_arg(&unthreaded_first_dir),
@@ -771,7 +771,7 @@ fn idempotency_key_includes_thread_both_directions() {
     assert_eq!(threaded_second.code, 0);
     let normalized_duplicate = add(
         &[
-            "tsk".into(),
+            "sheeptsk".into(),
             "add".into(),
             "--state-dir".into(),
             state_dir_arg(&unthreaded_first_dir),
@@ -797,7 +797,7 @@ fn idempotency_key_includes_thread_both_directions() {
     let plan_dir = temp_state_dir("thread-plan-idempotency");
     let plan = run_with(
         [
-            "tsk",
+            "sheeptsk",
             "add",
             "--state-dir",
             &state_dir_arg(&plan_dir),
@@ -861,7 +861,7 @@ fn flag_add_creates_ready_task_and_prints_added_title() {
     let dir = temp_state_dir("flag");
     let output = add(
         &[
-            "tsk".into(),
+            "sheeptsk".into(),
             "add".into(),
             "--state-dir".into(),
             state_dir_arg(&dir),
@@ -891,7 +891,7 @@ fn flag_add_existing_trimmed_title_and_scope_is_a_successful_noop() {
     let dir = temp_state_dir("flag-existing");
     let first = add(
         &[
-            "tsk".into(),
+            "sheeptsk".into(),
             "add".into(),
             "--state-dir".into(),
             state_dir_arg(&dir),
@@ -922,7 +922,7 @@ fn flag_add_existing_trimmed_title_and_scope_is_a_successful_noop() {
 
     let duplicate = add(
         &[
-            "tsk".into(),
+            "sheeptsk".into(),
             "add".into(),
             "--state-dir".into(),
             state_dir_arg(&dir),
@@ -981,7 +981,7 @@ fn flag_add_ignores_soft_deleted_title_and_scope_matches() {
 
     let output = add(
         &[
-            "tsk".into(),
+            "sheeptsk".into(),
             "add".into(),
             "--state-dir".into(),
             state_dir_arg(&dir),
@@ -1007,12 +1007,12 @@ fn flag_add_with_a_seeded_notice_title_creates_an_ordinary_task() {
     let _env = env_lock();
     let dir = temp_state_dir("flag-notice-title");
     let store = task_store(&dir);
-    assert_eq!(tsk_tui::guides::seed_on_open(&store), Ok(4));
-    let notice_title = tsk_tui::guides::CATALOG[0].title;
+    assert_eq!(sheeptsk_tui::guides::seed_on_open(&store), Ok(4));
+    let notice_title = sheeptsk_tui::guides::CATALOG[0].title;
 
     let output = add(
         &[
-            "tsk".into(),
+            "sheeptsk".into(),
             "add".into(),
             "--state-dir".into(),
             state_dir_arg(&dir),
@@ -1050,12 +1050,12 @@ fn plan_add_with_a_seeded_notice_title_creates_an_ordinary_task() {
     let _env = env_lock();
     let dir = temp_state_dir("plan-notice-title");
     let store = task_store(&dir);
-    assert_eq!(tsk_tui::guides::seed_on_open(&store), Ok(4));
-    let notice_title = tsk_tui::guides::CATALOG[0].title;
+    assert_eq!(sheeptsk_tui::guides::seed_on_open(&store), Ok(4));
+    let notice_title = sheeptsk_tui::guides::CATALOG[0].title;
 
     let plan = run_with(
         [
-            "tsk",
+            "sheeptsk",
             "add",
             "--state-dir",
             &state_dir_arg(&dir),
@@ -1102,7 +1102,7 @@ fn flag_add_does_not_read_piped_stdin() {
     let dir = temp_state_dir("piped-stdin");
     let output = run_with(
         [
-            "tsk",
+            "sheeptsk",
             "add",
             "--state-dir",
             &state_dir_arg(&dir),
@@ -1124,7 +1124,7 @@ fn flag_add_keeps_non_whitespace_notes_and_drops_whitespace_notes() {
     let notes_dir = temp_state_dir("notes");
     let notes_output = add(
         &[
-            "tsk".into(),
+            "sheeptsk".into(),
             "add".into(),
             "--state-dir".into(),
             state_dir_arg(&notes_dir),
@@ -1146,7 +1146,7 @@ fn flag_add_keeps_non_whitespace_notes_and_drops_whitespace_notes() {
     let blank_dir = temp_state_dir("blank-notes");
     let blank_output = add(
         &[
-            "tsk".into(),
+            "sheeptsk".into(),
             "add".into(),
             "--state-dir".into(),
             state_dir_arg(&blank_dir),
@@ -1175,7 +1175,7 @@ fn flag_add_refuses_an_unknown_project_without_persisting() {
     let dir = temp_state_dir("unknown-project");
     let output = add(
         &[
-            "tsk".into(),
+            "sheeptsk".into(),
             "add".into(),
             "--state-dir".into(),
             state_dir_arg(&dir),
@@ -1191,7 +1191,7 @@ fn flag_add_refuses_an_unknown_project_without_persisting() {
     assert!(output.stdout.is_empty());
     assert_eq!(
         output.stderr,
-        "tsk add: unknown-project: project atlss is not on the board\n"
+        "sheeptsk add: unknown-project: project atlss is not on the board\n"
     );
     assert!(task_store(&dir)
         .load()
@@ -1207,7 +1207,7 @@ fn flag_add_resolves_global_and_project_basename_scopes() {
     let global_dir = temp_state_dir("global");
     let global_output = add(
         &[
-            "tsk".into(),
+            "sheeptsk".into(),
             "add".into(),
             "--state-dir".into(),
             state_dir_arg(&global_dir),
@@ -1240,7 +1240,7 @@ fn flag_add_resolves_global_and_project_basename_scopes() {
     store.save(&seeded).expect("save seed");
     let project_output = add(
         &[
-            "tsk".into(),
+            "sheeptsk".into(),
             "add".into(),
             "--state-dir".into(),
             state_dir_arg(&project_dir),
@@ -1283,7 +1283,7 @@ fn flag_add_uses_the_invocation_default_scope() {
 
     let output = add(
         &[
-            "tsk".into(),
+            "sheeptsk".into(),
             "add".into(),
             "--state-dir".into(),
             state_dir_arg(&dir),
@@ -1335,7 +1335,7 @@ fn flag_add_outside_git_defaults_to_desk() {
 
     let output = add(
         &[
-            "tsk".into(),
+            "sheeptsk".into(),
             "add".into(),
             "--state-dir".into(),
             state_dir_arg(&dir),
@@ -1372,7 +1372,7 @@ fn flag_add_requires_a_title() {
     let dir = temp_state_dir("missing-title");
     let output = add(
         &[
-            "tsk".into(),
+            "sheeptsk".into(),
             "add".into(),
             "--state-dir".into(),
             state_dir_arg(&dir),
@@ -1397,7 +1397,7 @@ fn flag_add_refuses_empty_and_control_character_titles() {
     let empty_dir = temp_state_dir("empty-title");
     let empty = add(
         &[
-            "tsk".into(),
+            "sheeptsk".into(),
             "add".into(),
             "--state-dir".into(),
             state_dir_arg(&empty_dir),
@@ -1417,7 +1417,7 @@ fn flag_add_refuses_empty_and_control_character_titles() {
     let invalid_dir = temp_state_dir("invalid-title");
     let invalid = add(
         &[
-            "tsk".into(),
+            "sheeptsk".into(),
             "add".into(),
             "--state-dir".into(),
             state_dir_arg(&invalid_dir),
@@ -1438,7 +1438,7 @@ fn flag_add_refuses_empty_and_control_character_titles() {
     let end_control_dir = temp_state_dir("end-control-title");
     let end_control = add(
         &[
-            "tsk".into(),
+            "sheeptsk".into(),
             "add".into(),
             "--state-dir".into(),
             state_dir_arg(&end_control_dir),
@@ -1459,7 +1459,7 @@ fn flag_add_refuses_empty_and_control_character_titles() {
     let whitespace_dir = temp_state_dir("whitespace-title");
     let whitespace = add(
         &[
-            "tsk".into(),
+            "sheeptsk".into(),
             "add".into(),
             "--state-dir".into(),
             state_dir_arg(&whitespace_dir),
@@ -1488,7 +1488,7 @@ fn flag_add_rejects_global_with_project() {
     let dir = temp_state_dir("global-project");
     let output = add(
         &[
-            "tsk".into(),
+            "sheeptsk".into(),
             "add".into(),
             "--state-dir".into(),
             state_dir_arg(&dir),
@@ -1518,7 +1518,7 @@ fn add_without_item_flags_on_a_tty_is_usage() {
     let dir = temp_state_dir("tty");
     let output = add(
         &[
-            "tsk".into(),
+            "sheeptsk".into(),
             "add".into(),
             "--state-dir".into(),
             state_dir_arg(&dir),
@@ -1547,7 +1547,7 @@ fn mixed_plan_persists_only_valid_items_exits_1() {
     );
     let output = add(
         &[
-            "tsk".into(),
+            "sheeptsk".into(),
             "add".into(),
             "--state-dir".into(),
             state_dir_arg(&dir),
@@ -1613,7 +1613,7 @@ fn plan_with_only_existing_tasks_is_a_successful_read_only_noop() {
         let _read_only = ReadOnlyDir::new(&dir);
         run_with(
             [
-                "tsk",
+                "sheeptsk",
                 "add",
                 "--state-dir",
                 &state_dir_arg(&dir),
@@ -1668,7 +1668,7 @@ fn mixed_plan_exit_1_preserves_created_and_existing_rows_for_failed_only_retry()
 
     let initial = run_with(
         [
-            "tsk",
+            "sheeptsk",
             "add",
             "--state-dir",
             &state_dir_arg(&dir),
@@ -1695,7 +1695,7 @@ fn mixed_plan_exit_1_preserves_created_and_existing_rows_for_failed_only_retry()
 
     let retry = run_with(
         [
-            "tsk",
+            "sheeptsk",
             "add",
             "--state-dir",
             &state_dir_arg(&dir),
@@ -1763,7 +1763,7 @@ fn plan_marks_earlier_accepted_duplicate_as_existing_and_keeps_scopes_distinct()
     );
     let output = run_with(
         [
-            "tsk",
+            "sheeptsk",
             "add",
             "--state-dir",
             &state_dir_arg(&dir),
@@ -1802,7 +1802,7 @@ fn plan_reads_dash_file_and_piped_stdin_and_allows_empty_array() {
     let dash_dir = temp_state_dir("dash-plan");
     let dash = run_with(
         [
-            "tsk",
+            "sheeptsk",
             "add",
             "--state-dir",
             &state_dir_arg(&dash_dir),
@@ -1824,7 +1824,7 @@ fn plan_reads_dash_file_and_piped_stdin_and_allows_empty_array() {
 
     let piped_dir = temp_state_dir("piped-plan");
     let piped = run_with(
-        ["tsk", "add", "--state-dir", &state_dir_arg(&piped_dir)],
+        ["sheeptsk", "add", "--state-dir", &state_dir_arg(&piped_dir)],
         Cursor::new(r#"[{"title":"from pipe"}]"#),
         false,
     );
@@ -1841,7 +1841,7 @@ fn plan_reads_dash_file_and_piped_stdin_and_allows_empty_array() {
     let empty_dir = temp_state_dir("empty-plan");
     let empty = run_with(
         [
-            "tsk",
+            "sheeptsk",
             "add",
             "--state-dir",
             &state_dir_arg(&empty_dir),
@@ -1873,7 +1873,7 @@ fn plan_usage_errors_persist_nothing_and_do_not_read_mixed_stdin() {
     let object_dir = temp_state_dir("object-plan");
     let object = run_with(
         [
-            "tsk",
+            "sheeptsk",
             "add",
             "--state-dir",
             &state_dir_arg(&object_dir),
@@ -1887,7 +1887,7 @@ fn plan_usage_errors_persist_nothing_and_do_not_read_mixed_stdin() {
     assert!(object.stdout.is_empty());
     let malformed = run_with(
         [
-            "tsk",
+            "sheeptsk",
             "add",
             "--state-dir",
             &state_dir_arg(&object_dir),
@@ -1908,7 +1908,7 @@ fn plan_usage_errors_persist_nothing_and_do_not_read_mixed_stdin() {
     let mixed_dir = temp_state_dir("mixed-plan-flags");
     let mixed = run_with(
         [
-            "tsk",
+            "sheeptsk",
             "add",
             "--state-dir",
             &state_dir_arg(&mixed_dir),
@@ -1948,7 +1948,7 @@ fn plan_projects_and_item_validation_follow_the_contract() {
 
     let output = run_with(
         [
-            "tsk",
+            "sheeptsk",
             "add",
             "--state-dir",
             &state_dir_arg(&dir),
@@ -2001,7 +2001,7 @@ fn plan_unknown_project_refuses_only_that_item_and_persists_valid_siblings() {
     let dir = temp_state_dir("plan-unknown-project");
     let output = run_with(
         [
-            "tsk",
+            "sheeptsk",
             "add",
             "--state-dir",
             &state_dir_arg(&dir),
@@ -2054,7 +2054,7 @@ fn plan_project_string_uses_the_shared_basename_resolver() {
 
     let output = run_with(
         [
-            "tsk",
+            "sheeptsk",
             "add",
             "--state-dir",
             &state_dir_arg(&dir),
@@ -2088,7 +2088,7 @@ fn plan_project_resolution_is_independent_of_item_order() {
     );
     let forward = run_with(
         [
-            "tsk",
+            "sheeptsk",
             "add",
             "--state-dir",
             &state_dir_arg(&forward_dir),
@@ -2122,7 +2122,7 @@ fn plan_project_resolution_is_independent_of_item_order() {
     );
     let reverse = run_with(
         [
-            "tsk",
+            "sheeptsk",
             "add",
             "--state-dir",
             &state_dir_arg(&reverse_dir),
@@ -2168,7 +2168,7 @@ fn flag_add_rejects_flag_like_item_values_without_persisting() {
     ] {
         let dir = temp_state_dir(label);
         let mut args = vec![
-            "tsk".into(),
+            "sheeptsk".into(),
             "add".into(),
             "--state-dir".into(),
             state_dir_arg(&dir),
@@ -2208,7 +2208,7 @@ fn flag_add_equals_forms_allow_dash_leading_values() {
     task_store(&dir).save(&seeded).expect("save project anchor");
     let output = add(
         &[
-            "tsk".into(),
+            "sheeptsk".into(),
             "add".into(),
             "--state-dir".into(),
             state_dir_arg(&dir),
@@ -2244,7 +2244,7 @@ fn flag_add_equals_state_dir_and_file_forms_accept_dash_leading_values() {
     )
     .expect("write dash-leading plan");
     let binary =
-        std::env::var("CARGO_BIN_EXE_tsk").expect("Cargo must provide the tsk binary path");
+        std::env::var("CARGO_BIN_EXE_sheeptsk").expect("Cargo must provide the sheeptsk binary path");
 
     let output = Command::new(binary)
         .current_dir(&cwd)
@@ -2263,7 +2263,7 @@ fn flag_add_equals_state_dir_and_file_forms_accept_dash_leading_values() {
         "equals file task"
     );
 
-    let stdin = parser::parse_flag_add(&["tsk".into(), "add".into(), "--file=-".into()])
+    let stdin = parser::parse_flag_add(&["sheeptsk".into(), "add".into(), "--file=-".into()])
         .expect("parse stdin file marker");
     assert_eq!(stdin.file, Some(PathBuf::from("-")));
 
@@ -2276,11 +2276,11 @@ fn flag_add_rejects_flag_like_state_dir_and_file_values_without_mutating() {
     let cwd = temp_state_dir("flag-like-global-value");
     let state_dir = temp_state_dir("flag-like-global-state");
     let binary =
-        std::env::var("CARGO_BIN_EXE_tsk").expect("Cargo must provide the tsk binary path");
+        std::env::var("CARGO_BIN_EXE_sheeptsk").expect("Cargo must provide the sheeptsk binary path");
 
     let state_dir_output = Command::new(&binary)
         .current_dir(&cwd)
-        .env("TSK_STATE_DIR", &state_dir)
+        .env("SHEEPTSK_STATE_DIR", &state_dir)
         .args(["add", "--state-dir", "--desk", "--title", "junk"])
         .output()
         .expect("run flag-like state-dir value");
@@ -2292,7 +2292,7 @@ fn flag_add_rejects_flag_like_state_dir_and_file_values_without_mutating() {
 
     let file = Command::new(binary)
         .current_dir(&cwd)
-        .env("TSK_STATE_DIR", &state_dir)
+        .env("SHEEPTSK_STATE_DIR", &state_dir)
         .args(["add", "--file", "--desk"])
         .output()
         .expect("run flag-like file value");
@@ -2312,7 +2312,7 @@ fn flag_add_json_reports_created_and_existing_resolved_tasks() {
     std::fs::create_dir(&project).expect("create project directory");
     let project_text = project.to_string_lossy().into_owned();
     let args = [
-        "tsk".into(),
+        "sheeptsk".into(),
         "add".into(),
         "--json".into(),
         "--state-dir".into(),
@@ -2349,7 +2349,7 @@ fn flag_add_json_reports_created_and_existing_resolved_tasks() {
 
     let global = add(
         &[
-            "tsk".into(),
+            "sheeptsk".into(),
             "add".into(),
             "--json".into(),
             "--state-dir".into(),
@@ -2373,7 +2373,7 @@ fn json_created_and_existing_include_number() {
     let _env = env_lock();
     let dir = temp_state_dir("json-number");
     let args = [
-        "tsk".into(),
+        "sheeptsk".into(),
         "add".into(),
         "--json".into(),
         "--desk".into(),
@@ -2406,7 +2406,7 @@ fn plan_created_and_existing_include_number() {
     let run_plan = || {
         run_with(
             [
-                "tsk",
+                "sheeptsk",
                 "add",
                 "--state-dir",
                 &state_dir_arg(&dir),
@@ -2439,7 +2439,7 @@ fn existing_add_does_not_advance_the_counter() {
     let existing = || {
         add(
             &[
-                "tsk".into(),
+                "sheeptsk".into(),
                 "add".into(),
                 "--desk".into(),
                 "--state-dir".into(),
@@ -2455,7 +2455,7 @@ fn existing_add_does_not_advance_the_counter() {
 
     let next = add(
         &[
-            "tsk".into(),
+            "sheeptsk".into(),
             "add".into(),
             "--json".into(),
             "--desk".into(),
@@ -2489,7 +2489,7 @@ fn add_when_state_dir_is_a_file_exits_3() {
 
     let output = add(
         &[
-            "tsk".into(),
+            "sheeptsk".into(),
             "add".into(),
             "--state-dir".into(),
             state_dir_arg(&state_file),
@@ -2511,13 +2511,13 @@ fn state_dir_flag_wins_over_environment() {
     let _env = env_lock();
     let environment_dir = temp_state_dir("environment");
     let argument_dir = temp_state_dir("argument");
-    let prior = std::env::var_os("TSK_STATE_DIR");
+    let prior = std::env::var_os("SHEEPTSK_STATE_DIR");
     // SAFETY: ENV_LOCK serializes this test's process-wide environment mutation.
-    unsafe { std::env::set_var("TSK_STATE_DIR", &environment_dir) };
+    unsafe { std::env::set_var("SHEEPTSK_STATE_DIR", &environment_dir) };
 
     let output = add(
         &[
-            "tsk".into(),
+            "sheeptsk".into(),
             "add".into(),
             "--state-dir".into(),
             state_dir_arg(&argument_dir),
@@ -2530,11 +2530,11 @@ fn state_dir_flag_wins_over_environment() {
     match prior {
         Some(value) => {
             // SAFETY: ENV_LOCK serializes this test's process-wide environment mutation.
-            unsafe { std::env::set_var("TSK_STATE_DIR", value) };
+            unsafe { std::env::set_var("SHEEPTSK_STATE_DIR", value) };
         }
         None => {
             // SAFETY: ENV_LOCK serializes this test's process-wide environment mutation.
-            unsafe { std::env::remove_var("TSK_STATE_DIR") };
+            unsafe { std::env::remove_var("SHEEPTSK_STATE_DIR") };
         }
     }
 
@@ -2566,7 +2566,7 @@ fn add_into_an_archived_project_exits_1_with_project_archived_and_names_the_ways
     // Seed a task in the repo scope and archive the project.
     let seeded = run_with(
         [
-            "tsk",
+            "sheeptsk",
             "add",
             "--state-dir",
             &state_dir_arg(&dir),
@@ -2598,7 +2598,7 @@ fn add_into_an_archived_project_exits_1_with_project_archived_and_names_the_ways
     // Explicit -p into the archived project: exit 1, the refusal names the ways out.
     let explicit = run_with(
         [
-            "tsk",
+            "sheeptsk",
             "add",
             "--state-dir",
             &state_dir_arg(&dir),
@@ -2611,7 +2611,7 @@ fn add_into_an_archived_project_exits_1_with_project_archived_and_names_the_ways
         true,
     );
     assert_eq!(explicit.code, 1, "{explicit:?}");
-    for needle in ["project-archived", "--desk", "-p", "tsk project unarchive"] {
+    for needle in ["project-archived", "--desk", "-p", "sheeptsk project unarchive"] {
         assert!(
             explicit.stderr.contains(needle),
             "stderr must contain {needle:?}: {:?}",
@@ -2621,7 +2621,7 @@ fn add_into_an_archived_project_exits_1_with_project_archived_and_names_the_ways
 
     // The cwd default resolves to the same archived project: same refusal.
     let from_cwd = run_with(
-        ["tsk", "add", "--state-dir", &state_dir_arg(&dir), "-t", "x"],
+        ["sheeptsk", "add", "--state-dir", &state_dir_arg(&dir), "-t", "x"],
         Cursor::new(Vec::<u8>::new()),
         true,
     );
@@ -2631,7 +2631,7 @@ fn add_into_an_archived_project_exits_1_with_project_archived_and_names_the_ways
     // Nothing was persisted.
     let listed = run_with(
         [
-            "tsk",
+            "sheeptsk",
             "list",
             "--all",
             "--json",
@@ -2650,7 +2650,7 @@ fn add_into_an_archived_project_exits_1_with_project_archived_and_names_the_ways
     // --desk still succeeds.
     let desk = run_with(
         [
-            "tsk",
+            "sheeptsk",
             "add",
             "--state-dir",
             &state_dir_arg(&dir),
@@ -2679,7 +2679,7 @@ fn plan_items_resolving_to_an_archived_project_refuse_with_project_archived() {
     let dir = temp_state_dir("plan-archived");
     let seeded = run_with(
         [
-            "tsk",
+            "sheeptsk",
             "add",
             "--state-dir",
             &state_dir_arg(&dir),
@@ -2712,7 +2712,7 @@ fn plan_items_resolving_to_an_archived_project_refuse_with_project_archived() {
     // explicitly; item 2 is a desk item and must persist.
     let output = run_with(
         [
-            "tsk",
+            "sheeptsk",
             "add",
             "--state-dir",
             &state_dir_arg(&dir),
@@ -2746,7 +2746,7 @@ fn plan_items_resolving_to_an_archived_project_refuse_with_project_archived() {
     assert_eq!(failed[0]["title"], "plan default");
     assert_eq!(
         failed[0]["error"],
-        "project is archived: use --desk, -p, or tsk project unarchive"
+        "project is archived: use --desk, -p, or sheeptsk project unarchive"
     );
     assert_eq!(failed[1]["code"], "project-archived");
     assert_eq!(failed[1]["title"], "plan explicit");
@@ -2778,7 +2778,7 @@ fn plan_failed_rows_keep_item_order_when_an_archived_refusal_precedes_a_parse_fa
     let dir = temp_state_dir("plan-archived-order");
     let seeded = run_with(
         [
-            "tsk",
+            "sheeptsk",
             "add",
             "--state-dir",
             &state_dir_arg(&dir),
@@ -2803,7 +2803,7 @@ fn plan_failed_rows_keep_item_order_when_an_archived_refusal_precedes_a_parse_fa
     // parse failure (decided before it), item 2 persists. `failed` must still read 0, 1.
     let output = run_with(
         [
-            "tsk",
+            "sheeptsk",
             "add",
             "--state-dir",
             &state_dir_arg(&dir),
@@ -2862,7 +2862,7 @@ fn flag_and_plan_add_fetch_new_remote_base_before_validation() {
         let output = if index == 0 {
             run_with(
                 [
-                    "tsk",
+                    "sheeptsk",
                     "add",
                     "--state-dir",
                     &state_dir_arg(&dir),
@@ -2880,7 +2880,7 @@ fn flag_and_plan_add_fetch_new_remote_base_before_validation() {
             let plan = serde_json::json!([{"title": "fresh plan", "project": local, "base": base}]);
             run_with(
                 [
-                    "tsk",
+                    "sheeptsk",
                     "add",
                     "--state-dir",
                     &state_dir_arg(&dir),
@@ -2919,7 +2919,7 @@ fn adds_from_an_aliased_launch_repo_keep_the_stored_project_spelling() {
     let dir = temp_state_dir("alias-state");
     let seeded = add(
         &[
-            "tsk".into(),
+            "sheeptsk".into(),
             "add".into(),
             "--state-dir".into(),
             state_dir_arg(&dir),
@@ -2941,7 +2941,7 @@ fn adds_from_an_aliased_launch_repo_keep_the_stored_project_spelling() {
     unsafe { std::env::set_var("HERDR_PLUGIN_CONTEXT_JSON", context) };
     let flag = |title: &str, project: Option<&str>| {
         let mut args: Vec<String> = vec![
-            "tsk".into(),
+            "sheeptsk".into(),
             "add".into(),
             "--state-dir".into(),
             state_dir_arg(&dir),
@@ -2960,7 +2960,7 @@ fn adds_from_an_aliased_launch_repo_keep_the_stored_project_spelling() {
         flag("launch path", Some(&real.to_string_lossy())),
         run_with(
             [
-                "tsk",
+                "sheeptsk",
                 "add",
                 "--state-dir",
                 &state_dir_arg(&dir),

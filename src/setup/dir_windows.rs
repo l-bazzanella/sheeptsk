@@ -4,7 +4,7 @@
 //! (openat/mkdirat/renameat/unlinkat/fstatat) to defeat symlink races. Windows has no
 //! equivalent and no default world-writable config directory for a single user, so the
 //! TOCTOU threat model does not apply the same way. The `File::try_lock` (Rust 1.96)
-//! still serializes concurrent `tsk setup herdr` invocations, which is the real
+//! still serializes concurrent `sheeptsk setup herdr` invocations, which is the real
 //! concurrency concern.
 use std::{
     fs::{self, File, OpenOptions},
@@ -99,7 +99,7 @@ impl Dir {
     }
 
     pub fn lock(&self) -> io::Result<File> {
-        let path = self.path.join(".tsk-setup.lock");
+        let path = self.path.join(".sheeptsk-setup.lock");
         let file = crate::fsperm::open_lock_file(&path)?;
         file.try_lock()
             .map_err(|e| io::Error::other(format!("could not acquire setup lock: {e}")))?;

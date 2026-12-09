@@ -14,7 +14,7 @@ use crate::fsperm;
 const UPDATE_FILE: &str = "update.json";
 pub const UPDATE_TEMP_PREFIX: &str = ".update.json.tmp.";
 pub const STALE_AFTER_SECS: u64 = 24 * 60 * 60;
-const RELEASES_URL: &str = "https://api.github.com/repos/smarzban/tsk/releases/latest";
+const RELEASES_URL: &str = "https://api.github.com/repos/l-bazzanella/sheeptsk/releases/latest";
 static BACKGROUND_FETCH: AtomicBool = AtomicBool::new(true);
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -30,7 +30,7 @@ pub struct CheckPlan {
 }
 
 pub fn opt_out() -> bool {
-    std::env::var_os("TSK_NO_UPDATE_CHECK").is_some()
+    std::env::var_os("SHEEPTSK_NO_UPDATE_CHECK").is_some()
 }
 
 /// Integration tests link the library without `cfg(test)`, so `spawn_fetch` cannot
@@ -97,7 +97,7 @@ pub fn notice_for(latest: &str, current: &str) -> Option<String> {
     } else {
         format!("v{body}")
     };
-    Some(format!("{shown} available, run tsk update"))
+    Some(format!("{shown} available, run sheeptsk update"))
 }
 
 pub fn read_cache(dir: &Path) -> Option<UpdateCache> {
@@ -205,7 +205,7 @@ impl UpdateCheck {
 
     /// `Some` when the notice should be (re)set: a check landed, or the cache came due and
     /// was read again. Starts at most one background check, and only once a day has passed
-    /// since the last one, here or in another tsk process sharing the cache.
+    /// since the last one, here or in another sheeptsk process sharing the cache.
     pub fn poll(&self, now: u64) -> Option<Option<String>> {
         if opt_out() {
             return None;
@@ -271,7 +271,7 @@ impl Drop for Landing {
     }
 }
 
-const UPDATE_CHECK_THREAD: &str = "tsk-update-check";
+const UPDATE_CHECK_THREAD: &str = "sheeptsk-update-check";
 
 /// The check is best effort and runs beside the TUI: a panic on its thread must not print
 /// over the board. Panics on every other thread still reach the previous hook.
@@ -308,7 +308,7 @@ fn parse_latest_release(bytes: &[u8]) -> Option<String> {
 }
 
 /// The Unix release check's one network call, with curl injected so a test can stand one
-/// in: same hardened policy as `tsk update`, 15 s budget.
+/// in: same hardened policy as `sheeptsk update`, 15 s budget.
 #[cfg(unix)]
 pub fn fetch_latest_with(curl: &Path) -> Option<String> {
     let output = crate::cli::update::hardened_curl(curl, 15)
@@ -338,8 +338,8 @@ mod tests {
     fn quiet_panic_hook_silences_only_the_named_thread() {
         use std::sync::atomic::AtomicUsize;
         static REPORTED: AtomicUsize = AtomicUsize::new(0);
-        const QUIET: &str = "tsk-quiet-hook-probe";
-        const LOUD: &str = "tsk-loud-hook-probe";
+        const QUIET: &str = "sheeptsk-quiet-hook-probe";
+        const LOUD: &str = "sheeptsk-loud-hook-probe";
 
         let outer = std::panic::take_hook();
         std::panic::set_hook(Box::new(move |info| {
@@ -377,11 +377,11 @@ mod tests {
         assert!(!is_newer("0.6.0", "nope"));
         assert_eq!(
             notice_for("v0.7.0", "0.6.0").as_deref(),
-            Some("v0.7.0 available, run tsk update")
+            Some("v0.7.0 available, run sheeptsk update")
         );
         assert_eq!(
             notice_for("0.7.0", "0.6.0").as_deref(),
-            Some("v0.7.0 available, run tsk update")
+            Some("v0.7.0 available, run sheeptsk update")
         );
         assert_eq!(notice_for("0.6.0", "0.6.0"), None);
     }
@@ -403,7 +403,7 @@ mod tests {
     #[test]
     fn release_check_uses_the_shared_hardened_curl_policy() {
         let dir = std::env::temp_dir().join(format!(
-            "tsk-release-check-{}-{}",
+            "sheeptsk-release-check-{}-{}",
             std::process::id(),
             unix_now()
         ));

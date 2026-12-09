@@ -175,18 +175,18 @@ fn location_text(location: &str) -> String {
     terminal_text(&backup::shown_location(location))
 }
 
-/// `tsk <verb>: <message>` on stderr, exit 1. Each line is made safe on its own, so a
-/// message tsk writes on two lines prints as two lines rather than an escaped newline.
+/// `sheeptsk <verb>: <message>` on stderr, exit 1. Each line is made safe on its own, so a
+/// message sheeptsk writes on two lines prints as two lines rather than an escaped newline.
 fn refused(verb: &str, message: &str) -> CliOutput {
     let lines: Vec<String> = message.split('\n').map(redacted_text).collect();
     output(
         String::new(),
-        format!("tsk {verb}: {}\n", lines.join("\n")),
+        format!("sheeptsk {verb}: {}\n", lines.join("\n")),
         1,
     )
 }
 
-/// `tsk backup …`.
+/// `sheeptsk backup …`.
 pub fn run_backup(args: Vec<String>) -> CliOutput {
     let input = match parse_backup(&args) {
         Ok(input) => input,
@@ -251,10 +251,10 @@ fn valid_repo_name(name: &str) -> bool {
     }
 }
 
-/// The GitHub CLI `tsk backup setup` runs: `TSK_GH` when set (tests point it at a fake), else
+/// The GitHub CLI `sheeptsk backup setup` runs: `SHEEPTSK_GH` when set (tests point it at a fake), else
 /// `gh` on PATH.
 fn gh_program() -> std::path::PathBuf {
-    std::env::var_os("TSK_GH")
+    std::env::var_os("SHEEPTSK_GH")
         .filter(|value| !value.is_empty())
         .map(std::path::PathBuf::from)
         .unwrap_or_else(|| "gh".into())
@@ -284,19 +284,19 @@ fn gh_install_hint() -> &'static str {
     }
 }
 
-/// Default repository name `tsk backup setup` creates.
-const SETUP_REPO: &str = "tsk-backup";
+/// Default repository name `sheeptsk backup setup` creates.
+const SETUP_REPO: &str = "sheeptsk-backup";
 
-/// `tsk backup setup [--repo <[host/]owner/name|name>]`: make sure a private GitHub repository exists
-/// (creating it when missing, refusing a public one), then add it like `tsk backup add`.
+/// `sheeptsk backup setup [--repo <[host/]owner/name|name>]`: make sure a private GitHub repository exists
+/// (creating it when missing, refusing a public one), then add it like `sheeptsk backup add`.
 fn backup_setup(state_dir: &std::path::Path, repo: Option<&str>) -> CliOutput {
     let other_hosts =
-        "For another git host, create a private repository and run `tsk backup add <git-url>`.";
+        "For another git host, create a private repository and run `sheeptsk backup add <git-url>`.";
     if !crate::dispatch::pr::gh_available(&gh_program()) {
         return refused(
             "backup",
             &format!(
-                "setup needs the GitHub CLI (gh): {}, run `gh auth login`, then `tsk backup setup` again.\n{other_hosts}",
+                "setup needs the GitHub CLI (gh): {}, run `gh auth login`, then `sheeptsk backup setup` again.\n{other_hosts}",
                 gh_install_hint()
             ),
         );
@@ -319,7 +319,7 @@ fn backup_setup(state_dir: &std::path::Path, repo: Option<&str>) -> CliOutput {
             return refused(
                 "backup",
                 &format!(
-                    "gh is not logged in ({}): run `gh auth login`, then `tsk backup setup` again.\n{other_hosts}",
+                    "gh is not logged in ({}): run `gh auth login`, then `sheeptsk backup setup` again.\n{other_hosts}",
                     gh_error(&output)
                 ),
             )
@@ -397,7 +397,7 @@ fn backup_setup(state_dir: &std::path::Path, repo: Option<&str>) -> CliOutput {
         _ => {
             return refused(
                 "backup",
-                &format!("{shown} is not private: backups hold your task notes. Make it private, or pick another name with `tsk backup setup --repo <name>`."),
+                &format!("{shown} is not private: backups hold your task notes. Make it private, or pick another name with `sheeptsk backup setup --repo <name>`."),
             )
         }
     };
@@ -427,13 +427,13 @@ fn backup_setup(state_dir: &std::path::Path, repo: Option<&str>) -> CliOutput {
             0,
         );
     }
-    // Reuse only a repository tsk could have made: empty, or holding backups already.
+    // Reuse only a repository sheeptsk could have made: empty, or holding backups already.
     if !created {
         match backup::repo_contents(state_dir, &url) {
             Ok(backup::RepoContents::Other) => {
                 return refused(
                     "backup",
-                    &format!("{shown} has other content; use `tsk backup setup --repo <name>` for a repository of its own"),
+                    &format!("{shown} has other content; use `sheeptsk backup setup --repo <name>` for a repository of its own"),
                 )
             }
             Ok(_) => {}
@@ -472,7 +472,7 @@ fn backup_setup(state_dir: &std::path::Path, repo: Option<&str>) -> CliOutput {
                 others.dedup();
                 if !others.is_empty() {
                     result.stdout.push_str(&format!(
-                        "{shown} already holds backups from {}: run `tsk restore` to bring one back.\n",
+                        "{shown} already holds backups from {}: run `sheeptsk restore` to bring one back.\n",
                         terminal_text(&others.join(", "))
                     ));
                 }
@@ -530,7 +530,7 @@ fn backup_add(state_dir: &std::path::Path, location: &str, every: Option<Every>)
                     // run reaches the target too.
                     let stderr = match backup::probe_detached(state_dir, index) {
                         Probe::Failed(error) => format!(
-                            "tsk backup: this backup worked, but a background backup (as a save starts one) could not reach {}: {}\nBackground backups have no terminal: git must reach the target without a prompt (an ssh-agent or credential helper the board's shell can see).\n",
+                            "sheeptsk backup: this backup worked, but a background backup (as a save starts one) could not reach {}: {}\nBackground backups have no terminal: git must reach the target without a prompt (an ssh-agent or credential helper the board's shell can see).\n",
                             location_text(&target.location),
                             redacted_text(&error),
                         ),
@@ -541,7 +541,7 @@ fn backup_add(state_dir: &std::path::Path, location: &str, every: Option<Every>)
                 Err(error) => output(
                     stdout,
                     format!(
-                        "tsk backup: the first backup to {} failed: {}\nThe target is saved. Fix the URL or your git access, then run `tsk backup`.\n",
+                        "sheeptsk backup: the first backup to {} failed: {}\nThe target is saved. Fix the URL or your git access, then run `sheeptsk backup`.\n",
                         location_text(&target.location),
                         redacted_text(&error),
                     ),
@@ -561,7 +561,7 @@ fn backup_now(state_dir: &std::path::Path) -> CliOutput {
     if results.is_empty() {
         return refused(
             "backup",
-            "no backup targets; add one with tsk backup add <git-url>",
+            "no backup targets; add one with sheeptsk backup add <git-url>",
         );
     }
     let mut stdout = String::new();
@@ -578,7 +578,7 @@ fn backup_now(state_dir: &std::path::Path) -> CliOutput {
             }
             Ok(RunOutcome::NotDue) => {}
             Err(error) => stderr.push_str(&format!(
-                "tsk backup: {location}: {}\n",
+                "sheeptsk backup: {location}: {}\n",
                 redacted_text(&error)
             )),
         }
@@ -594,7 +594,7 @@ fn backup_list(state_dir: &std::path::Path) -> CliOutput {
     };
     if listed.is_empty() {
         return output(
-            "no backup targets; add one with tsk backup add <git-url>\n".into(),
+            "no backup targets; add one with sheeptsk backup add <git-url>\n".into(),
             String::new(),
             0,
         );
@@ -626,7 +626,7 @@ fn backup_list(state_dir: &std::path::Path) -> CliOutput {
     output(stdout, String::new(), 0)
 }
 
-/// `tsk restore [<version>] [--all]`.
+/// `sheeptsk restore [<version>] [--all]`.
 pub fn run_restore<R: Read>(args: Vec<String>, stdin: &mut R, stdin_is_tty: bool) -> CliOutput {
     let (rest, state_dir, help) = match common_flags(&args) {
         Ok(parsed) => parsed,
@@ -658,12 +658,12 @@ pub fn run_restore<R: Read>(args: Vec<String>, stdin: &mut R, stdin_is_tty: bool
         // Bare digits are more likely a `#` from the list than a task: name both, act on none.
         let message = if id.bytes().all(|b| b.is_ascii_digit()) {
             format!(
-                "tsk restore: {0} is not a version id; give the id from the list (`tsk restore` shows it)\nfor task T{0} in the trash, run `tsk trash restore T{0}`\n",
+                "sheeptsk restore: {0} is not a version id; give the id from the list (`sheeptsk restore` shows it)\nfor task T{0} in the trash, run `sheeptsk trash restore T{0}`\n",
                 terminal_text(id)
             )
         } else {
             format!(
-                "tsk restore: {0} is a task, not a backup version\ndid you mean `tsk trash restore {0}`?\n",
+                "sheeptsk restore: {0} is a task, not a backup version\ndid you mean `sheeptsk trash restore {0}`?\n",
                 terminal_text(id)
             )
         };
@@ -674,7 +674,7 @@ pub fn run_restore<R: Read>(args: Vec<String>, stdin: &mut R, stdin_is_tty: bool
         Ok(targets) if targets.is_empty() => {
             return refused(
                 "restore",
-                "no backup targets; add the one holding your backups with tsk backup add <git-url>",
+                "no backup targets; add the one holding your backups with sheeptsk backup add <git-url>",
             )
         }
         Ok(_) => {}
@@ -688,7 +688,7 @@ pub fn run_restore<R: Read>(args: Vec<String>, stdin: &mut R, stdin_is_tty: bool
     let mut stderr = String::new();
     for (target, error) in &failures {
         stderr.push_str(&format!(
-            "tsk restore: could not read {}: {}\n",
+            "sheeptsk restore: could not read {}: {}\n",
             location_text(&target.location),
             redacted_text(error)
         ));
@@ -696,7 +696,7 @@ pub fn run_restore<R: Read>(args: Vec<String>, stdin: &mut R, stdin_is_tty: bool
     if let Some(id) = wanted {
         let Some(version) = versions.iter().find(|version| version.id == id) else {
             stderr.push_str(&format!(
-                "tsk restore: unknown version {}; run tsk restore to list them\n",
+                "sheeptsk restore: unknown version {}; run sheeptsk restore to list them\n",
                 redacted_text(&id)
             ));
             return output(String::new(), stderr, 1);
@@ -706,14 +706,14 @@ pub fn run_restore<R: Read>(args: Vec<String>, stdin: &mut R, stdin_is_tty: bool
         return result;
     }
     if versions.is_empty() {
-        stderr.push_str("tsk restore: no backed-up versions found\n");
+        stderr.push_str("sheeptsk restore: no backed-up versions found\n");
         return output(String::new(), stderr, 1);
     }
     let table = version_table(&versions);
     let interactive = stdin_is_tty && std::io::stderr().is_terminal();
     if !interactive {
         return output(
-            format!("{table}Restore one with tsk restore <id>.\n"),
+            format!("{table}Restore one with sheeptsk restore <id>.\n"),
             stderr,
             0,
         );
@@ -728,7 +728,7 @@ pub fn run_restore<R: Read>(args: Vec<String>, stdin: &mut R, stdin_is_tty: bool
     if BufReader::new(stdin).read_line(&mut answer).is_err() {
         return output(
             String::new(),
-            "tsk restore: could not read the answer\n".into(),
+            "sheeptsk restore: could not read the answer\n".into(),
             1,
         );
     }
@@ -830,7 +830,7 @@ fn restore_version(state_dir: &std::path::Path, version: &Version) -> CliOutput 
         }
         Err(RestoreError::Store(error)) => output(
             String::new(),
-            format!("tsk restore: {}\n", terminal_text(&error.to_string())),
+            format!("sheeptsk restore: {}\n", terminal_text(&error.to_string())),
             3,
         ),
         Err(error) => refused("restore", &error.to_string()),

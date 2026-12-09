@@ -1660,7 +1660,7 @@ impl DomainState {
     }
 
     /// Mark your reply `index` on the open record as delivered to its agent on its own
-    /// (`tsk reply --send`), so the record's close does not send it again. Only while that
+    /// (`sheeptsk reply --send`), so the record's close does not send it again. Only while that
     /// record is still `record` and the reply still reads `text`: a record closed and reopened
     /// since the reply was stored, or an edit since the send, leaves it unsent. Delivery bookkeeping, not a user
     /// action: no event, and undo entries follow the new revision. Returns whether it marked.
@@ -4074,7 +4074,7 @@ mod tests {
 
     #[test]
     fn locked_create_assigns_number_one_then_two() {
-        let dir = std::env::temp_dir().join(format!("tsk-number-domain-{}", Uuid::new_v4()));
+        let dir = std::env::temp_dir().join(format!("sheeptsk-number-domain-{}", Uuid::new_v4()));
         let store = crate::store::TaskStore::new(&dir);
         let first = store
             .locked_transition(|state| {
@@ -4114,7 +4114,7 @@ mod tests {
         let first = state
             .create_notice(
                 "welcome",
-                "  Welcome to tsk  ",
+                "  Welcome to sheeptsk  ",
                 Some("read me".into()),
                 HumanStatus::Ready,
                 TaskScope::Global,
@@ -4146,7 +4146,7 @@ mod tests {
         assert_eq!(state.next_task_number, 1);
 
         let task = state.get(first).expect("first notice");
-        assert_eq!(task.title, "Welcome to tsk");
+        assert_eq!(task.title, "Welcome to sheeptsk");
         assert_eq!(task.notes.as_deref(), Some("read me"));
         assert_eq!(task.number, None);
         assert_eq!(
@@ -4295,7 +4295,7 @@ mod tests {
 
     #[test]
     fn locked_notice_and_task_keep_separate_counters_across_a_save() {
-        let dir = std::env::temp_dir().join(format!("tsk-notice-domain-{}", Uuid::new_v4()));
+        let dir = std::env::temp_dir().join(format!("sheeptsk-notice-domain-{}", Uuid::new_v4()));
         let store = crate::store::TaskStore::new(&dir);
         let notice = store
             .locked_transition(|state| {

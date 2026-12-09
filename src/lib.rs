@@ -1,4 +1,4 @@
-//! tsk library root.
+//! sheeptsk library root.
 
 pub mod activity;
 pub mod agents;
@@ -29,9 +29,9 @@ pub mod update;
 
 pub use board_pane::{find_board_pane_from_stdin, find_board_pane_id};
 
-/// Run the tsk binary entrypoint with argv-style arguments.
+/// Run the sheeptsk binary entrypoint with argv-style arguments.
 ///
-/// Default mode is the Tasks board. Pass `capture` (or set `TSK_MODE=capture`) for
+/// Default mode is the Tasks board. Pass `capture` (or set `SHEEPTSK_MODE=capture`) for
 /// quick capture: the board session seeded onto the expanded quick-add page (exits
 /// after save or cancel).
 ///

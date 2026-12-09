@@ -1,6 +1,6 @@
 //! Rex calls behind the dispatch host (T411 spike).
 //!
-//! One Rex tab (window) per dispatched task, in the session tsk was run from. tsk creates the
+//! One Rex tab (window) per dispatched task, in the session sheeptsk was run from. sheeptsk creates the
 //! worktree with `git worktree add` under the dispatch worktree root (`host::worktree_root`,
 //! shared with Herdr), then `session.new_window` opens the tab with one block whose command is
 //! the launcher, so no task text and no `env` value ever passes through a shell Rex typed into.
@@ -22,7 +22,7 @@
 //! the user's other blocks there are never touched. A closed agent block gets a new one in the
 //! same tab when every block left there holds a bare shell or an exited program; any other
 //! program there may be the agent under another label, so nothing launches. A closed tab gets
-//! a new one in its session, and a closed session a new tab in the session tsk runs in.
+//! a new one in its session, and a closed session a new tab in the session sheeptsk runs in.
 
 use std::path::Path;
 use std::process::{Command, Output};
@@ -108,13 +108,13 @@ pub fn create_worktree(
 
 /// The `session.new_window` request: a tab in `session`, labelled `label`, holding one
 /// terminal block labelled `label` that runs `command` directly in `cwd` (`shell: none`; the
-/// launcher re-runs itself in the login shell). It does not take focus from the pane tsk runs
+/// launcher re-runs itself in the login shell). It does not take focus from the pane sheeptsk runs
 /// in. The block stays open after the command exits, so what an agent printed as it failed
 /// stays readable until the tab is closed.
 ///
 /// `path` goes in front of the block's PATH. Rex starts a block from the server's own minimal
 /// environment, and a login shell reads only the profile, so a program the user put on PATH in
-/// an interactive startup file (`~/.zshrc`) would not be found. The PATH tsk itself runs with
+/// an interactive startup file (`~/.zshrc`) would not be found. The PATH sheeptsk itself runs with
 /// stands in for the pane shell a Herdr launch inherits.
 pub fn window_request(
     session: &str,
@@ -302,7 +302,7 @@ pub fn inherited_path() -> Vec<String> {
         .unwrap_or_default()
 }
 
-/// The pane id tsk hands around for a Rex block: Rex addresses a block only within its
+/// The pane id sheeptsk hands around for a Rex block: Rex addresses a block only within its
 /// session, so both ride along as `<session>/<block>` (Rex ids hold no `/`).
 pub fn pane_id(session: &str, block: &str) -> String {
     format!("{session}/{block}")
@@ -357,7 +357,7 @@ pub fn open_tab(
 }
 
 /// The session a new tab opens in: the recorded tab's session `near` while it is still open
-/// (a relaunch after the tab was closed), else `here`, the session tsk runs in (`REX_SESSION`).
+/// (a relaunch after the tab was closed), else `here`, the session sheeptsk runs in (`REX_SESSION`).
 /// A record from before tabs owned its whole session, so its relaunch opens in `here`.
 pub fn tab_session(
     program: &Path,
@@ -375,7 +375,7 @@ pub fn tab_session(
     }
     here.filter(|here| !here.trim().is_empty())
         .map(str::to_string)
-        .ok_or_else(|| "no Rex session to open the tab in: run tsk in a Rex pane".to_string())
+        .ok_or_else(|| "no Rex session to open the tab in: run sheeptsk in a Rex pane".to_string())
 }
 
 /// The recorded id of the tab `window` in `session`: `<session>/<window>`.
@@ -1006,7 +1006,7 @@ pub fn prompt(program: &Path, pane: &str, name: &str, text: &str) -> Result<(), 
         RexAgent::Reported { .. } => {}
         RexAgent::Running { process } => {
             return Err(PromptError::Failed(format!(
-                "{process} has not reported its status, so tsk cannot tell it is ready for input"
+                "{process} has not reported its status, so sheeptsk cannot tell it is ready for input"
             )))
         }
     }
@@ -1121,10 +1121,10 @@ fn close_window(program: &Path, session: &str, window: &str) -> Result<(), Strin
 }
 
 /// Close a whole session a dispatch from before tabs opened. A session already gone is
-/// closed. A tab id is refused: a tab lives in a session that is not tsk's to close.
+/// closed. A tab id is refused: a tab lives in a session that is not sheeptsk's to close.
 fn kill_session(program: &Path, session: &str) -> Result<(), String> {
     if !session.starts_with("session:") || session.contains('/') {
-        return Err(format!("{session} is not a Rex session tsk opened"));
+        return Err(format!("{session} is not a Rex session sheeptsk opened"));
     }
     let output = rex(program, &["session", "kill", session])?;
     if output.status.success() || not_found(&output) {
@@ -1293,7 +1293,7 @@ mod tests {
         // The stub would answer any call; a tab id must be refused before Rex runs at all.
         let missing = Path::new("/nonexistent/rex");
         let error = kill_session(missing, "session:01a1/window:01b2").expect_err("refused");
-        assert!(error.contains("not a Rex session tsk opened"), "{error}");
+        assert!(error.contains("not a Rex session sheeptsk opened"), "{error}");
         assert_eq!(
             workspace("session:01a1/window:01b2"),
             Ok(Workspace {

@@ -6,15 +6,15 @@ use std::path::PathBuf;
 use crossterm::event::{KeyCode, KeyEvent, KeyModifiers};
 use ratatui::backend::TestBackend;
 use ratatui::Terminal;
-use tsk_tui::app::{apply_board_intent_with_save_recovery, BoardSaveContext};
-use tsk_tui::domain::{DomainState, ProvenanceOrigin, TaskScope};
-use tsk_tui::save_recovery::SaveRecovery;
-use tsk_tui::ui::board::{
+use sheeptsk_tui::app::{apply_board_intent_with_save_recovery, BoardSaveContext};
+use sheeptsk_tui::domain::{DomainState, ProvenanceOrigin, TaskScope};
+use sheeptsk_tui::save_recovery::SaveRecovery;
+use sheeptsk_tui::ui::board::{
     apply_intent, draw_board, resolve_board_command, BoardInputMode, BoardModel, IntentOutcome,
     ProjectScopeOption,
 };
-use tsk_tui::ui::input::{map_key, BoardIntent};
-use tsk_tui::ui::queue::NavTab;
+use sheeptsk_tui::ui::input::{map_key, BoardIntent};
+use sheeptsk_tui::ui::queue::NavTab;
 
 const SITE_A: &str = "/w/site-a/wp-content";
 const SITE_B: &str = "/w/site-b/wp-content";
@@ -288,21 +288,21 @@ fn the_projects_view_footer_offers_ctrl_e_title_and_a_click_opens_the_editor() {
     projects_view_on(&mut domain, &mut model, SITE_A);
     let frame = rendered(&model, 100, 24);
     assert!(frame.contains("ctrl+e title"), "{frame}");
-    let hits = tsk_tui::ui::board::board_hit_map(ratatui::layout::Rect::new(0, 0, 100, 24), &model);
-    let index = tsk_tui::ui::board::board_verb_items(&model)
+    let hits = sheeptsk_tui::ui::board::board_hit_map(ratatui::layout::Rect::new(0, 0, 100, 24), &model);
+    let index = sheeptsk_tui::ui::board::board_verb_items(&model)
         .iter()
         .position(|entry| entry.label == "title")
         .expect("title verb");
     let area = hits
         .regions
         .iter()
-        .find(|hit| hit.target == tsk_tui::ui::render::QueueHitTarget::Verb(index))
+        .find(|hit| hit.target == sheeptsk_tui::ui::render::QueueHitTarget::Verb(index))
         .expect("title verb hit")
         .area;
-    let intent = tsk_tui::ui::mouse::map_board_mouse(
+    let intent = sheeptsk_tui::ui::mouse::map_board_mouse(
         &model,
         &hits,
-        tsk_tui::ui::mouse::left_click(area.x, area.y),
+        sheeptsk_tui::ui::mouse::left_click(area.x, area.y),
     )
     .expect("the click maps");
     apply(&mut domain, &mut model, intent);

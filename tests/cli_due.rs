@@ -1,4 +1,4 @@
-//! Due date CLI: `tsk add --due`, a plan item's `due`, `tsk edit --due/--clear-due`, `list --sort due`.
+//! Due date CLI: `sheeptsk add --due`, a plan item's `due`, `sheeptsk edit --due/--clear-due`, `list --sort due`.
 //! Black box on purpose: only argv in, stdout/stderr/exit and the store file out.
 
 use std::fs;
@@ -8,7 +8,7 @@ use std::sync::atomic::{AtomicU64, Ordering};
 use std::time::{SystemTime, UNIX_EPOCH};
 
 use serde_json::Value;
-use tsk_tui::cli::{run_with, CliOutput};
+use sheeptsk_tui::cli::{run_with, CliOutput};
 
 static TEMP_SEQ: AtomicU64 = AtomicU64::new(0);
 
@@ -21,7 +21,7 @@ impl Board {
             .expect("clock after epoch")
             .as_nanos();
         let seq = TEMP_SEQ.fetch_add(1, Ordering::Relaxed);
-        let dir = std::env::temp_dir().join(format!("tsk-cli-due-{label}-{nanos}-{seq}"));
+        let dir = std::env::temp_dir().join(format!("sheeptsk-cli-due-{label}-{nanos}-{seq}"));
         fs::create_dir_all(&dir).expect("create state dir");
         Self(dir)
     }
@@ -30,9 +30,9 @@ impl Board {
         &self.0
     }
 
-    /// Run `tsk <args> --state-dir <board>`.
+    /// Run `sheeptsk <args> --state-dir <board>`.
     fn run(&self, args: &[&str]) -> CliOutput {
-        let mut argv: Vec<String> = vec!["tsk".into()];
+        let mut argv: Vec<String> = vec!["sheeptsk".into()];
         argv.extend(args.iter().map(|arg| (*arg).to_string()));
         argv.push("--state-dir".into());
         argv.push(self.0.to_string_lossy().into_owned());

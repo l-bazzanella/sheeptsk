@@ -398,7 +398,7 @@ mod tests {
             .expect("clock after epoch")
             .as_nanos();
         let seq = TEMP_SEQ.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
-        let dir = std::env::temp_dir().join(format!("tsk-undo-cap-{label}-{nanos}-{seq}"));
+        let dir = std::env::temp_dir().join(format!("sheeptsk-undo-cap-{label}-{nanos}-{seq}"));
         std::fs::create_dir_all(&dir).expect("create temp state dir");
         dir
     }

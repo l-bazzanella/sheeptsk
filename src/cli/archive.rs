@@ -114,7 +114,7 @@ pub struct ProjectTitleResult {
     pub title: Option<String>,
 }
 
-/// A `tsk project title` refusal.
+/// A `sheeptsk project title` refusal.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum ProjectTitleError {
     /// No project of that name, or a name two projects share.
@@ -137,7 +137,7 @@ impl ProjectTitleError {
     }
 }
 
-/// Set or clear one project's title. The project resolves like `tsk project archive`, its
+/// Set or clear one project's title. The project resolves like `sheeptsk project archive`, its
 /// title included. Idempotent: setting the title it already has writes nothing.
 pub fn run_project_title(
     name: String,

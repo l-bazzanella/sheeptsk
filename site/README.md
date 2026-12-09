@@ -1,10 +1,10 @@
-# tsk site
+# sheeptsk site
 
-Marketing page and **user guide** for tsk. Lives in this repo as `site/`, the same
+Marketing page and **user guide** for sheeptsk. Lives in this repo as `site/`, the same
 split herdr uses for its own website. Astro + Starlight; the homepage is a custom page, not the Starlight index.
 How-to pages are `src/content/docs/docs/`.
 
-This directory is **not** part of the `tsk` binary. `cargo build` ignores it.
+This directory is **not** part of the `sheeptsk` binary. `cargo build` ignores it.
 
 ## Landing page
 
@@ -13,7 +13,7 @@ and behaviour in `public/landing.js`. One mono face (JetBrains Mono), colour
 tokens on `:root` with a light override on `html[data-theme="light"]`, and one
 accent. The live demo is `public/board-demo.js`; the page only sizes it (the
 beside-an-agent / full-terminal layouts and the divider) and asks for a stage
-through the `tsk:set-stage` event. `public/og.png` is a rendered still; regenerate
+through the `sheeptsk:set-stage` event. `public/og.png` is a rendered still; regenerate
 it if the headline or tagline changes.
 
 ## Local

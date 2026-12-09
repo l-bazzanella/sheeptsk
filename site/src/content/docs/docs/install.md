@@ -1,9 +1,9 @@
 ---
 title: Install
-description: Install tsk, connect Herdr or Rex, give your agent the skill, and upgrade or remove tsk.
+description: Install sheeptsk, connect Herdr or Rex, give your agent the skill, and upgrade or remove sheeptsk.
 ---
 
-Install tsk on macOS, Linux, or Windows 10/11, on ARM64 or x86-64. Then connect it to Herdr or Rex and give your agent the skill. Windows builds are checksum-verified but not code-signed, and are not in a Windows package manager yet.
+Install sheeptsk on macOS, Linux, or Windows 10/11, on ARM64 or x86-64. Then connect it to Herdr or Rex and give your agent the skill. Windows builds are checksum-verified but not code-signed, and are not in a Windows package manager yet.
 
 ## Install
 
@@ -16,7 +16,7 @@ curl -fsSL https://gettsk.sh/install.sh | sh
 Or use Homebrew:
 
 ```sh
-brew install smarzban/tap/tsk
+brew install smarzban/tap/sheeptsk
 ```
 
 If the installer asks you to, reopen your terminal or run the `export` command it prints.
@@ -29,25 +29,25 @@ Run this in a PowerShell window (Windows PowerShell 5.1 or PowerShell 7). From C
 irm https://www.gettsk.sh/install.ps1 | iex
 ```
 
-It installs `tsk.exe` in `%LOCALAPPDATA%\Programs\tsk\bin` and adds that directory to your user PATH. Open a new terminal to use it.
+It installs `sheeptsk.exe` in `%LOCALAPPDATA%\Programs\sheeptsk\bin` and adds that directory to your user PATH. Open a new terminal to use it.
 
 ### What the installer does
 
 1. Downloads the release for your platform and checks it against the release's `SHA256SUMS`.
-2. Installs `tsk` without sudo and adds it to your [PATH](#path).
-3. If Herdr is installed, asks whether to run `tsk setup herdr`.
-4. If Rex is installed, asks whether to run `tsk setup rex`.
-5. If it finds coding agents, asks once whether to install the tsk skill for them.
+2. Installs `sheeptsk` without sudo and adds it to your [PATH](#path).
+3. If Herdr is installed, asks whether to run `sheeptsk setup herdr`.
+4. If Rex is installed, asks whether to run `sheeptsk setup rex`.
+5. If it finds coding agents, asks once whether to install the sheeptsk skill for them.
 6. Ends with a [closing message](#prompts-and-closing-message) naming any setup step still to run.
 
-Homebrew never asks. Its formula prints `tsk setup herdr` and `tsk setup agents` for you to run. Run `tsk setup rex` yourself for Rex.
+Homebrew never asks. Its formula prints `sheeptsk setup herdr` and `sheeptsk setup agents` for you to run. Run `sheeptsk setup rex` yourself for Rex.
 
 ## Add to Herdr
 
 [Install Herdr](https://herdr.dev/docs/install/) 0.9 or newer, then:
 
 ```sh
-tsk setup herdr
+sheeptsk setup herdr
 herdr server reload-config
 ```
 
@@ -67,7 +67,7 @@ More: [Herdr setup details](#herdr-setup-details).
 With [Rex](https://www.superlogical.com/rex/) running on macOS or Linux:
 
 ```sh
-tsk setup rex
+sheeptsk setup rex
 ```
 
 | Shortcut | Action |
@@ -76,35 +76,35 @@ tsk setup rex
 | `alt+a` | Quick capture in a floating popup |
 
 - Rex catches these keys in every pane, so the program in that pane never receives them. In Claude Code, `alt+t` toggles thinking.
-- Pick other keys with `--board-key` and `--capture-key`, in Rex notation: `tsk setup rex --board-key ctrl+b>t`. `none` leaves an action without a key.
-- The actions also appear in Rex's command list as `tsk: Open Board` and `tsk: Quick Capture`.
+- Pick other keys with `--board-key` and `--capture-key`, in Rex notation: `sheeptsk setup rex --board-key ctrl+b>t`. `none` leaves an action without a key.
+- The actions also appear in Rex's command list as `sheeptsk: Open Board` and `sheeptsk: Quick Capture`.
 
 More: [Rex setup details](#rex-setup-details).
 
 ## Agent skill
 
-`tsk setup` installs two skills for each agent:
+`sheeptsk setup` installs two skills for each agent:
 
 | Skill | Teaches your agent to |
 | --- | --- |
-| `tsk-cli` | Read and update the board |
-| `tsk-coordinator` | Run builder agents for you: brief them, review their pull requests, and live-test. [Coordinator skill](/docs/coordinator/) |
+| `sheeptsk-cli` | Read and update the board |
+| `sheeptsk-coordinator` | Run builder agents for you: brief them, review their pull requests, and live-test. [Coordinator skill](/docs/coordinator/) |
 
 ```sh
-tsk setup        # find your agents and ask once
-tsk setup pi     # install for one agent
+sheeptsk setup        # find your agents and ask once
+sheeptsk setup pi     # install for one agent
 ```
 
-In a terminal, bare `tsk setup` finds your installed agents and asks once to install or update the skills for all of them. To install for one agent, name it: `pi`, `omp`, `claude`, `cursor`, `grok`, `codex`, or `opencode`.
+In a terminal, bare `sheeptsk setup` finds your installed agents and asks once to install or update the skills for all of them. To install for one agent, name it: `pi`, `omp`, `claude`, `cursor`, `grok`, `codex`, or `opencode`.
 
-Skill directories and options: [`tsk setup`](/docs/cli/#setup).
+Skill directories and options: [`sheeptsk setup`](/docs/cli/#setup).
 
 ## First task
 
-Open the board with `tsk`, `prefix+t` in Herdr, or `alt+t` in Rex. Press `+`, type a title, and press `Enter`. Or use the CLI:
+Open the board with `sheeptsk`, `prefix+t` in Herdr, or `alt+t` in Rex. Press `+`, type a title, and press `Enter`. Or use the CLI:
 
 ```sh
-tsk add -t "your task title"
+sheeptsk add -t "your task title"
 ```
 
 Give your agent the task number to work on it. [Board guide](/docs/board/).
@@ -113,22 +113,22 @@ Give your agent the task number to work on it. [Board guide](/docs/board/).
 
 | Installed with | Upgrade |
 | --- | --- |
-| Installer | `tsk update` |
-| Homebrew | `brew update && brew upgrade tsk` |
+| Installer | `sheeptsk update` |
+| Homebrew | `brew update && brew upgrade sheeptsk` |
 | Source | Pull and rebuild |
 
-`tsk update` runs the same checksum-verifying installer for the latest stable release. It ignores a `TSK_VERSION` in your shell and never moves to an older release. On a Homebrew copy it prints the `brew` command instead.
+`sheeptsk update` runs the same checksum-verifying installer for the latest stable release. It ignores a `SHEEPTSK_VERSION` in your shell and never moves to an older release. On a Homebrew copy it prints the `brew` command instead.
 
-After it replaces the binary, `tsk update` refreshes what you already set up:
+After it replaces the binary, `sheeptsk update` refreshes what you already set up:
 
 - **Herdr plugin:** re-registered without asking when both plugin shortcuts are bound, on any keys. Reload Herdr's config afterwards. If Herdr is installed but not set up, it asks as a first install does.
 - **Rex keys:** rewritten without asking when the Rex config loads them, keeping your keys. If Rex is installed but not set up, it asks as a first install does.
-- **Agent skills:** outdated skills are updated. In a terminal it asks once, for example `tsk skill installed for claude (v1.2.0), codex (v1.2.0); update to v1.3.0? [Y/n]`; without one it updates them unattended. An agent with the tsk skill also gets the coordinator skill. It never adds a skill for an agent that had none, unless no agent has one: then it offers the first-install ask.
-- A refresh that fails leaves the new binary in place and prints the `tsk setup` command to run.
+- **Agent skills:** outdated skills are updated. In a terminal it asks once, for example `sheeptsk skill installed for claude (v1.2.0), codex (v1.2.0); update to v1.3.0? [Y/n]`; without one it updates them unattended. An agent with the sheeptsk skill also gets the coordinator skill. It never adds a skill for an agent that had none, unless no agent has one: then it offers the first-install ask.
+- A refresh that fails leaves the new binary in place and prints the `sheeptsk setup` command to run.
 
 Close and reopen running boards to use the new binary.
 
-**Windows:** close every other running board first. `tsk update` stages the new `tsk.exe` and returns. The running file is replaced, and the refresh finished, after `tsk` exits. If that step fails, `.tsk-update-error.log` beside `tsk.exe` says why and how to retry.
+**Windows:** close every other running board first. `sheeptsk update` stages the new `sheeptsk.exe` and returns. The running file is replaced, and the refresh finished, after `sheeptsk` exits. If that step fails, `.sheeptsk-update-error.log` beside `sheeptsk.exe` says why and how to retry.
 
 The board shows a notice when a newer release is out. [Update check settings](/docs/storage/#update-check).
 
@@ -136,15 +136,15 @@ The board shows a notice when a newer release is out. [Update check settings](/d
 
 | Installed with | Remove |
 | --- | --- |
-| Installer | Delete `tsk` from its install directory, `~/.local/bin` by default. On Windows, delete `%LOCALAPPDATA%\Programs\tsk\bin\tsk.exe` |
-| Homebrew | `brew uninstall tsk` |
+| Installer | Delete `sheeptsk` from its install directory, `~/.local/bin` by default. On Windows, delete `%LOCALAPPDATA%\Programs\sheeptsk\bin\sheeptsk.exe` |
+| Homebrew | `brew uninstall sheeptsk` |
 
 Your [task data](/docs/storage/#location) stays in place.
 
-- **Herdr:** run `herdr plugin unlink herdr-tsk`, remove the two shortcut bindings from Herdr's config, and reload it.
-- **Rex:** delete `tsk.lua` beside your Rex `init.lua`, remove the `require("tsk")` line from `init.lua`, and run `rex config reload`.
-- **PATH on macOS and Linux:** remove the `# tsk PATH` comment and the `case` line under it from the startup files the installer named.
-- **PATH on Windows:** remove the tsk install directory from your user `Path` variable.
+- **Herdr:** run `herdr plugin unlink herdr-sheeptsk`, remove the two shortcut bindings from Herdr's config, and reload it.
+- **Rex:** delete `sheeptsk.lua` beside your Rex `init.lua`, remove the `require("sheeptsk")` line from `init.lua`, and run `rex config reload`.
+- **PATH on macOS and Linux:** remove the `# sheeptsk PATH` comment and the `case` line under it from the startup files the installer named.
+- **PATH on Windows:** remove the sheeptsk install directory from your user `Path` variable.
 
 ## Installer reference
 
@@ -152,15 +152,15 @@ Your [task data](/docs/storage/#location) stays in place.
 
 | Option | Installer | Effect |
 | --- | --- | --- |
-| `TSK_VERSION=vX.Y.Z` | Both | Install that release instead of the latest stable one |
-| `TSK_INSTALL_DIR=<dir>` | Both | Install in this absolute directory. The setup asks are skipped |
+| `SHEEPTSK_VERSION=vX.Y.Z` | Both | Install that release instead of the latest stable one |
+| `SHEEPTSK_INSTALL_DIR=<dir>` | Both | Install in this absolute directory. The setup asks are skipped |
 | `--help` | `install.sh` | Show help without downloading |
 | `-NoPathUpdate` | `install.ps1` | Leave your user PATH unchanged |
 | `-Help` | `install.ps1` | Show help without network access |
 
-Set the variables in the environment, for example `curl -fsSL https://gettsk.sh/install.sh | TSK_INSTALL_DIR="$HOME/bin" sh`. To pass a PowerShell switch, download the script first, then run `powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\install.ps1 -NoPathUpdate`.
+Set the variables in the environment, for example `curl -fsSL https://gettsk.sh/install.sh | SHEEPTSK_INSTALL_DIR="$HOME/bin" sh`. To pass a PowerShell switch, download the script first, then run `powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\install.ps1 -NoPathUpdate`.
 
-- `TSK_INSTALL_DIR` must be absolute and must not contain a newline or a PATH separator (`:` on macOS and Linux, `;` on Windows).
+- `SHEEPTSK_INSTALL_DIR` must be absolute and must not contain a newline or a PATH separator (`:` on macOS and Linux, `;` on Windows).
 - `install.sh` needs `curl`, `tar`, and `sha256sum` or `shasum`, plus standard tools such as `sed` and `awk`.
 
 ### PATH
@@ -183,67 +183,67 @@ The installer asks only in an interactive terminal, and only when it installs in
 
 | Prompt | When | Yes runs |
 | --- | --- | --- |
-| `Herdr detected. Set up the Herdr plugin now? [y/N]` | Herdr is on PATH | `tsk setup herdr` |
-| `Rex detected. Add the tsk board (alt+t) and quick capture (alt+a) keys to Rex now? [y/N]` | Rex is on PATH | `tsk setup rex` |
-| `Agents detected: claude, pi. Install the tsk skill for them? [y/N]` | Coding agents are found | `tsk setup agents --yes` |
+| `Herdr detected. Set up the Herdr plugin now? [y/N]` | Herdr is on PATH | `sheeptsk setup herdr` |
+| `Rex detected. Add the sheeptsk board (alt+t) and quick capture (alt+a) keys to Rex now? [y/N]` | Rex is on PATH | `sheeptsk setup rex` |
+| `Agents detected: claude, pi. Install the sheeptsk skill for them? [y/N]` | Coding agents are found | `sheeptsk setup agents --yes` |
 
 With `CI` set, or without a terminal, it skips every prompt so it never hangs. A setup that fails never undoes the install.
 
 It ends with one closing message, with a row for each setup step still to run:
 
 ```text
-Done. Run tsk in a project directory to open the board.
+Done. Run sheeptsk in a project directory to open the board.
 
-    Herdr plugin:  tsk setup herdr
-    Rex keys:      tsk setup rex
-    Agent skills:  tsk setup
+    Herdr plugin:  sheeptsk setup herdr
+    Rex keys:      sheeptsk setup rex
+    Agent skills:  sheeptsk setup
 ```
 
 - After Herdr setup ran, the first line ends `, or press prefix+t in Herdr.` instead. After only Rex setup ran, it names the board key setup bound, such as `, or press alt+t in Rex.`
 - `Herdr plugin:` appears when Herdr is installed but its setup was declined, skipped, or failed.
 - `Rex keys:` appears the same way for Rex.
 - `Agent skills:` appears when agents were found but the skill prompt was declined or skipped.
-- With `TSK_INSTALL_DIR`, the installer never runs the new binary. It prints `Custom install directory: setup was not run. When you are ready:`, then the setup rows with the binary's full path.
+- With `SHEEPTSK_INSTALL_DIR`, the installer never runs the new binary. It prints `Custom install directory: setup was not run. When you are ready:`, then the setup rows with the binary's full path.
 
 ## Herdr setup details
 
-`tsk setup herdr` registers the plugin with your installed `tsk`. No source checkout is needed.
+`sheeptsk setup herdr` registers the plugin with your installed `sheeptsk`. No source checkout is needed.
 
-- **Version:** Herdr 0.9 or newer, including Herdr's `0.9.0-preview.*` Windows builds. An older Herdr is refused before anything is written: `herdr 0.8.2 found; tsk needs 0.9.0 or newer. Update Herdr, then run tsk setup herdr again`.
+- **Version:** Herdr 0.9 or newer, including Herdr's `0.9.0-preview.*` Windows builds. An older Herdr is refused before anything is written: `herdr 0.8.2 found; sheeptsk needs 0.9.0 or newer. Update Herdr, then run sheeptsk setup herdr again`.
 - **Config file:** `HERDR_CONFIG_PATH`, else `$XDG_CONFIG_HOME/herdr/config.toml`, else `~/.config/herdr/config.toml`. On Windows: `HERDR_CONFIG_PATH`, else `%APPDATA%\herdr\config.toml`.
-- **Backup:** before changing the config, setup saves a copy beside it, `config.toml.tsk-backup-<YYYYMMDD-HHMMSS>` in UTC. A second setup in the same second adds `-1`, `-2`, and so on.
+- **Backup:** before changing the config, setup saves a copy beside it, `config.toml.sheeptsk-backup-<YYYYMMDD-HHMMSS>` in UTC. A second setup in the same second adds `-1`, `-2`, and so on.
 - **Symlinks:** a symlinked config file or `herdr` directory (dotfiles) is followed. Setup edits the real file, keeps the link, and saves the copy beside the real file. A dangling or looping link is refused before any change.
 - **Shortcut conflicts:** setup asks before replacing a binding. Declining keeps yours, and the output says so. Without a terminal, a conflict stops setup before it writes anything.
 - **Your own keys:** a plugin command you already bound to another key keeps it. Setup does not add the default shortcut beside it.
 - **Reruns:** running setup again updates the registration without duplicating bindings.
-- **Binary path:** setup records the `tsk` you ran. Run the one on your PATH, not a versioned Homebrew Cellar path, so upgrades keep working.
+- **Binary path:** setup records the `sheeptsk` you ran. Run the one on your PATH, not a versioned Homebrew Cellar path, so upgrades keep working.
 - **Windows:** setup writes PowerShell launchers.
 
-Installing a new tsk does not refresh the registration by itself. `tsk update` refreshes it, and so does running `tsk setup herdr` again.
+Installing a new sheeptsk does not refresh the registration by itself. `sheeptsk update` refreshes it, and so does running `sheeptsk setup herdr` again.
 
 ## Rex setup details
 
-`tsk setup rex` adds two actions, `tsk_board` and `tsk_capture`, and their keys to your Rex config, then runs `rex config reload`.
+`sheeptsk setup rex` adds two actions, `sheeptsk_board` and `sheeptsk_capture`, and their keys to your Rex config, then runs `rex config reload`.
 
 - **Version:** Rex with server API revision 10 or newer (`rex version`). An older Rex is refused before anything is written.
 - **Running Rex:** setup reads the keys already in use from the running Rex, so Rex must be running. A Rex server that reads a different config file is refused.
-- **Config files:** `REX_CONFIG`, else `$XDG_CONFIG_HOME/rex/init.lua`, else `~/.config/rex/init.lua`. Setup writes `tsk.lua` beside it and adds one `require("tsk")` line to the end of `init.lua`, creating it if needed. Your other lines are never changed.
+- **Config files:** `REX_CONFIG`, else `$XDG_CONFIG_HOME/rex/init.lua`, else `~/.config/rex/init.lua`. Setup writes `sheeptsk.lua` beside it and adds one `require("sheeptsk")` line to the end of `init.lua`, creating it if needed. Your other lines are never changed.
 - **Load order:** setup keeps its `require` line last in `init.lua`, moving it back on a rerun, so its keys win. If a later binding still takes one, setup names it.
-- **`tsk.lua` is tsk's:** reruns rewrite it, so put your own changes in `init.lua`. Setup refuses a `tsk.lua` it did not write.
-- **Backup:** before changing `init.lua`, setup saves a copy beside it, `init.lua.tsk-backup-<YYYYMMDD-HHMMSS>` in UTC.
+- **`sheeptsk.lua` is sheeptsk's:** reruns rewrite it, so put your own changes in `init.lua`. Setup refuses a `sheeptsk.lua` it did not write.
+- **Backup:** before changing `init.lua`, setup saves a copy beside it, `init.lua.sheeptsk-backup-<YYYYMMDD-HHMMSS>` in UTC.
 - **Checks:** a config Rex reports errors in is refused before any change. After the change, Rex checks the merged config. If it reports errors, setup puts both files back.
 - **Shortcut conflicts:** setup asks before taking a key that one of your bindings uses, or that starts or extends one of your key sequences. Declining leaves that action without a key. Without a terminal, a conflict stops setup before it writes anything.
 - **Edited `init.lua` by hand?** Rex does not watch its config, and setup checks keys against the config Rex has loaded. Run `rex config reload` first, or setup cannot see your new bindings.
 - **Your own keys:** an action you already bound in `init.lua` gets no default key. A rerun without key flags keeps the keys the last setup chose, and keeps any key you agreed to hand over.
-- **Binary path:** `tsk.lua` launches the `tsk` you ran by its full path, so it works when Rex's shell has a different PATH.
+- **Binary path:** `sheeptsk.lua` launches the `sheeptsk` you ran by its full path, so it works when Rex's shell has a different PATH.
 - **Selected text:** Rex quick capture opens with an empty title. Herdr's popup prefills the selected text; Rex has no way to pass it yet.
-- **Windows:** Rex does not run on Windows, so `tsk setup rex` refuses there.
+- **Windows:** Rex does not run on Windows, so `sheeptsk setup rex` refuses there.
 
-Check whether setup is in place with `tsk setup rex --check`. It prints `bound` or `unbound` and never contacts Rex.
+Check whether setup is in place with `sheeptsk setup rex --check`. It prints `bound` or `unbound` and never contacts Rex.
 
 ## Manual archives
 
-Download your platform's archive and `SHA256SUMS` from the same [release](https://github.com/smarzban/tsk/releases).
+Download your platform's archive and `SHA256SUMS` from the same [release](https://github.com/l-bazzanella/sheeptsk/releases).
 
 | Platform | Archive target |
 | --- | --- |
@@ -254,7 +254,7 @@ Download your platform's archive and `SHA256SUMS` from the same [release](https:
 | Windows 10/11 ARM64 | `aarch64-pc-windows-msvc` |
 | Windows 10/11 x86-64 | `x86_64-pc-windows-msvc` |
 
-Archives are named `tsk-vX.Y.Z-<target>.tar.gz`. Windows archives are `.zip` files holding `tsk.exe`.
+Archives are named `sheeptsk-vX.Y.Z-<target>.tar.gz`. Windows archives are `.zip` files holding `sheeptsk.exe`.
 
 1. Hash the archive: `shasum -a 256` on macOS, `sha256sum` on Linux, or `Get-FileHash -Algorithm SHA256` on Windows.
 2. Compare the full digest with the archive's line in `SHA256SUMS`.
@@ -265,12 +265,12 @@ Archives are named `tsk-vX.Y.Z-<target>.tar.gz`. Windows archives are `.zip` fil
 Requires Rust 1.96.0:
 
 ```sh
-git clone https://github.com/smarzban/tsk.git
-cd tsk
+git clone https://github.com/l-bazzanella/sheeptsk.git
+cd sheeptsk
 cargo build --release
 export PATH="$PWD/target/release:$PATH"
 ```
 
 To develop the Herdr plugin from a checkout, run `herdr plugin link "$PWD"` (Herdr 0.9 or newer). Rebuild after pulling changes.
 
-[Contributing](https://github.com/smarzban/tsk/blob/main/CONTRIBUTING.md) · [Storage and configuration](/docs/storage/)
+[Contributing](https://github.com/l-bazzanella/sheeptsk/blob/main/CONTRIBUTING.md) · [Storage and configuration](/docs/storage/)

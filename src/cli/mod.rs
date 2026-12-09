@@ -60,7 +60,7 @@ where
         .into_iter()
         .map(|argument| argument.as_ref().to_owned())
         .collect::<Vec<_>>();
-    // Every change a verb makes is recorded as made by the agent `TSK_AGENT` names, or you.
+    // Every change a verb makes is recorded as made by the agent `SHEEPTSK_AGENT` names, or you.
     // Your handle reads as the store's `[board] me`, which typed names also accept.
     let owner = owner_name(&args);
     crate::domain::with_owner_name(owner, || {
@@ -133,7 +133,7 @@ fn run_verb<R: Read>(
     }
 }
 
-/// Verbs that may fetch a base's remote share the fetch window with later `tsk` processes.
+/// Verbs that may fetch a base's remote share the fetch window with later `sheeptsk` processes.
 fn share_fetch_window(state_dir: &Option<std::path::PathBuf>) {
     let dir = state_dir
         .clone()
@@ -295,7 +295,7 @@ pub fn merge_done_clean_with_host(
             let refused = presenter::status_rejected(error, task);
             let refused_stderr = refused
                 .stderr
-                .replacen("tsk status:", &format!("tsk {verb}:"), 1);
+                .replacen("sheeptsk status:", &format!("sheeptsk {verb}:"), 1);
             if json {
                 output.stdout =
                     presenter::merge_partial_json(&merged, false, "done", code, &refused_stderr);
@@ -321,7 +321,7 @@ pub fn merge_done_clean_with_host(
     // The done and the start are durable: a lost record or rollback is a warning.
     for warning in crate::dispatch::released_warnings(&released) {
         output.stderr.push_str(&crate::ui::terminal_text(&format!(
-            "tsk {verb}: warning: {warning}"
+            "sheeptsk {verb}: warning: {warning}"
         )));
         output.stderr.push('\n');
     }
@@ -335,7 +335,7 @@ pub fn merge_done_clean_with_host(
             let refused = presenter::clean_rejected(error, task);
             let refused_stderr = refused
                 .stderr
-                .replacen("tsk clean:", &format!("tsk {verb}:"), 1);
+                .replacen("sheeptsk clean:", &format!("sheeptsk {verb}:"), 1);
             if json {
                 output.stdout =
                     presenter::merge_partial_json(&merged, true, "cleanup", code, &refused_stderr);
@@ -425,7 +425,7 @@ fn run_status(args: Vec<String>) -> CliOutput {
             // The done and the start are durable: a lost record or rollback is a warning.
             for warning in crate::dispatch::released_warnings(&released) {
                 output.stderr.push_str(&crate::ui::terminal_text(&format!(
-                    "tsk status: warning: {warning}"
+                    "sheeptsk status: warning: {warning}"
                 )));
                 output.stderr.push('\n');
             }
@@ -441,7 +441,7 @@ fn run_status(args: Vec<String>) -> CliOutput {
                     }
                     Err(error) => {
                         let refused = presenter::clean_rejected(error, task);
-                        output.stderr = refused.stderr.replacen("tsk clean:", "tsk status:", 1);
+                        output.stderr = refused.stderr.replacen("sheeptsk clean:", "sheeptsk status:", 1);
                         output.code = refused.code;
                     }
                 }

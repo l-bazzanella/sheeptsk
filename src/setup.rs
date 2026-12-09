@@ -21,13 +21,13 @@ use toml_edit::{value, Array, ArrayOfTables, DocumentMut, Item, Table};
 
 #[cfg(unix)]
 const BINDINGS: [(&str, &str); 2] = [
-    ("prefix+t", "herdr-tsk.open-board"),
-    ("prefix+a", "herdr-tsk.quick-capture"),
+    ("prefix+t", "herdr-sheeptsk.open-board"),
+    ("prefix+a", "herdr-sheeptsk.quick-capture"),
 ];
 #[cfg(windows)]
 const BINDINGS: [(&str, &str); 2] = [
-    ("prefix+t", "herdr-tsk.open-board-windows"),
-    ("prefix+a", "herdr-tsk.quick-capture-windows"),
+    ("prefix+t", "herdr-sheeptsk.open-board-windows"),
+    ("prefix+a", "herdr-sheeptsk.quick-capture-windows"),
 ];
 fn error(message: impl Into<String>) -> io::Error {
     io::Error::other(message.into())
@@ -90,7 +90,7 @@ pub fn edit_bindings(
     }
     for (key, action) in BINDINGS {
         // An action the user already bound on a different key is satisfied: setup never adds
-        // the default chord beside a custom one. `tsk update` relies on this to refresh a
+        // the default chord beside a custom one. `sheeptsk update` relies on this to refresh a
         // registration without touching remapped shortcuts. A binding on the default key
         // itself still goes through conflict detection below, so a builtin shadowing it can
         // be repaired.
@@ -228,7 +228,7 @@ pub fn bound_shortcuts(source: &str) -> Vec<(String, &'static str)> {
                 return None;
             }
             let label = match *action {
-                "herdr-tsk.open-board" | "herdr-tsk.open-board-windows" => "board",
+                "herdr-sheeptsk.open-board" | "herdr-sheeptsk.open-board-windows" => "board",
                 _ => "quick capture",
             };
             Some((bound.join(" / "), label))
@@ -248,7 +248,7 @@ fn keys_table(source: &str) -> Option<Table> {
 }
 
 /// Whether the Herdr config at `source` binds both plugin commands, on any keys.
-/// Malformed TOML reads as not bound; `tsk setup herdr` reports the parse error itself.
+/// Malformed TOML reads as not bound; `sheeptsk setup herdr` reports the parse error itself.
 pub fn commands_bound(source: &str) -> bool {
     let Some(keys) = keys_table(source) else {
         return false;
@@ -258,7 +258,7 @@ pub fn commands_bound(source: &str) -> bool {
         .all(|(_, action)| action_bound(&keys, action))
 }
 
-/// `tsk setup herdr --check`: is the plugin already wired into the resolved Herdr config?
+/// `sheeptsk setup herdr --check`: is the plugin already wired into the resolved Herdr config?
 /// A missing config is simply not bound.
 pub fn herdr_setup_present() -> io::Result<bool> {
     let (_, path) = resolve_config(&config_path()?)?;
@@ -313,7 +313,7 @@ fn config_path() -> io::Result<PathBuf> {
         .ok_or_else(|| error("APPDATA or USERPROFILE is required to locate the Herdr config"))?;
     absolute(root.join("herdr").join("config.toml"))
 }
-/// Preserve the invocation symlink (e.g. Homebrew's bin/tsk), not its versioned Cellar target.
+/// Preserve the invocation symlink (e.g. Homebrew's bin/sheeptsk), not its versioned Cellar target.
 fn installed_binary() -> io::Result<PathBuf> {
     let invoked = PathBuf::from(
         env::args_os()
@@ -343,11 +343,11 @@ fn resolve_installed_binary(
                 std::iter::once(exact).chain(executable)
             })
             .find(|path| path.is_file())
-            .ok_or_else(|| error("could not locate tsk on PATH"))?
+            .ok_or_else(|| error("could not locate sheeptsk on PATH"))?
     };
     let candidate = absolute(candidate)?;
     if fs::canonicalize(&candidate)? != fs::canonicalize(running_executable)? {
-        return Err(error("invoked tsk path does not match running binary"));
+        return Err(error("invoked sheeptsk path does not match running binary"));
     }
     Ok(candidate)
 }
@@ -362,7 +362,7 @@ fn asset_root_name(assets: &[(&str, String)]) -> String {
             hash = (hash ^ u64::from(*byte)).wrapping_mul(0x100000001b3);
         }
     };
-    feed(b"tsk-assets-v1\0");
+    feed(b"sheeptsk-assets-v1\0");
     for (name, body) in assets {
         for bytes in [name.as_bytes(), body.as_bytes()] {
             feed(&(bytes.len() as u64).to_le_bytes());
@@ -396,7 +396,7 @@ fn utc_timestamp(now: std::time::SystemTime) -> String {
     format!("{year:04}{month:02}{day:02}-{hour:02}{minute:02}{second:02}")
 }
 
-/// Final backup name: `config.toml.tsk-backup-YYYYMMDD-HHMMSS` in UTC. Two setups within
+/// Final backup name: `config.toml.sheeptsk-backup-YYYYMMDD-HHMMSS` in UTC. Two setups within
 /// one second get `-1`, `-2`, ... appended rather than overwriting. The staging copy keeps
 /// its UUID name; only this durable name needs to read as a timestamp.
 fn backup_file_name(
@@ -406,13 +406,13 @@ fn backup_file_name(
     backup_name_for("config.toml", now, taken)
 }
 
-/// `<file>.tsk-backup-YYYYMMDD-HHMMSS`, with the same collision suffixes.
+/// `<file>.sheeptsk-backup-YYYYMMDD-HHMMSS`, with the same collision suffixes.
 fn backup_name_for(
     file: &str,
     now: std::time::SystemTime,
     taken: &mut impl FnMut(&str) -> io::Result<bool>,
 ) -> io::Result<String> {
-    let base = format!("{file}.tsk-backup-{}", utc_timestamp(now));
+    let base = format!("{file}.sheeptsk-backup-{}", utc_timestamp(now));
     let mut candidate = base.clone();
     let mut collisions = 0_u32;
     while taken(&candidate)? {
@@ -658,7 +658,7 @@ fn require_min_herdr(version_output: &str) -> io::Result<()> {
     if too_old {
         let (a, b, c) = MIN_HERDR_VERSION;
         return Err(error(format!(
-            "herdr {raw} found; tsk needs {a}.{b}.{c} or newer. Update Herdr, then run tsk setup herdr again"
+            "herdr {raw} found; sheeptsk needs {a}.{b}.{c} or newer. Update Herdr, then run sheeptsk setup herdr again"
         )));
     }
     Ok(())
@@ -673,7 +673,7 @@ fn herdr(args: &[&str], config: &Path) -> io::Result<String> {
     if !output.status.success() {
         // Herdr's stdout and stderr are multi-line by nature (usage dumps, diagnostics).
         // Escape control characters per line here so the text is safe to print; the
-        // presenter for `tsk setup herdr` keeps the line breaks.
+        // presenter for `sheeptsk setup herdr` keeps the line breaks.
         let quoted = format!(
             "{}{}",
             String::from_utf8_lossy(&output.stdout),
@@ -744,7 +744,7 @@ fn registered_root(
     host: &mut impl FnMut(&[&str], &Path) -> io::Result<String>,
 ) -> io::Result<Option<PathBuf>> {
     let result = host(
-        &["plugin", "list", "--plugin", "herdr-tsk", "--json"],
+        &["plugin", "list", "--plugin", "herdr-sheeptsk", "--json"],
         config,
     )?;
     let json: serde_json::Value = serde_json::from_str(&result)
@@ -754,12 +754,12 @@ fn registered_root(
         .and_then(serde_json::Value::as_array)
         .ok_or_else(|| error("Herdr plugin list is missing plugins"))?;
     if plugins.len() > 1 {
-        return Err(error("multiple herdr-tsk registrations; refusing cleanup"));
+        return Err(error("multiple herdr-sheeptsk registrations; refusing cleanup"));
     }
     plugins
         .first()
         .map(|p| {
-            if p["plugin_id"].as_str() != Some("herdr-tsk") {
+            if p["plugin_id"].as_str() != Some("herdr-sheeptsk") {
                 return Err(error("unexpected plugin in filtered Herdr list"));
             }
             p["plugin_root"]
@@ -845,7 +845,7 @@ fn run_at(
     unchanged()?;
     let staged = TempFile {
         dir: &parent,
-        name: format!(".tsk-config-{}.toml", uuid::Uuid::new_v4()).into(),
+        name: format!(".sheeptsk-config-{}.toml", uuid::Uuid::new_v4()).into(),
     };
     parent.write_new(&staged.name, &edited)?;
     host(&["config", "check"], &parent.path.join(&staged.name))?;
@@ -861,7 +861,7 @@ fn run_at(
         )?;
     }
     unchanged()?;
-    let base = home.child(Path::new("tsk-plugins"), true)?;
+    let base = home.child(Path::new("sheeptsk-plugins"), true)?;
     let root = base.child(Path::new(&asset_root_name(&assets)), true)?;
     for (name, contents) in &assets {
         let path = Path::new(name);
@@ -888,7 +888,7 @@ fn run_at(
         if let Some(original) = &before {
             let staged = TempFile {
                 dir: &parent,
-                name: format!(".tsk-backup-{}.tmp", uuid::Uuid::new_v4()).into(),
+                name: format!(".sheeptsk-backup-{}.tmp", uuid::Uuid::new_v4()).into(),
             };
             parent.write_new(&staged.name, original)?;
             Some(staged)
@@ -926,7 +926,7 @@ fn run_at(
         base.validate()?;
         root.validate()?;
         let linked = registered_root(config, host)?
-            .ok_or_else(|| error("plugin link did not register herdr-tsk"))?;
+            .ok_or_else(|| error("plugin link did not register herdr-sheeptsk"))?;
         if fs::canonicalize(&linked)? != fs::canonicalize(&root.path)? {
             return Err(error(
                 "Herdr registration changed; refusing config write and cleanup",

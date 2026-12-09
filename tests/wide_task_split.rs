@@ -8,19 +8,19 @@ use ratatui::buffer::Buffer;
 use ratatui::layout::Rect;
 use ratatui::style::Modifier;
 use ratatui::Terminal;
-use tsk_tui::domain::{DomainState, HumanStatus, Notice, ProvenanceOrigin, TaskScope};
-use tsk_tui::ui::capture::CaptureField;
-use tsk_tui::ui::input::{map_key, route_responsive_key, ResponsiveKeyRoute};
-use tsk_tui::ui::mouse::{
+use sheeptsk_tui::domain::{DomainState, HumanStatus, Notice, ProvenanceOrigin, TaskScope};
+use sheeptsk_tui::ui::capture::CaptureField;
+use sheeptsk_tui::ui::input::{map_key, route_responsive_key, ResponsiveKeyRoute};
+use sheeptsk_tui::ui::mouse::{
     left_click, map_board_mouse, map_responsive_board_mouse, wide_mouse_focus_intent,
 };
-use tsk_tui::ui::render::{assert_buffer_mono, QueueHitMap, QueueHitTarget};
-use tsk_tui::ui::tier::{
+use sheeptsk_tui::ui::render::{assert_buffer_mono, QueueHitMap, QueueHitTarget};
+use sheeptsk_tui::ui::tier::{
     resolve_responsive, FocusedSurface, ResponsivePresentation, Tier, WideStage,
     STANDARD_VERB_BAR_ENTRY_BUDGET, WIDE_SPLIT_MIN_WIDTH,
 };
 
-use tsk_tui::ui::{
+use sheeptsk_tui::ui::{
     apply_intent, draw_board, BoardInputMode, BoardIntent, BoardModel, IntentOutcome,
 };
 
@@ -75,7 +75,7 @@ fn projects_fixture() -> (DomainState, BoardModel) {
     go(
         &mut domain,
         &mut model,
-        BoardIntent::SelectNavTab(tsk_tui::ui::queue::NavTab::Projects),
+        BoardIntent::SelectNavTab(sheeptsk_tui::ui::queue::NavTab::Projects),
     );
     (domain, model)
 }
@@ -335,7 +335,7 @@ fn project_preview_wrapped_titles_carry_the_live_line_gutter_in_split_and_rail()
     domain
         .block(
             blocked,
-            tsk_tui::domain::BlockDraft {
+            sheeptsk_tui::domain::BlockDraft {
                 needs: Some("a decision".into()),
                 ..Default::default()
             },
@@ -360,7 +360,7 @@ fn project_preview_wrapped_titles_carry_the_live_line_gutter_in_split_and_rail()
     go(
         &mut domain,
         &mut model,
-        BoardIntent::SelectNavTab(tsk_tui::ui::queue::NavTab::Projects),
+        BoardIntent::SelectNavTab(sheeptsk_tui::ui::queue::NavTab::Projects),
     );
     for stage in [WideStage::Split, WideStage::Rail] {
         go(&mut domain, &mut model, BoardIntent::StageRight);
@@ -521,7 +521,7 @@ fn projects_preview_cursor_does_not_change_remembered_project_until_enter() {
     go(
         &mut domain,
         &mut model,
-        BoardIntent::SelectNavTab(tsk_tui::ui::queue::NavTab::Projects),
+        BoardIntent::SelectNavTab(sheeptsk_tui::ui::queue::NavTab::Projects),
     );
     go(&mut domain, &mut model, BoardIntent::StageRight);
     go(&mut domain, &mut model, BoardIntent::SelectNext);
@@ -611,7 +611,7 @@ fn wide_paints_exactly_one_footer_rule_row_at_every_stage() {
         assert!(verb_row.contains("ctrl+d done"), "{stage:?}: {verb_row}");
         let ctrl_rows = rows.iter().filter(|row| row.contains("ctrl+")).count();
         assert_eq!(ctrl_rows, 1, "{stage:?}: exactly one verb bar");
-        let verb_hits: Vec<&tsk_tui::ui::render::QueueHit> = hits
+        let verb_hits: Vec<&sheeptsk_tui::ui::render::QueueHit> = hits
             .regions
             .iter()
             .filter(|hit| matches!(hit.target, QueueHitTarget::Verb(_)))
@@ -2015,7 +2015,7 @@ fn projects_split_wheel_starts_from_the_painted_index_scroll() {
     go(
         &mut domain,
         &mut model,
-        BoardIntent::SelectNavTab(tsk_tui::ui::queue::NavTab::Projects),
+        BoardIntent::SelectNavTab(sheeptsk_tui::ui::queue::NavTab::Projects),
     );
     go(&mut domain, &mut model, BoardIntent::StageRight);
     assert_eq!(model.wide_stage(), WideStage::Split);
@@ -2887,7 +2887,7 @@ fn rail_cells_carry_no_bold() {
     to_stage(&mut domain, &mut model, WideStage::Rail);
     let (buffer, _) = render_buffer(&model, 130, 24);
     let rail = resolve_responsive(130, 24, WideStage::Rail).board;
-    let footer_top = tsk_tui::ui::tier::resolve(130, 24)
+    let footer_top = sheeptsk_tui::ui::tier::resolve(130, 24)
         .rule_row
         .expect("footer rule");
     for y in rail.top()..footer_top {
@@ -2913,7 +2913,7 @@ fn collapsed_wide_board_titles_fill_the_space_previously_reserved_for_attributio
             .map(|y| column_text(&rows, geometry.board, y as u16))
             .find(|line| line.contains("T12 X"))
             .unwrap();
-        assert!(!line.contains("tsk"), "no row-end attribution: {line}");
+        assert!(!line.contains("sheeptsk"), "no row-end attribution: {line}");
         assert_eq!(
             line.trim_end().chars().count(),
             geometry.board.width as usize - 2,

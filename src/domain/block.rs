@@ -83,7 +83,7 @@ pub fn resolve_on(input: &str, kind: BlockKind, is_profile: impl Fn(&str) -> boo
 }
 
 /// Set by dispatch in the launched agent's environment to its profile name.
-pub const AGENT_ENV: &str = "TSK_AGENT";
+pub const AGENT_ENV: &str = "SHEEPTSK_AGENT";
 
 /// Longest why, needs, option or reply text accepted, in bytes. Longer text is refused,
 /// never truncated.
@@ -273,7 +273,7 @@ pub struct Reply {
     pub edited: bool,
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub deleted: bool,
-    /// Already delivered to the dispatched agent on its own (`tsk reply --send`), so the
+    /// Already delivered to the dispatched agent on its own (`sheeptsk reply --send`), so the
     /// record's unblock or send-back does not send it again. Cleared when the text changes.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub sent: bool,
@@ -382,7 +382,7 @@ impl Block {
     }
 
     /// Your live entries on this record not yet delivered, oldest first: the replies (or
-    /// feedback) a send-back or unblock delivers. Deleted entries and ones `tsk reply --send`
+    /// feedback) a send-back or unblock delivers. Deleted entries and ones `sheeptsk reply --send`
     /// already delivered are skipped; edited ones carry their current text.
     pub fn owner_entries(&self) -> Vec<&str> {
         self.replies
@@ -596,7 +596,7 @@ impl BlockPatch {
 }
 
 /// The resolved author of a block or reply: the dispatched agent's profile from
-/// `TSK_AGENT`, or the owner.
+/// `SHEEPTSK_AGENT`, or the owner.
 pub fn actor_from_env() -> String {
     std::env::var(AGENT_ENV)
         .ok()

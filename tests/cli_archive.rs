@@ -1,4 +1,4 @@
-//! Archive CLI: `tsk archive T<n>` / `tsk unarchive T<n>` (AC-29, AC-31).
+//! Archive CLI: `sheeptsk archive T<n>` / `sheeptsk unarchive T<n>` (AC-29, AC-31).
 //! Uses temp dirs only; never writes real plugin state.
 
 use std::fs;
@@ -8,9 +8,9 @@ use std::process::Command;
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::time::{SystemTime, UNIX_EPOCH};
 
-use tsk_tui::cli::{run_with, CliOutput};
-use tsk_tui::domain::{DomainState, ProvenanceOrigin, TaskEventKind, TaskScope};
-use tsk_tui::store::TaskStore;
+use sheeptsk_tui::cli::{run_with, CliOutput};
+use sheeptsk_tui::domain::{DomainState, ProvenanceOrigin, TaskEventKind, TaskScope};
+use sheeptsk_tui::store::TaskStore;
 
 static TEMP_SEQ: AtomicU64 = AtomicU64::new(0);
 
@@ -20,7 +20,7 @@ fn temp_state_dir(label: &str) -> PathBuf {
         .expect("clock after epoch")
         .as_nanos();
     let seq = TEMP_SEQ.fetch_add(1, Ordering::Relaxed);
-    let dir = std::env::temp_dir().join(format!("tsk-cli-archive-{label}-{nanos}-{seq}"));
+    let dir = std::env::temp_dir().join(format!("sheeptsk-cli-archive-{label}-{nanos}-{seq}"));
     fs::create_dir_all(&dir).expect("create temp state dir");
     dir
 }
@@ -39,7 +39,7 @@ fn cli(args: Vec<String>) -> CliOutput {
 
 fn add_task(dir: &Path, title: &str) -> CliOutput {
     cli(vec![
-        "tsk".into(),
+        "sheeptsk".into(),
         "add".into(),
         "-t".into(),
         title.into(),
@@ -51,7 +51,7 @@ fn add_task(dir: &Path, title: &str) -> CliOutput {
 
 fn archive(dir: &Path, verb: &str, task: &str) -> CliOutput {
     cli(vec![
-        "tsk".into(),
+        "sheeptsk".into(),
         verb.into(),
         task.into(),
         "--state-dir".into(),
@@ -130,7 +130,7 @@ fn archive_and_unarchive_refusals_include_stable_codes_and_human_messages() {
     }
 
     let deleted = cli(vec![
-        "tsk".into(),
+        "sheeptsk".into(),
         "add".into(),
         "-t".into(),
         "gone".into(),
@@ -176,7 +176,7 @@ fn project_archive_and_unarchive_resolve_basename_and_path_exit_0_and_are_idempo
     std::fs::create_dir(&project_path).expect("create project directory");
     let project_text = project_path.to_string_lossy().into_owned();
     let added = cli(vec![
-        "tsk".into(),
+        "sheeptsk".into(),
         "add".into(),
         "-t".into(),
         "widget task".into(),
@@ -190,7 +190,7 @@ fn project_archive_and_unarchive_resolve_basename_and_path_exit_0_and_are_idempo
     let store = || TaskStore::new(&dir).load().expect("load store");
     let project = |verb: &str, name: &str| {
         cli(vec![
-            "tsk".into(),
+            "sheeptsk".into(),
             "project".into(),
             verb.into(),
             name.into(),
@@ -263,7 +263,7 @@ fn project_archive_basename_ignores_an_outside_git_invocation_candidate() {
         .expect("create stored project fixture");
     TaskStore::new(&dir).save(&state).expect("save fixture");
     let context = serde_json::json!({"focused_pane_cwd": outside}).to_string();
-    let binary = std::env::var("CARGO_BIN_EXE_tsk").expect("Cargo must provide the tsk binary");
+    let binary = std::env::var("CARGO_BIN_EXE_sheeptsk").expect("Cargo must provide the sheeptsk binary");
 
     let output = Command::new(binary)
         .env("HERDR_PLUGIN_CONTEXT_JSON", context)
@@ -309,7 +309,7 @@ fn project_verbs_keep_addressing_removed_and_legacy_relative_project_paths() {
 
     let project = |verb: &str, name: &str| {
         cli(vec![
-            "tsk".into(),
+            "sheeptsk".into(),
             "project".into(),
             verb.into(),
             name.into(),
@@ -337,7 +337,7 @@ fn unarchive_refusals_name_the_unarchive_verb() {
     assert!(
         unknown
             .stderr
-            .starts_with("tsk unarchive: unknown-task: T99 is not on the board"),
+            .starts_with("sheeptsk unarchive: unknown-task: T99 is not on the board"),
         "{:?}",
         unknown.stderr
     );
@@ -353,7 +353,7 @@ fn project_archive_refuses_a_basename_shared_by_two_projects() {
         fs::create_dir_all(&project).expect("create project directory");
         let path = project.to_string_lossy().into_owned();
         let added = cli(vec![
-            "tsk".into(),
+            "sheeptsk".into(),
             "add".into(),
             "-t".into(),
             format!("{site} task"),
@@ -367,7 +367,7 @@ fn project_archive_refuses_a_basename_shared_by_two_projects() {
     }
     let project = |verb: &str, name: &str| {
         cli(vec![
-            "tsk".into(),
+            "sheeptsk".into(),
             "project".into(),
             verb.into(),
             name.into(),
@@ -383,7 +383,7 @@ fn project_archive_refuses_a_basename_shared_by_two_projects() {
         assert_eq!(
             out.stderr,
             format!(
-                "tsk project: project wp-content is ambiguous: {}, {}\n",
+                "sheeptsk project: project wp-content is ambiguous: {}, {}\n",
                 paths[0], paths[1]
             ),
             "{verb}"
@@ -398,7 +398,7 @@ fn project_archive_refuses_a_basename_shared_by_two_projects() {
     assert_eq!(one.stdout, "archived project wp-content\n");
 }
 
-/// `tsk project title`: a title names the project for `-p`, the listings, and the project
+/// `sheeptsk project title`: a title names the project for `-p`, the listings, and the project
 /// verbs; a second project cannot take it in any case; `--clear` gives the folder name back.
 #[test]
 fn project_title_sets_resolves_lists_refuses_a_duplicate_and_clears() {
@@ -411,7 +411,7 @@ fn project_title_sets_resolves_lists_refuses_a_duplicate_and_clears() {
         fs::create_dir_all(&project).expect("create project directory");
         let path = project.to_string_lossy().into_owned();
         let added = cli(vec![
-            "tsk".into(),
+            "sheeptsk".into(),
             "add".into(),
             "-t".into(),
             format!("{site} task"),
@@ -424,7 +424,7 @@ fn project_title_sets_resolves_lists_refuses_a_duplicate_and_clears() {
         paths.push(path);
     }
     let run = |args: &[&str]| {
-        let mut argv: Vec<String> = vec!["tsk".into()];
+        let mut argv: Vec<String> = vec!["sheeptsk".into()];
         argv.extend(args.iter().map(|arg| arg.to_string()));
         argv.extend(["--state-dir".to_string(), state_dir.clone()]);
         cli(argv)
@@ -445,14 +445,14 @@ fn project_title_sets_resolves_lists_refuses_a_duplicate_and_clears() {
     assert_eq!(
         taken.stderr,
         format!(
-            "tsk project: title-taken: title site a is used by {}\n",
+            "sheeptsk project: title-taken: title site a is used by {}\n",
             paths[0]
         )
     );
     let invalid = run(&["project", "title", &paths[1], "desk"]);
     assert_eq!(invalid.code, 1, "{invalid:?}");
     assert!(
-        invalid.stderr.starts_with("tsk project: invalid-title: "),
+        invalid.stderr.starts_with("sheeptsk project: invalid-title: "),
         "{invalid:?}"
     );
 
@@ -493,7 +493,7 @@ fn project_title_sets_resolves_lists_refuses_a_duplicate_and_clears() {
     assert_eq!(
         ambiguous.stderr,
         format!(
-            "tsk project: project wp-content is ambiguous: Site A ({}), {}\n",
+            "sheeptsk project: project wp-content is ambiguous: Site A ({}), {}\n",
             paths[0], paths[1]
         )
     );
@@ -517,7 +517,7 @@ fn project_title_usage_errors_exit_2_and_an_unknown_project_refuses() {
     let dir = temp_state_dir("project-title-usage");
     let _guard = TempDirGuard(dir.clone());
     let run = |args: &[&str]| {
-        let mut argv: Vec<String> = vec!["tsk".into()];
+        let mut argv: Vec<String> = vec!["sheeptsk".into()];
         argv.extend(args.iter().map(|arg| arg.to_string()));
         argv.extend([
             "--state-dir".to_string(),
@@ -538,11 +538,11 @@ fn project_title_usage_errors_exit_2_and_an_unknown_project_refuses() {
     assert_eq!(unknown.code, 1, "{unknown:?}");
     assert_eq!(
         unknown.stderr,
-        "tsk project: unknown-project: no project named atlas has tasks\n"
+        "sheeptsk project: unknown-project: no project named atlas has tasks\n"
     );
 }
 
-/// A titled project names itself in `tsk add --json` (both outcomes), in the `--all` scope
+/// A titled project names itself in `sheeptsk add --json` (both outcomes), in the `--all` scope
 /// headings, and in `--sort project` order, which sorts by the shown name.
 #[test]
 fn project_title_reaches_add_json_scope_headings_and_project_sort() {
@@ -559,7 +559,7 @@ fn project_title_reaches_add_json_scope_headings_and_project_sort() {
         beta.to_string_lossy().into_owned(),
     );
     let run = |args: &[&str]| {
-        let mut argv: Vec<String> = vec!["tsk".into()];
+        let mut argv: Vec<String> = vec!["sheeptsk".into()];
         argv.extend(args.iter().map(|arg| arg.to_string()));
         argv.extend(["--state-dir".to_string(), state_dir.clone()]);
         cli(argv)

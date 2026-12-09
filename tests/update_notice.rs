@@ -10,11 +10,11 @@ use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 use ratatui::backend::TestBackend;
 use ratatui::style::Modifier;
 use ratatui::Terminal;
-use tsk_tui::app::{board_frame, load_board_for_quick_capture, load_board_model};
-use tsk_tui::domain::DomainState;
-use tsk_tui::ui::queue::NavTab;
-use tsk_tui::ui::{apply_intent, draw_board, BoardIntent, BoardModel};
-use tsk_tui::update::{
+use sheeptsk_tui::app::{board_frame, load_board_for_quick_capture, load_board_model};
+use sheeptsk_tui::domain::DomainState;
+use sheeptsk_tui::ui::queue::NavTab;
+use sheeptsk_tui::ui::{apply_intent, draw_board, BoardIntent, BoardModel};
+use sheeptsk_tui::update::{
     apply_fetch, is_stale, mark_check_started, notice_for, plan, read_cache,
     suppress_background_fetch, unix_now, write_cache, CheckPlan, UpdateCache, UpdateCheck,
     STALE_AFTER_SECS,
@@ -36,7 +36,7 @@ fn temp_dir(label: &str) -> PathBuf {
         .expect("clock after epoch")
         .as_nanos();
     let seq = TEMP_SEQ.fetch_add(1, Ordering::Relaxed);
-    let dir = std::env::temp_dir().join(format!("tsk-update-{label}-{nanos}-{seq}"));
+    let dir = std::env::temp_dir().join(format!("sheeptsk-update-{label}-{nanos}-{seq}"));
     fs::create_dir_all(&dir).expect("create temp dir");
     dir
 }
@@ -55,7 +55,7 @@ fn seed_cache(dir: &Path, last_check_unix: u64, latest: &str) {
 #[test]
 fn twenty_four_hour_freshness_and_future_timestamp_are_eligible() {
     let _lock = env_lock();
-    std::env::remove_var("TSK_NO_UPDATE_CHECK");
+    std::env::remove_var("SHEEPTSK_NO_UPDATE_CHECK");
     let dir = temp_dir("fresh");
     let now = 1_700_000_000u64;
     seed_cache(&dir, now - 60, "v9.0.0");
@@ -63,7 +63,7 @@ fn twenty_four_hour_freshness_and_future_timestamp_are_eligible() {
     assert_eq!(
         fresh,
         CheckPlan {
-            notice: Some("v9.0.0 available, run tsk update".into()),
+            notice: Some("v9.0.0 available, run sheeptsk update".into()),
             should_fetch: false,
         }
     );
@@ -72,7 +72,7 @@ fn twenty_four_hour_freshness_and_future_timestamp_are_eligible() {
     assert!(stale.should_fetch);
     assert_eq!(
         stale.notice.as_deref(),
-        Some("v9.0.0 available, run tsk update")
+        Some("v9.0.0 available, run sheeptsk update")
     );
     seed_cache(&dir, now + 3_600, "v9.0.0");
     let future = plan(&dir, "0.6.0", now);
@@ -86,9 +86,9 @@ fn opt_out_env_disables_notice_and_fetch() {
     let _lock = env_lock();
     let dir = temp_dir("opt-out");
     seed_cache(&dir, 1, "v9.0.0");
-    std::env::set_var("TSK_NO_UPDATE_CHECK", "1");
+    std::env::set_var("SHEEPTSK_NO_UPDATE_CHECK", "1");
     let planned = plan(&dir, "0.6.0", 1_700_000_000);
-    std::env::remove_var("TSK_NO_UPDATE_CHECK");
+    std::env::remove_var("SHEEPTSK_NO_UPDATE_CHECK");
     assert_eq!(
         planned,
         CheckPlan {
@@ -102,7 +102,7 @@ fn opt_out_env_disables_notice_and_fetch() {
 #[test]
 fn starting_a_check_stamps_last_check_and_keeps_the_cached_tag() {
     let _lock = env_lock();
-    std::env::remove_var("TSK_NO_UPDATE_CHECK");
+    std::env::remove_var("SHEEPTSK_NO_UPDATE_CHECK");
     let dir = temp_dir("stamp");
     seed_cache(&dir, 1, "v9.0.0");
     mark_check_started(&dir, 99);
@@ -117,7 +117,7 @@ fn starting_a_check_stamps_last_check_and_keeps_the_cached_tag() {
     assert!(!planned.should_fetch);
     assert_eq!(
         planned.notice.as_deref(),
-        Some("v9.0.0 available, run tsk update")
+        Some("v9.0.0 available, run sheeptsk update")
     );
     let _ = fs::remove_dir_all(dir);
 }
@@ -125,7 +125,7 @@ fn starting_a_check_stamps_last_check_and_keeps_the_cached_tag() {
 #[test]
 fn curl_failure_leaves_cache_and_footer_untouched() {
     let _lock = env_lock();
-    std::env::remove_var("TSK_NO_UPDATE_CHECK");
+    std::env::remove_var("SHEEPTSK_NO_UPDATE_CHECK");
     let dir = temp_dir("fail");
     let original = UpdateCache {
         last_check_unix: 42,
@@ -249,19 +249,19 @@ fn footer_paints_dim_notice_from_a_seeded_cache_and_hides_for_a_message() {
 fn load_board_uses_seeded_update_json_in_state_dir() {
     let _lock = env_lock();
     suppress_background_fetch();
-    std::env::remove_var("TSK_NO_UPDATE_CHECK");
+    std::env::remove_var("SHEEPTSK_NO_UPDATE_CHECK");
     let dir = temp_dir("load");
     seed_cache(&dir, unix_now(), "v9.9.9");
-    let previous = std::env::var_os("TSK_STATE_DIR");
-    std::env::set_var("TSK_STATE_DIR", &dir);
+    let previous = std::env::var_os("SHEEPTSK_STATE_DIR");
+    std::env::set_var("SHEEPTSK_STATE_DIR", &dir);
     let model = load_board_model().expect("load board");
     match previous {
-        Some(value) => std::env::set_var("TSK_STATE_DIR", value),
-        None => std::env::remove_var("TSK_STATE_DIR"),
+        Some(value) => std::env::set_var("SHEEPTSK_STATE_DIR", value),
+        None => std::env::remove_var("SHEEPTSK_STATE_DIR"),
     }
     assert_eq!(
         model.update_notice(),
-        Some("v9.9.9 available, run tsk update")
+        Some("v9.9.9 available, run sheeptsk update")
     );
     let _ = fs::remove_dir_all(dir);
 }
@@ -270,12 +270,12 @@ fn load_board_uses_seeded_update_json_in_state_dir() {
 fn semver_notice_matches_public_compare() {
     let current = env!("CARGO_PKG_VERSION");
     assert_eq!(notice_for("v0.6.1", current), None);
-    assert!(!tsk_tui::update::is_newer("v0.6.1", current));
+    assert!(!sheeptsk_tui::update::is_newer("v0.6.1", current));
     let newer = "v99.0.0";
-    assert!(tsk_tui::update::is_newer(newer, current));
+    assert!(sheeptsk_tui::update::is_newer(newer, current));
     assert_eq!(
         notice_for(newer, current).as_deref(),
-        Some("v99.0.0 available, run tsk update")
+        Some("v99.0.0 available, run sheeptsk update")
     );
 }
 
@@ -292,12 +292,12 @@ fn wait_until(mut ready: impl FnMut() -> bool) -> bool {
 }
 
 fn with_state_dir<T>(dir: &Path, run: impl FnOnce() -> T) -> T {
-    let previous = std::env::var_os("TSK_STATE_DIR");
-    std::env::set_var("TSK_STATE_DIR", dir);
+    let previous = std::env::var_os("SHEEPTSK_STATE_DIR");
+    std::env::set_var("SHEEPTSK_STATE_DIR", dir);
     let result = run();
     match previous {
-        Some(value) => std::env::set_var("TSK_STATE_DIR", value),
-        None => std::env::remove_var("TSK_STATE_DIR"),
+        Some(value) => std::env::set_var("SHEEPTSK_STATE_DIR", value),
+        None => std::env::remove_var("SHEEPTSK_STATE_DIR"),
     }
     result
 }
@@ -305,7 +305,7 @@ fn with_state_dir<T>(dir: &Path, run: impl FnOnce() -> T) -> T {
 #[test]
 fn a_finished_background_check_reaches_an_open_board_without_a_restart() {
     let _lock = env_lock();
-    std::env::remove_var("TSK_NO_UPDATE_CHECK");
+    std::env::remove_var("SHEEPTSK_NO_UPDATE_CHECK");
     let dir = temp_dir("lands");
     seed_cache(&dir, unix_now() - STALE_AFTER_SECS, "v0.6.0");
     let mut model = BoardModel::from_domain(&DomainState::new(), None);
@@ -323,7 +323,7 @@ fn a_finished_background_check_reaches_an_open_board_without_a_restart() {
     assert!(landed, "the open board never showed the finished check");
     assert_eq!(
         model.update_notice(),
-        Some("v99.0.0 available, run tsk update")
+        Some("v99.0.0 available, run sheeptsk update")
     );
     let _ = fs::remove_dir_all(dir);
 }
@@ -342,7 +342,7 @@ fn daily_fetch() -> Option<String> {
 #[test]
 fn an_open_board_checks_again_once_a_day_with_one_check_in_flight() {
     let _lock = env_lock();
-    std::env::remove_var("TSK_NO_UPDATE_CHECK");
+    std::env::remove_var("SHEEPTSK_NO_UPDATE_CHECK");
     let dir = temp_dir("daily");
     let t = unix_now();
     seed_cache(&dir, t - STALE_AFTER_SECS, "v0.6.0");
@@ -363,7 +363,7 @@ fn an_open_board_checks_again_once_a_day_with_one_check_in_flight() {
     }));
     assert_eq!(
         landed,
-        Some(Some("v99.0.0 available, run tsk update".into()))
+        Some(Some("v99.0.0 available, run sheeptsk update".into()))
     );
     assert_eq!(check.poll(t + STALE_AFTER_SECS - 1), None);
     assert_eq!(fetches(), 1, "no new check inside the day");
@@ -394,7 +394,7 @@ fn opt_out_suppresses_the_open_board_check_and_its_notice() {
     let t = unix_now();
     seed_cache(&dir, 1, "v99.0.0");
     let before = fs::read_to_string(dir.join("update.json")).expect("read");
-    std::env::set_var("TSK_NO_UPDATE_CHECK", "1");
+    std::env::set_var("SHEEPTSK_NO_UPDATE_CHECK", "1");
     let check = UpdateCheck::with_fetch(&dir, "0.6.0", opt_out_fetch);
     let polls = [
         check.poll(t),
@@ -402,7 +402,7 @@ fn opt_out_suppresses_the_open_board_check_and_its_notice() {
         check.poll(t + 2 * STALE_AFTER_SECS),
     ];
     let model = with_state_dir(&dir, || load_board_model().expect("load board"));
-    std::env::remove_var("TSK_NO_UPDATE_CHECK");
+    std::env::remove_var("SHEEPTSK_NO_UPDATE_CHECK");
     std::thread::sleep(Duration::from_millis(50));
     assert_eq!(polls, [None, None, None]);
     assert_eq!(OPT_OUT_FETCHES.load(Ordering::SeqCst), 0);
@@ -416,7 +416,7 @@ fn opt_out_suppresses_the_open_board_check_and_its_notice() {
 fn quick_capture_and_the_cli_never_check() {
     let _lock = env_lock();
     suppress_background_fetch();
-    std::env::remove_var("TSK_NO_UPDATE_CHECK");
+    std::env::remove_var("SHEEPTSK_NO_UPDATE_CHECK");
     let dir = temp_dir("capture");
     seed_cache(&dir, 1, "v99.0.0");
     let before = fs::read_to_string(dir.join("update.json")).expect("read");
@@ -425,12 +425,12 @@ fn quick_capture_and_the_cli_never_check() {
         load_board_for_quick_capture().expect("capture open")
     });
     assert_eq!(model.update_notice(), None);
-    let output = Command::new(env!("CARGO_BIN_EXE_tsk"))
+    let output = Command::new(env!("CARGO_BIN_EXE_sheeptsk"))
         .args(["list", "--json"])
-        .env("TSK_STATE_DIR", &dir)
-        .env_remove("TSK_NO_UPDATE_CHECK")
+        .env("SHEEPTSK_STATE_DIR", &dir)
+        .env_remove("SHEEPTSK_NO_UPDATE_CHECK")
         .output()
-        .expect("run tsk list");
+        .expect("run sheeptsk list");
     assert!(output.status.success(), "{output:?}");
 
     let after = fs::read_to_string(dir.join("update.json")).expect("reread");

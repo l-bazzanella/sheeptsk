@@ -3,7 +3,7 @@ import { wrapText } from "./board-wrap.js";
 import { parseCapture } from "./capture.js";
 
 (() => {
-  const root = document.getElementById("tsk-demo");
+  const root = document.getElementById("sheeptsk-demo");
   const frame = document.getElementById("board-demo");
   if (!root || !frame) return;
 
@@ -36,7 +36,7 @@ import { parseCapture } from "./capture.js";
   ];
   // Optional fixture data is supplied only by the local parity harness.
   const fixture = JSON.parse(
-    document.getElementById("tsk-demo-fixture")?.textContent || "null",
+    document.getElementById("sheeptsk-demo-fixture")?.textContent || "null",
   );
   const clock = () => fixture?.now ?? Date.now();
   const launchProject = () => fixture?.selectedProject || "launchpad";
@@ -70,8 +70,8 @@ import { parseCapture } from "./capture.js";
         assignee: "claude",
         dispatch: {
           worktree:
-            "~/.tsk/worktrees/launchpad/tsk-t12-rotate-refresh-tokens",
-          branch: "tsk/t12-rotate-refresh-tokens",
+            "~/.tsk/worktrees/launchpad/sheeptsk-t12-rotate-refresh-tokens",
+          branch: "sheeptsk/t12-rotate-refresh-tokens",
           base: "origin/main",
           baseCommit: "4f9c2e1",
           at: NOW - 2 * MIN,
@@ -632,10 +632,10 @@ import { parseCapture } from "./capture.js";
     const rows = open
       ? entries.map(
           (entry) =>
-            `<div class="tsk-trail-entry dim">${esc(`${entry.text} · you ${age(entry.at)}`)}</div>`,
+            `<div class="sheeptsk-trail-entry dim">${esc(`${entry.text} · you ${age(entry.at)}`)}</div>`,
         )
       : [];
-    return `<div class="tsk-trail"><button type="button" class="tsk-trail-heading dim" data-trail-toggle="${owner}" aria-expanded="${open}" aria-selected="${selected}">${selected ? "▸ " : ""}PAPER TRAIL · ${entries.length} ${open ? "▾" : "▸"}</button>${rows.join("")}</div>`;
+    return `<div class="sheeptsk-trail"><button type="button" class="sheeptsk-trail-heading dim" data-trail-toggle="${owner}" aria-expanded="${open}" aria-selected="${selected}">${selected ? "▸ " : ""}PAPER TRAIL · ${entries.length} ${open ? "▾" : "▸"}</button>${rows.join("")}</div>`;
   }
 
   // Whether a page's selection is a stored step (not `+ step` or the trail heading).
@@ -693,7 +693,7 @@ import { parseCapture } from "./capture.js";
       line(""),
       line(review ? "d done · r back to ready" : "b unblock", "dim"),
     );
-    return `<div class="tsk-page-block" aria-label="${review ? "review" : "blocked"}">${rows.join("")}</div><div class="tsk-page-block-rule" aria-hidden="true"></div>`;
+    return `<div class="sheeptsk-page-block" aria-label="${review ? "review" : "blocked"}">${rows.join("")}</div><div class="sheeptsk-page-block-rule" aria-hidden="true"></div>`;
   }
 
   // A dispatched task's lines under its notes: the worktree, branch, base, and when.
@@ -803,7 +803,7 @@ import { parseCapture } from "./capture.js";
     return controls
       .map(
         (control, index) =>
-          `<button type="button" class="tsk-view-control dim" data-${prefix}${control.kind}-control="1"${index ? ' style="margin-left:1ch"' : ""}>${esc(control.label)}</button>`,
+          `<button type="button" class="sheeptsk-view-control dim" data-${prefix}${control.kind}-control="1"${index ? ' style="margin-left:1ch"' : ""}>${esc(control.label)}</button>`,
       )
       .join("");
   }
@@ -976,13 +976,13 @@ import { parseCapture } from "./capture.js";
   }
   function titleLinesHtml(titleLines, label, room) {
     const lines = titleLines.map(
-      (line) => `<span class="tsk-title-line">${esc(line)}</span>`,
+      (line) => `<span class="sheeptsk-title-line">${esc(line)}</span>`,
     );
     if (!label) return lines.join("");
     const last = titleLines[titleLines.length - 1] || "";
     if (last.length + 2 + label.length <= room) {
       lines[lines.length - 1] =
-        `<span class="tsk-title-line">${esc(last)}<span class="tsk-row-label dim">  ${esc(label)}</span></span>`;
+        `<span class="sheeptsk-title-line">${esc(last)}<span class="sheeptsk-row-label dim">  ${esc(label)}</span></span>`;
       return lines.join("");
     }
     return (
@@ -990,7 +990,7 @@ import { parseCapture } from "./capture.js";
       wrapText(label, room)
         .map(
           (line) =>
-            `<span class="tsk-row-label dim" style="display:block;white-space:pre">${esc(line)}</span>`,
+            `<span class="sheeptsk-row-label dim" style="display:block;white-space:pre">${esc(line)}</span>`,
         )
         .join("")
     );
@@ -1087,16 +1087,16 @@ import { parseCapture } from "./capture.js";
   function renderDeskFilter() {
     const tabs = DESK_FILTER_TABS.map(
       (tab) =>
-        `<button type="button" class="tsk-view-control ${tab === state.deskFilterTab ? "sel-text" : "dim"}" style="margin:0" data-desk-filter-tab="${tab}">${tab === "assignees" ? "@assignees" : tab}</button>`,
+        `<button type="button" class="sheeptsk-view-control ${tab === state.deskFilterTab ? "sel-text" : "dim"}" style="margin:0" data-desk-filter-tab="${tab}">${tab === "assignees" ? "@assignees" : tab}</button>`,
     ).join('<span class="dim"> · </span>');
-    return `<div class="tsk-box" role="dialog" aria-label="filter"><div class="tsk-box-top"><span class="tsk-box-title">filter</span><button type="button" class="tsk-box-close" data-close="1">[x]</button></div><div class="tsk-box-body"><div class="tsk-pal-row"> ${tabs}</div><div class="tsk-pal-row dim" aria-hidden="true"> </div>${deskFilterOptions()
+    return `<div class="sheeptsk-box" role="dialog" aria-label="filter"><div class="sheeptsk-box-top"><span class="sheeptsk-box-title">filter</span><button type="button" class="sheeptsk-box-close" data-close="1">[x]</button></div><div class="sheeptsk-box-body"><div class="sheeptsk-pal-row"> ${tabs}</div><div class="sheeptsk-pal-row dim" aria-hidden="true"> </div>${deskFilterOptions()
       .map(
         (option, index) =>
-          `<div class="tsk-pal-row" data-desk-filter-option="${index}"><span class="${index === state.filterI ? "sel-text" : ""}">${index === state.filterI ? "▸" : " "} ${esc(option.label)}</span></div>`,
+          `<div class="sheeptsk-pal-row" data-desk-filter-option="${index}"><span class="${index === state.filterI ? "sel-text" : ""}">${index === state.filterI ? "▸" : " "} ${esc(option.label)}</span></div>`,
       )
       .join(
         "",
-      )}</div><div class="tsk-box-foot">tab switch · ↑↓ move · enter choose · esc close</div></div>`;
+      )}</div><div class="sheeptsk-box-foot">tab switch · ↑↓ move · enter choose · esc close</div></div>`;
   }
 
   // ── Group and sort pickers ──
@@ -1146,14 +1146,14 @@ import { parseCapture } from "./capture.js";
     const owner = state.layoutOwner;
     const choices = kind === "group" ? groupChoices(owner) : sortChoices(owner);
     const title = kind === "group" ? "group by" : "sort by";
-    return `<div class="tsk-box" role="dialog" aria-label="${title}"><div class="tsk-box-top"><span class="tsk-box-title">${title}</span><button type="button" class="tsk-box-close" data-close="1">[x]</button></div><div class="tsk-box-body">${choices
+    return `<div class="sheeptsk-box" role="dialog" aria-label="${title}"><div class="sheeptsk-box-top"><span class="sheeptsk-box-title">${title}</span><button type="button" class="sheeptsk-box-close" data-close="1">[x]</button></div><div class="sheeptsk-box-body">${choices
       .map(
         (choice, index) =>
-          `<div class="tsk-pal-row" data-${kind}-option="${index}"><span class="${index === state.filterI ? "sel-text" : ""}">${index === state.filterI ? "▸" : " "} ${esc(choice)}</span></div>`,
+          `<div class="sheeptsk-pal-row" data-${kind}-option="${index}"><span class="${index === state.filterI ? "sel-text" : ""}">${index === state.filterI ? "▸" : " "} ${esc(choice)}</span></div>`,
       )
       .join(
         "",
-      )}</div><div class="tsk-box-foot">↑↓ move · enter choose · esc close</div></div>`;
+      )}</div><div class="sheeptsk-box-foot">↑↓ move · enter choose · esc close</div></div>`;
   }
 
   // ── Folding ──
@@ -1631,8 +1631,8 @@ import { parseCapture } from "./capture.js";
 
   function renderFilterTabs() {
     const tab = (name, label) =>
-      `<button type="button" class="tsk-filter-tab ${state.filterTab === name ? "is-on" : "dim"}" data-filter-tab="${name}">${label}</button>`;
-    return `<div class="tsk-filter-tabs">${tab("threads", "threads")}<span class="dim">·</span>${tab("assignees", "@assignees")}</div>`;
+      `<button type="button" class="sheeptsk-filter-tab ${state.filterTab === name ? "is-on" : "dim"}" data-filter-tab="${name}">${label}</button>`;
+    return `<div class="sheeptsk-filter-tabs">${tab("threads", "threads")}<span class="dim">·</span>${tab("assignees", "@assignees")}</div>`;
   }
 
   function openPreviewFilter() {
@@ -1654,14 +1654,14 @@ import { parseCapture } from "./capture.js";
   }
 
   function renderPreviewFilter() {
-    return `<div class="tsk-box" role="dialog" aria-label="project filter"><div class="tsk-box-top"><span class="tsk-box-title">project Filter</span><button type="button" class="tsk-box-close" data-close="1">[x]</button></div>${renderFilterTabs()}<div class="tsk-box-body">${previewFilterOptions()
+    return `<div class="sheeptsk-box" role="dialog" aria-label="project filter"><div class="sheeptsk-box-top"><span class="sheeptsk-box-title">project Filter</span><button type="button" class="sheeptsk-box-close" data-close="1">[x]</button></div>${renderFilterTabs()}<div class="sheeptsk-box-body">${previewFilterOptions()
       .map(
         (option, index) =>
-          `<div class="tsk-pal-row" data-preview-filter-option="${index}"><span class="${index === state.filterI ? "sel-text" : ""}">${index === state.filterI ? "▸" : " "} ${esc(option.label)}</span></div>`,
+          `<div class="sheeptsk-pal-row" data-preview-filter-option="${index}"><span class="${index === state.filterI ? "sel-text" : ""}">${index === state.filterI ? "▸" : " "} ${esc(option.label)}</span></div>`,
       )
       .join(
         "",
-      )}</div><div class="tsk-box-foot">tab switch · ↑↓ move · enter choose · esc close</div></div>`;
+      )}</div><div class="sheeptsk-box-foot">tab switch · ↑↓ move · enter choose · esc close</div></div>`;
   }
 
   function previewSelectableIds(rows = previewRows()) {
@@ -1808,14 +1808,14 @@ import { parseCapture } from "./capture.js";
   }
   function renderFilter() {
     const title = state.focusProject ? "filter" : "view";
-    return `<div class="tsk-box" role="dialog" aria-label="${title}"><div class="tsk-box-top"><span class="tsk-box-title">${title}</span><button type="button" class="tsk-box-close" data-close="1">[x]</button></div>${renderFilterTabs()}<div class="tsk-box-body">${filterOptions()
+    return `<div class="sheeptsk-box" role="dialog" aria-label="${title}"><div class="sheeptsk-box-top"><span class="sheeptsk-box-title">${title}</span><button type="button" class="sheeptsk-box-close" data-close="1">[x]</button></div>${renderFilterTabs()}<div class="sheeptsk-box-body">${filterOptions()
       .map(
         (o, i) =>
-          `<div class="tsk-pal-row" data-filter-option="${i}"><span class="${i === state.filterI ? "sel-text" : ""}">${i === state.filterI ? "▸" : " "} ${esc(o.label)}</span></div>`,
+          `<div class="sheeptsk-pal-row" data-filter-option="${i}"><span class="${i === state.filterI ? "sel-text" : ""}">${i === state.filterI ? "▸" : " "} ${esc(o.label)}</span></div>`,
       )
       .join(
         "",
-      )}</div><div class="tsk-box-foot">tab switch · ↑↓ move · enter choose · esc close</div></div>`;
+      )}</div><div class="sheeptsk-box-foot">tab switch · ↑↓ move · enter choose · esc close</div></div>`;
   }
   const matchesThread = (t) =>
     state.focusProject
@@ -2379,7 +2379,7 @@ import { parseCapture } from "./capture.js";
           `${entry.key} ${fit.compact ? compactVerbLabel(entry.label) : entry.label}`,
         );
         return attr && entry.id
-          ? `<button type="button" class="tsk-verb" data-${attr}="${esc(entry.id)}">${text}</button>`
+          ? `<button type="button" class="sheeptsk-verb" data-${attr}="${esc(entry.id)}">${text}</button>`
           : `<span>${text}</span>`;
       })
       .join(`<span>${fit.tight ? " " : " · "}</span>`);
@@ -2757,19 +2757,19 @@ import { parseCapture } from "./capture.js";
       .join(" · ");
     return [
       ...[...linkLines, ...noteLines.slice(0, 5)].map(
-        (line) => `<div class="tsk-peek dim">    │ ${esc(line)}</div>`,
+        (line) => `<div class="sheeptsk-peek dim">    │ ${esc(line)}</div>`,
       ),
       ...(noteLines.length > 5
         ? [
-            `<div class="tsk-peek dim">    │ … ${noteLines.length - 5} more lines</div>`,
+            `<div class="sheeptsk-peek dim">    │ … ${noteLines.length - 5} more lines</div>`,
           ]
         : []),
       ...(label
         ? wrapText(label, columns - 9).map(
             (line, i) =>
-              `<div class="tsk-attribution dim">${i ? "       " : "    └─ "}${esc(line)}</div>`,
+              `<div class="sheeptsk-attribution dim">${i ? "       " : "    └─ "}${esc(line)}</div>`,
           )
-        : [`<div class="tsk-peek dim">    └</div>`]),
+        : [`<div class="sheeptsk-peek dim">    └</div>`]),
     ].join("");
   }
 
@@ -2790,10 +2790,10 @@ import { parseCapture } from "./capture.js";
   function liveHtml(task, columns) {
     const live = state.messagesHidden ? "" : rowLiveLine(task);
     if (!live) return "";
-    return `<span class="tsk-live dim">${wrapText(live, columns - 9)
+    return `<span class="sheeptsk-live dim">${wrapText(live, columns - 9)
       .map(
         (line, i) =>
-          `<span class="tsk-live-line">${i ? "       " : "    └─ "}${esc(line)}</span>`,
+          `<span class="sheeptsk-live-line">${i ? "       " : "    └─ "}${esc(line)}</span>`,
       )
       .join("")}</span>`;
   }
@@ -3186,7 +3186,7 @@ import { parseCapture } from "./capture.js";
   }
 
   function runHint(id) {
-    const add = document.getElementById("tsk-add");
+    const add = document.getElementById("sheeptsk-add");
     if (add) state.draft = add.value;
     if (state.overlay === "quick" && !state.quickExpanded) {
       if (id === "save") saveDraft(false);
@@ -3706,18 +3706,18 @@ import { parseCapture } from "./capture.js";
         const heading =
           row[0] === previous
             ? ""
-            : `<div class="tsk-help-group">${esc(row[0].toUpperCase())}</div>`;
+            : `<div class="sheeptsk-help-group">${esc(row[0].toUpperCase())}</div>`;
         previous = row[0];
-        return `${heading}<div class="tsk-help-row"><span>${esc(row[1])}</span><span>${esc(row[2])}</span></div>`;
+        return `${heading}<div class="sheeptsk-help-row"><span>${esc(row[1])}</span><span>${esc(row[2])}</span></div>`;
       })
       .join("");
     return `
-      <div class="tsk-box tsk-help" role="dialog" aria-label="help">
-        <div class="tsk-box-top"><span class="tsk-box-title">help</span><button type="button" class="tsk-box-close" data-close="1" aria-label="close">[x]</button></div>
-        <div class="tsk-help-search"><span>/ </span><span>${state.helpQ ? esc(state.helpQ) : '<span class="dim">search keys or actions…</span>'}</span><span class="cursor">█</span></div>
-        <div class="tsk-help-divider" aria-hidden="true"></div>
-        <div class="tsk-box-body tsk-help-body">${list || '<div class="dim">no shortcuts match</div>'}</div>
-        <div class="tsk-box-foot">type search · ↑/↓ scroll · esc clear / close</div>
+      <div class="sheeptsk-box sheeptsk-help" role="dialog" aria-label="help">
+        <div class="sheeptsk-box-top"><span class="sheeptsk-box-title">help</span><button type="button" class="sheeptsk-box-close" data-close="1" aria-label="close">[x]</button></div>
+        <div class="sheeptsk-help-search"><span>/ </span><span>${state.helpQ ? esc(state.helpQ) : '<span class="dim">search keys or actions…</span>'}</span><span class="cursor">█</span></div>
+        <div class="sheeptsk-help-divider" aria-hidden="true"></div>
+        <div class="sheeptsk-box-body sheeptsk-help-body">${list || '<div class="dim">no shortcuts match</div>'}</div>
+        <div class="sheeptsk-box-foot">type search · ↑/↓ scroll · esc clear / close</div>
       </div>`;
   }
 
@@ -3729,16 +3729,16 @@ import { parseCapture } from "./capture.js";
       .map((c, i) => {
         const mark = i === state.paletteI ? "▸" : " ";
         const cls = i === state.paletteI ? "sel-text" : "";
-        return `<div class="tsk-pal-row ${cls}" data-cmd="${esc(c.id)}">${mark} ${esc(c.label)}</div>`;
+        return `<div class="sheeptsk-pal-row ${cls}" data-cmd="${esc(c.id)}">${mark} ${esc(c.label)}</div>`;
       })
       .join("");
     return `
-      <div class="tsk-box tsk-palette" role="dialog" aria-label="command">
-        <div class="tsk-box-top"><span class="tsk-box-title">command</span><button type="button" class="tsk-box-close" data-close="1" aria-label="close">[x]</button></div>
-        <div class="tsk-box-body">${list || `<div class="dim">  no matches</div>`}</div>
-        <div class="tsk-box-foot">↑/↓ move · enter run · esc close · type to filter</div>
+      <div class="sheeptsk-box sheeptsk-palette" role="dialog" aria-label="command">
+        <div class="sheeptsk-box-top"><span class="sheeptsk-box-title">command</span><button type="button" class="sheeptsk-box-close" data-close="1" aria-label="close">[x]</button></div>
+        <div class="sheeptsk-box-body">${list || `<div class="dim">  no matches</div>`}</div>
+        <div class="sheeptsk-box-foot">↑/↓ move · enter run · esc close · type to filter</div>
       </div>
-      <div class="tsk-input-row"><span class="tsk-prompt">:</span><span class="tsk-draft">${esc(state.paletteQ)}</span><span class="cursor">█</span></div>`;
+      <div class="sheeptsk-input-row"><span class="sheeptsk-prompt">:</span><span class="sheeptsk-draft">${esc(state.paletteQ)}</span><span class="cursor">█</span></div>`;
   }
 
   function renderPicker() {
@@ -3749,14 +3749,14 @@ import { parseCapture } from "./capture.js";
       .map((name, i) => {
         const mark = i === state.pickerI ? "▸" : " ";
         const cls = i === state.pickerI ? "sel-text" : "";
-        return `<div class="tsk-pal-row" data-pick="${esc(name)}"><span class="${cls}">${mark} ${esc(name)}</span></div>`;
+        return `<div class="sheeptsk-pal-row" data-pick="${esc(name)}"><span class="${cls}">${mark} ${esc(name)}</span></div>`;
       })
       .join("");
     return `
-      <div class="tsk-box tsk-palette" role="dialog" aria-label="project">
-        <div class="tsk-box-top"><span class="tsk-box-title">project</span><button type="button" class="tsk-box-close" data-close="1" aria-label="close">[x]</button></div>
-        <div class="tsk-box-body">${list}</div>
-        <div class="tsk-box-foot">↑/↓ move · enter choose · s sort: ${esc(state.projectSort)} · esc close</div>
+      <div class="sheeptsk-box sheeptsk-palette" role="dialog" aria-label="project">
+        <div class="sheeptsk-box-top"><span class="sheeptsk-box-title">project</span><button type="button" class="sheeptsk-box-close" data-close="1" aria-label="close">[x]</button></div>
+        <div class="sheeptsk-box-body">${list}</div>
+        <div class="sheeptsk-box-foot">↑/↓ move · enter choose · s sort: ${esc(state.projectSort)} · esc close</div>
       </div>`;
   }
 
@@ -3871,8 +3871,8 @@ import { parseCapture } from "./capture.js";
     const editDraft = previewMode ? preview.editDraft : state.editDraft;
     const focused = previewMode || taskFocus();
     const narrow = !previewMode && !isWideSplit();
-    const editId = previewMode ? "tsk-preview-edit" : "tsk-edit";
-    const stepEditId = previewMode ? "tsk-preview-step-edit" : "tsk-step-edit";
+    const editId = previewMode ? "sheeptsk-preview-edit" : "sheeptsk-edit";
+    const stepEditId = previewMode ? "sheeptsk-preview-step-edit" : "sheeptsk-step-edit";
     const stepAttribute = previewMode ? "data-preview-step" : "data-step";
     const addAttribute = previewMode
       ? "data-preview-step-add"
@@ -3884,9 +3884,9 @@ import { parseCapture } from "./capture.js";
         : "desk";
     if (!task) {
       if (embedded) {
-        return `<div class="tsk-task-column tsk-surface" aria-label="${previewMode ? "project " : ""}task column"><div class="tsk-task-header dim"><span class="sec">no task</span></div><div class="tsk-task-rule" aria-hidden="true"></div><div class="tsk-task-surface"><div class="dim">  select a task to preview it here</div></div></div>`;
+        return `<div class="sheeptsk-task-column sheeptsk-surface" aria-label="${previewMode ? "project " : ""}task column"><div class="sheeptsk-task-header dim"><span class="sec">no task</span></div><div class="sheeptsk-task-rule" aria-hidden="true"></div><div class="sheeptsk-task-surface"><div class="dim">  select a task to preview it here</div></div></div>`;
       }
-      return `<div class="tsk-overlay"><div class="dim">no task</div><div class="dim">  select a task to preview it here</div></div>`;
+      return `<div class="sheeptsk-overlay"><div class="dim">no task</div><div class="dim">  select a task to preview it here</div></div>`;
     }
     pageSteps.bind(task);
     const stateSlot = pageSteps.editor
@@ -3900,10 +3900,10 @@ import { parseCapture } from "./capture.js";
             : `${task.status} · ${project}`;
     const headTitle =
       editing === "title"
-        ? `<input class="tsk-field" id="${editId}" value="${esc(editDraft)}" />`
+        ? `<input class="sheeptsk-field" id="${editId}" value="${esc(editDraft)}" />`
         : esc(task.title);
     const glyph = taskGlyph(task);
-    let header = `<div class="tsk-task-header ${focused ? "is-bold" : "dim"}"><span class="glyph">${glyph}</span> <span class="tsk-task-id" data-copy-task="${esc(task.id)}" title="copy T${task.number}">T${task.number}</span> <span class="sec">${headTitle}</span><span class="tsk-state-slot">${esc(stateSlot)}</span></div><div class="tsk-task-rule" aria-hidden="true"></div>`;
+    let header = `<div class="sheeptsk-task-header ${focused ? "is-bold" : "dim"}"><span class="glyph">${glyph}</span> <span class="sheeptsk-task-id" data-copy-task="${esc(task.id)}" title="copy T${task.number}">T${task.number}</span> <span class="sec">${headTitle}</span><span class="sheeptsk-state-slot">${esc(stateSlot)}</span></div><div class="sheeptsk-task-rule" aria-hidden="true"></div>`;
     if (narrow && !editing) {
       const room = terminalColumns() - 9 - stateSlot.length;
       const titleRows = wrapText(task.title, room);
@@ -3911,7 +3911,7 @@ import { parseCapture } from "./capture.js";
         titleRows[0].length + 8 + stateSlot.length <= terminalColumns() - 2
           ? stateSlot
           : "";
-      header = `<div class="tsk-task-header tsk-narrow-header"><span class="tsk-page-prefix">${glyph} <span class="tsk-task-id" data-copy-task="${esc(task.id)}">T${task.number}</span> </span><span class="tsk-page-title">${titleRows.map((line) => `<span>${esc(line)}</span>`).join("")}</span><span class="tsk-state-slot">${esc(headerStatus)}</span></div><div class="tsk-task-rule"></div>`;
+      header = `<div class="sheeptsk-task-header sheeptsk-narrow-header"><span class="sheeptsk-page-prefix">${glyph} <span class="sheeptsk-task-id" data-copy-task="${esc(task.id)}">T${task.number}</span> </span><span class="sheeptsk-page-title">${titleRows.map((line) => `<span>${esc(line)}</span>`).join("")}</span><span class="sheeptsk-state-slot">${esc(headerStatus)}</span></div><div class="sheeptsk-task-rule"></div>`;
     }
     // A dispatched task lists its dispatch under the notes, a blank line between.
     const noteWidth = taskColumnWidth() - 6;
@@ -3926,20 +3926,20 @@ import { parseCapture } from "./capture.js";
       : wrapText(task.notes || "no notes yet", noteWidth);
     const notes =
       editing === "notes"
-        ? `<textarea class="tsk-field tsk-notes" id="${editId}">${esc(editDraft)}</textarea>`
-        : `<div class="tsk-page-notes">${pageNoteRows
+        ? `<textarea class="sheeptsk-field sheeptsk-notes" id="${editId}">${esc(editDraft)}</textarea>`
+        : `<div class="sheeptsk-page-notes">${pageNoteRows
             .map((line) => `<span>${esc(line) || " "}</span>`)
             .join("")}</div>`;
     const stepRows = pageSteps.rows(task);
     const block = editing ? "" : blockSection(task, taskColumnWidth() - 6);
-    const inlineEditor = `<textarea id="${stepEditId}" class="tsk-field" aria-label="Step text" rows="${wrapText(pageSteps.editor?.text ?? "", taskColumnWidth() - 8).length}">${esc(pageSteps.editor?.text ?? "")}</textarea><span class="tsk-step-refusal">${esc(pageSteps.refusal)}</span>`;
-    const stepList = `<div class="tsk-steps"><div class="tsk-steps-heading dim">steps ${stepRows.filter((step) => step.done).length}/${stepRows.length}</div>${stepRows
+    const inlineEditor = `<textarea id="${stepEditId}" class="sheeptsk-field" aria-label="Step text" rows="${wrapText(pageSteps.editor?.text ?? "", taskColumnWidth() - 8).length}">${esc(pageSteps.editor?.text ?? "")}</textarea><span class="sheeptsk-step-refusal">${esc(pageSteps.refusal)}</span>`;
+    const stepList = `<div class="sheeptsk-steps"><div class="sheeptsk-steps-heading dim">steps ${stepRows.filter((step) => step.done).length}/${stepRows.length}</div>${stepRows
       .map(
         (step) =>
-          `<div class="tsk-step" ${stepAttribute}="${esc(step.id)}" role="option" aria-selected="${pageSteps.selected === step.id}"><span class="tsk-step-glyph">${pageSteps.selected === step.id ? "▸ " : "  "}${pageSteps.marked === step.id ? "✗" : step.done ? "✓" : "▪"} </span>${
+          `<div class="sheeptsk-step" ${stepAttribute}="${esc(step.id)}" role="option" aria-selected="${pageSteps.selected === step.id}"><span class="sheeptsk-step-glyph">${pageSteps.selected === step.id ? "▸ " : "  "}${pageSteps.marked === step.id ? "✗" : step.done ? "✓" : "▪"} </span>${
             pageSteps.editor?.id === step.id
               ? inlineEditor
-              : `<span class="tsk-step-text">${wrapText(
+              : `<span class="sheeptsk-step-text">${wrapText(
                   step.text,
                   narrow
                     ? terminalColumns() - 8
@@ -3951,13 +3951,13 @@ import { parseCapture } from "./capture.js";
             pageSteps.editor &&
             !pageSteps.editor.id &&
             pageSteps.editor.after === step.id
-              ? `<div class="tsk-step-new">${inlineEditor}</div>`
+              ? `<div class="sheeptsk-step-new">${inlineEditor}</div>`
               : ""
           }`,
       )
       .join(
         "",
-      )}${pageSteps.editor && !pageSteps.editor.id && !pageSteps.editor.after ? `<div class="tsk-step-new">${inlineEditor}</div>` : `<button type="button" class="tsk-step-add dim" ${addAttribute}="1">   + step</button>`}</div>`;
+      )}${pageSteps.editor && !pageSteps.editor.id && !pageSteps.editor.after ? `<div class="sheeptsk-step-new">${inlineEditor}</div>` : `<button type="button" class="sheeptsk-step-add dim" ${addAttribute}="1">   + step</button>`}</div>`;
     // Match the TUI's pinned, wrapped footer, including bases without a repo/default lookup.
     const base =
       task.base || (task.project && !fixture ? "main (default)" : "default");
@@ -3995,20 +3995,20 @@ import { parseCapture } from "./capture.js";
         const text = esc(chars.slice(left - offset, right - offset).join(""));
         painted +=
           editing === part.field
-            ? `<span class="tsk-meta-selected" data-page-field="${part.field}">${text}</span>`
+            ? `<span class="sheeptsk-meta-selected" data-page-field="${part.field}">${text}</span>`
             : text;
         cursor = right;
       }
       painted += esc(chars.slice(cursor - offset).join(""));
       offset = end;
-      return `<span class="tsk-meta-row">${painted}</span>`;
+      return `<span class="sheeptsk-meta-row">${painted}</span>`;
     });
-    const meta = `<div class="tsk-page-meta dim">${metaRows.join("")}</div>`;
+    const meta = `<div class="sheeptsk-page-meta dim">${metaRows.join("")}</div>`;
     const editField = editing?.startsWith("step:") ? "steps" : editing || "";
     const editTarget = editing?.startsWith("step:")
       ? editing.slice("step:".length)
       : "";
-    return `<div class="tsk-task-column tsk-surface ${narrow ? "is-narrow" : ""}" aria-label="T${task.number}${previewMode ? " project" : ""} task column" data-status="${esc(task.status)}" data-edit-state="${pageSteps.editor ? "editing" : pageSteps.dirty ? "unsaved" : "view"}" data-edit-field="${esc(editField)}" data-edit-target="${esc(editTarget)}">${header}<div class="tsk-task-surface tsk-page">${block}${notes}${stepList}${paperTrail(task, pageSteps, previewMode ? "preview" : "main")}</div>${meta}</div>`;
+    return `<div class="sheeptsk-task-column sheeptsk-surface ${narrow ? "is-narrow" : ""}" aria-label="T${task.number}${previewMode ? " project" : ""} task column" data-status="${esc(task.status)}" data-edit-state="${pageSteps.editor ? "editing" : pageSteps.dirty ? "unsaved" : "view"}" data-edit-field="${esc(editField)}" data-edit-target="${esc(editTarget)}">${header}<div class="sheeptsk-task-surface sheeptsk-page">${block}${notes}${stepList}${paperTrail(task, pageSteps, previewMode ? "preview" : "main")}</div>${meta}</div>`;
   }
 
   function renderPage(embedded = false) {
@@ -4044,11 +4044,11 @@ import { parseCapture } from "./capture.js";
     const body = previewRowsNow
       .map((row) => {
         if (row.kind === "section")
-          return `<div class="tsk-sec"><span class="sec">${esc(row.label)}</span><span class="rule" aria-hidden="true"></span><span class="count">${row.count}</span></div>`;
+          return `<div class="sheeptsk-sec"><span class="sec">${esc(row.label)}</span><span class="rule" aria-hidden="true"></span><span class="count">${row.count}</span></div>`;
         if (row.kind === "archived") {
           const mark = preview.archivedOpen ? "▾" : "▸";
           const selected = row.id === preview.selectedId;
-          return `<button type="button" class="tsk-group" data-preview-archived="1"><span class="dim">${mark}</span> <span class="sec">${selected ? "<strong>archived</strong>" : "archived"}</span><span class="rule" aria-hidden="true"></span><span class="count dim">${row.count}</span></button>`;
+          return `<button type="button" class="sheeptsk-group" data-preview-archived="1"><span class="dim">${mark}</span> <span class="sec">${selected ? "<strong>archived</strong>" : "archived"}</span><span class="rule" aria-hidden="true"></span><span class="count dim">${row.count}</span></button>`;
         }
         if (row.kind === "group") {
           const mark = row.collapsed ? "▸" : "▾";
@@ -4056,7 +4056,7 @@ import { parseCapture } from "./capture.js";
             row.id === preview.selectedId
               ? `<strong>${esc(row.label)}</strong>`
               : esc(row.label);
-          return `<button type="button" class="tsk-group tsk-subgroup dim" data-preview-collapse="${esc(row.collapseKey)}"><span>${mark}</span> <span class="sec">${label}</span> · <span class="count">${row.count}</span></button>`;
+          return `<button type="button" class="sheeptsk-group sheeptsk-subgroup dim" data-preview-collapse="${esc(row.collapseKey)}"><span>${mark}</span> <span class="sec">${label}</span> · <span class="count">${row.count}</span></button>`;
         }
         const task = row.task;
         const selected = task.id === preview.selectedId;
@@ -4091,7 +4091,7 @@ import { parseCapture } from "./capture.js";
           ],
           4 + `T${task.number} `.length,
         );
-        return `<button type="button" class="tsk-row ${row.dim ? "dim" : ""} ${live ? "has-live" : ""} ${selected ? "is-sel" : ""} ${flash ? "is-flash" : ""}" data-preview-task="${esc(task.id)}"><span class="tsk-row-main"><span class="tsk-row-prefix">${rowMark}<span class="tsk-row-glyph">${glyph}</span> <span class="tsk-task-id" data-copy-task="${esc(task.id)}" title="copy T${task.number}">T${task.number}</span> ${gutter}</span><span class="tsk-row-title">${title}</span></span>${live}</button>${peek}`;
+        return `<button type="button" class="sheeptsk-row ${row.dim ? "dim" : ""} ${live ? "has-live" : ""} ${selected ? "is-sel" : ""} ${flash ? "is-flash" : ""}" data-preview-task="${esc(task.id)}"><span class="sheeptsk-row-main"><span class="sheeptsk-row-prefix">${rowMark}<span class="sheeptsk-row-glyph">${glyph}</span> <span class="sheeptsk-task-id" data-copy-task="${esc(task.id)}" title="copy T${task.number}">T${task.number}</span> ${gutter}</span><span class="sheeptsk-row-title">${title}</span></span>${live}</button>${peek}`;
       })
       .join("");
     const project = esc(preview.project || "project");
@@ -4103,11 +4103,11 @@ import { parseCapture } from "./capture.js";
       false,
       previewColumns - Math.min(project.length, 8) - 2,
     );
-    const filter = `${layoutButtons(previewFit.layout, "preview-")}<button type="button" class="tsk-view-control dim" data-preview-filter="1" style="margin-left:1ch">${esc(previewFilterLabel())} ▾</button>`;
+    const filter = `${layoutButtons(previewFit.layout, "preview-")}<button type="button" class="sheeptsk-view-control dim" data-preview-filter="1" style="margin-left:1ch">${esc(previewFilterLabel())} ▾</button>`;
     const empty = preview.searchQuery.trim()
       ? `no tasks match &quot;${esc(preview.searchQuery.trim())}&quot;`
       : "nothing here";
-    return `<div class="tsk-project-preview tsk-surface ${rail ? "is-live" : "is-preview"}" aria-label="${project} project preview"><div class="tsk-project-preview-header ${rail ? "is-bold" : "dim"}"><span class="sec">${project}</span>${filter}</div><div class="tsk-task-rule" aria-hidden="true"></div><div class="tsk-list">${body || `<div class="dim">  ${empty}</div>`}</div></div>`;
+    return `<div class="sheeptsk-project-preview sheeptsk-surface ${rail ? "is-live" : "is-preview"}" aria-label="${project} project preview"><div class="sheeptsk-project-preview-header ${rail ? "is-bold" : "dim"}"><span class="sec">${project}</span>${filter}</div><div class="sheeptsk-task-rule" aria-hidden="true"></div><div class="sheeptsk-list">${body || `<div class="dim">  ${empty}</div>`}</div></div>`;
   }
 
   // The wide status row's dim stage crumb and stage keys. The verb row carries the
@@ -4174,7 +4174,7 @@ import { parseCapture } from "./capture.js";
     const tabs = TABS.map(([tab, label]) => {
       const on = state.tab === tab;
       const text = tab === "project" ? state.selectedProject : label;
-      return `<span class="tsk-tab-group ${on ? "is-on" : ""}"><button type="button" class="tsk-tab ${on ? "is-on" : ""}" data-tab="${tab}">${esc(text)}</button>${tab === "project" ? `<button class="tsk-tab-arrow" data-chip="1" aria-label="choose project">▾</button>` : ""}</span>`;
+      return `<span class="sheeptsk-tab-group ${on ? "is-on" : ""}"><button type="button" class="sheeptsk-tab ${on ? "is-on" : ""}" data-tab="${tab}">${esc(text)}</button>${tab === "project" ? `<button class="sheeptsk-tab-arrow" data-chip="1" aria-label="choose project">▾</button>` : ""}</span>`;
     }).join(`<span class="dim"> · </span>`);
     const filter = state.focusProject
       ? filterLabel(state.threadFilter, state.assigneeFilter)
@@ -4220,13 +4220,13 @@ import { parseCapture } from "./capture.js";
     const chipGap = indicator ? ' style="margin-left:1ch"' : "";
     const deskChip =
       deskChipLabel !== null && fit.chip
-        ? `<button type="button" class="tsk-view-control dim" data-desk-filter="1"${chipGap}>${esc(deskChipLabel)} ▾</button>`
+        ? `<button type="button" class="sheeptsk-view-control dim" data-desk-filter="1"${chipGap}>${esc(deskChipLabel)} ▾</button>`
         : "";
     const control =
       indicator +
       (filter === null
         ? deskChip
-        : `<button class="tsk-view-control dim" data-filter="1"${chipGap}>${esc(filter)} ▾</button>`);
+        : `<button class="sheeptsk-view-control dim" data-filter="1"${chipGap}>${esc(filter)} ▾</button>`);
     const showThreads = index && boardColumns >= 100;
     const available = boardColumns - (showThreads ? 34 : 0);
     const nameWidth = Math.max(24, Math.floor(available * 0.4));
@@ -4235,13 +4235,13 @@ import { parseCapture } from "./capture.js";
     const body = rows
       .map((row) => {
         if (row.kind === "section" || row.kind === "sub") {
-          const cls = row.kind === "sub" ? "tsk-sub" : "tsk-sec";
+          const cls = row.kind === "sub" ? "sheeptsk-sub" : "sheeptsk-sec";
           return `<div class="${cls}"><span class="sec">${esc(row.label)}</span><span class="rule" aria-hidden="true"></span><span class="count">${row.count}</span></div>`;
         }
         if (row.kind === "project") {
           const selected = row.id === state.selectedId;
           if (rail) {
-            return `<button type="button" class="tsk-row tsk-rail-project-row ${selected ? "is-sel" : ""}" data-project-row="${esc(row.project)}" data-nav-id="${esc(row.id)}"><span class="tsk-row-main"><span class="tsk-rail-project-name">${selected ? "▸" : " "} ${esc(row.label)}</span><span class="dim tsk-rail-project-counts">${count(row.needs)} ${count(row.motion)} ${count(row.onDeck)} ${count(row.done)}</span></span></button>`;
+            return `<button type="button" class="sheeptsk-row sheeptsk-rail-project-row ${selected ? "is-sel" : ""}" data-project-row="${esc(row.project)}" data-nav-id="${esc(row.id)}"><span class="sheeptsk-row-main"><span class="sheeptsk-rail-project-name">${selected ? "▸" : " "} ${esc(row.label)}</span><span class="dim sheeptsk-rail-project-counts">${count(row.needs)} ${count(row.motion)} ${count(row.onDeck)} ${count(row.done)}</span></span></button>`;
           }
           const threads = [
             ...new Set(
@@ -4256,7 +4256,7 @@ import { parseCapture } from "./capture.js";
                 .filter(Boolean),
             ),
           ].sort();
-          return `<button type="button" class="tsk-project-row ${selected ? "is-selected" : ""}" data-project-row="${esc(row.project)}" data-nav-id="${esc(row.id)}"><span class="tsk-project-name">${selected ? "▸" : " "} <span>${esc(row.label)}</span>${row.project === launchProject() ? `<span class="dim"> · here</span>` : ""}</span>${showThreads ? `<span class="dim tsk-project-threads">${esc(threadCell(threads, threadWidth))}</span>` : ""}<span class="${row.needs ? "is-bold" : "dim"}">${count(row.needs)}</span><span>${count(row.motion)}</span><span class="dim">${count(row.onDeck)}</span><span class="dim">${count(row.done)}</span></button>`;
+          return `<button type="button" class="sheeptsk-project-row ${selected ? "is-selected" : ""}" data-project-row="${esc(row.project)}" data-nav-id="${esc(row.id)}"><span class="sheeptsk-project-name">${selected ? "▸" : " "} <span>${esc(row.label)}</span>${row.project === launchProject() ? `<span class="dim"> · here</span>` : ""}</span>${showThreads ? `<span class="dim sheeptsk-project-threads">${esc(threadCell(threads, threadWidth))}</span>` : ""}<span class="${row.needs ? "is-bold" : "dim"}">${count(row.needs)}</span><span>${count(row.motion)}</span><span class="dim">${count(row.onDeck)}</span><span class="dim">${count(row.done)}</span></button>`;
         }
         if (row.kind === "group") {
           // A dim, foldable sub-header; selectable (and bold under the cursor) only while
@@ -4266,17 +4266,17 @@ import { parseCapture } from "./capture.js";
           const label = selected
             ? `<strong>${esc(row.label)}</strong>`
             : esc(row.label);
-          return `<button type="button" class="tsk-group tsk-subgroup dim" data-collapse="${esc(row.collapseKey)}"><span>${mark}</span> <span class="sec">${label}</span> · <span class="count">${row.count}</span></button>`;
+          return `<button type="button" class="sheeptsk-group sheeptsk-subgroup dim" data-collapse="${esc(row.collapseKey)}"><span>${mark}</span> <span class="sec">${label}</span> · <span class="count">${row.count}</span></button>`;
         }
         if (row.kind === "inbox") {
           const mark = state.inboxOpen ? "▾" : "▸";
           const selected = row.id === state.selectedId;
-          return `<button type="button" class="tsk-group tsk-inbox" data-inbox-header="1"><span>${mark}</span> <span class="sec">${selected ? "<strong>inbox</strong>" : "inbox"}</span> · <span class="count">${row.count}</span></button>`;
+          return `<button type="button" class="sheeptsk-group sheeptsk-inbox" data-inbox-header="1"><span>${mark}</span> <span class="sec">${selected ? "<strong>inbox</strong>" : "inbox"}</span> · <span class="count">${row.count}</span></button>`;
         }
         if (row.kind === "archived") {
           const mark = state.archivedOpen ? "▾" : "▸";
           const selected = row.id === state.selectedId;
-          return `<button type="button" class="tsk-group" data-archived-header="1"><span class="dim">${mark}</span> <span class="sec">${selected ? "<strong>archived</strong>" : "archived"}</span><span class="rule" aria-hidden="true"></span><span class="count dim">${row.count}</span></button>`;
+          return `<button type="button" class="sheeptsk-group" data-archived-header="1"><span class="dim">${mark}</span> <span class="sec">${selected ? "<strong>archived</strong>" : "archived"}</span><span class="rule" aria-hidden="true"></span><span class="count dim">${row.count}</span></button>`;
         }
         const task = row.task;
         const selected = task.id === state.selectedId;
@@ -4299,21 +4299,21 @@ import { parseCapture } from "./capture.js";
           const label = fullRowLabel(task, row.label);
           const inline =
             label && lines[lines.length - 1].length + 2 + label.length <= room;
-          const labelSpan = `<span class="tsk-row-label dim">  ${esc(label)}</span>`;
+          const labelSpan = `<span class="sheeptsk-row-label dim">  ${esc(label)}</span>`;
           const titleHtml = lines.map((line, i) => {
             const text = `${esc(line)}${inline && i === lines.length - 1 ? labelSpan : ""}`;
             return i
-              ? `<span class="tsk-rail-continuation">    ${text}</span>`
+              ? `<span class="sheeptsk-rail-continuation">    ${text}</span>`
               : text;
           });
           const labelLines =
             label && !inline
               ? wrapText(label, room).map(
                   (line) =>
-                    `<span class="tsk-rail-continuation tsk-row-label dim">    ${esc(line)}</span>`,
+                    `<span class="sheeptsk-rail-continuation sheeptsk-row-label dim">    ${esc(line)}</span>`,
                 )
               : [];
-          return `<button type="button" class="tsk-row tsk-rail-row" data-task="${task.id}"><span class="tsk-row-main">${prefix}<span class="tsk-task-id" data-copy-task="${esc(task.id)}">T${task.number}</span> ${titleHtml.join("")}${labelLines.join("")}</span></button>`;
+          return `<button type="button" class="sheeptsk-row sheeptsk-rail-row" data-task="${task.id}"><span class="sheeptsk-row-main">${prefix}<span class="sheeptsk-task-id" data-copy-task="${esc(task.id)}">T${task.number}</span> ${titleHtml.join("")}${labelLines.join("")}</span></button>`;
         }
         const columns =
           isWideSplit() && state.stage === "split"
@@ -4340,7 +4340,7 @@ import { parseCapture } from "./capture.js";
           ],
           indent.length + 4 + `T${task.number} `.length,
         );
-        return `<button type="button" class="tsk-row ${dimRow} ${live ? "has-live" : ""} ${selected ? "is-sel" : ""} ${flash ? "is-flash" : ""}" data-task="${task.id}"><span class="tsk-row-main"><span class="tsk-row-prefix">${indent}${rowMark}<span class="tsk-row-glyph">${glyph}</span> <span class="tsk-task-id" data-copy-task="${esc(task.id)}" title="copy T${task.number}">T${task.number}</span> ${gutter}</span><span class="tsk-row-title">${title}</span></span>${live}</button>${peek}`;
+        return `<button type="button" class="sheeptsk-row ${dimRow} ${live ? "has-live" : ""} ${selected ? "is-sel" : ""} ${flash ? "is-flash" : ""}" data-task="${task.id}"><span class="sheeptsk-row-main"><span class="sheeptsk-row-prefix">${indent}${rowMark}<span class="sheeptsk-row-glyph">${glyph}</span> <span class="sheeptsk-task-id" data-copy-task="${esc(task.id)}" title="copy T${task.number}">T${task.number}</span> ${gutter}</span><span class="sheeptsk-row-title">${title}</span></span>${live}</button>${peek}`;
       })
       .join("");
 
@@ -4350,8 +4350,8 @@ import { parseCapture } from "./capture.js";
         ? `no tasks match &quot;${esc(state.searchQuery.trim())}&quot;`
         : "nothing here";
     const column = `
-      <div class="tsk-tabs">${tabs}${control}</div>
-      <div class="tsk-list ${index ? "tsk-project-table" : ""} ${showThreads ? "with-threads" : ""}" style="--project-name-width:${nameWidth + 2}ch;--project-thread-width:${threadWidth + 2}ch">${index ? `<div class="tsk-project-legend"><span>  PROJECT</span>${showThreads ? "<span>THREADS</span>" : ""}<span>NEEDS YOU</span><span>IN MOTION</span><span>ON DECK</span><span>DONE</span></div>` : ""}${body || `<div class="dim">  ${empty}</div>`}</div>`;
+      <div class="sheeptsk-tabs">${tabs}${control}</div>
+      <div class="sheeptsk-list ${index ? "sheeptsk-project-table" : ""} ${showThreads ? "with-threads" : ""}" style="--project-name-width:${nameWidth + 2}ch;--project-thread-width:${threadWidth + 2}ch">${index ? `<div class="sheeptsk-project-legend"><span>  PROJECT</span>${showThreads ? "<span>THREADS</span>" : ""}<span>NEEDS YOU</span><span>IN MOTION</span><span>ON DECK</span><span>DONE</span></div>` : ""}${body || `<div class="dim">  ${empty}</div>`}</div>`;
     // Wide stages paint one shared footer under both columns, so a column omits its own.
     return rail || bare ? column : column + renderFooter();
   }
@@ -4403,8 +4403,8 @@ import { parseCapture } from "./capture.js";
           );
     const footer =
       state.overlay === "quick" && !state.quickExpanded
-        ? `<div class="tsk-input-row"><span class="tsk-prompt">+</span><input class="tsk-field" id="tsk-add" value="${esc(state.draft)}" placeholder="title…   !p project · !t thread · !a assignee · !b base · !d due" autocomplete="off" /><span class="cursor">█</span></div>
-           <div class="foot dim tsk-verbs">${
+        ? `<div class="sheeptsk-input-row"><span class="sheeptsk-prompt">+</span><input class="sheeptsk-field" id="sheeptsk-add" value="${esc(state.draft)}" placeholder="title…   !p project · !t thread · !a assignee · !b base · !d due" autocomplete="off" /><span class="cursor">█</span></div>
+           <div class="foot dim sheeptsk-verbs">${
              state.refuse
                ? esc(state.refuse)
                : verbBar(
@@ -4417,7 +4417,7 @@ import { parseCapture } from "./capture.js";
                  )
            }</div>`
         : state.overlay === "quick"
-          ? `<div class="tsk-status-row"><span class="foot">expanded quick-add</span></div><div class="foot dim tsk-verbs">${
+          ? `<div class="sheeptsk-status-row"><span class="foot">expanded quick-add</span></div><div class="foot dim sheeptsk-verbs">${
               state.refuse
                 ? esc(state.refuse)
                 : verbBar(
@@ -4430,19 +4430,19 @@ import { parseCapture } from "./capture.js";
                   )
             }</div>`
           : state.overlay === "search"
-            ? `<div class="tsk-input-row"><span class="tsk-prompt">/</span><input class="tsk-field" id="tsk-project-search" value="${esc(searchOwner().searchQuery)}" placeholder="${projectsOverview() && !projectsPreviewFocused() ? "search projects" : "search tasks"}" autocomplete="off" /><span class="cursor">█</span></div>
-             <div class="foot dim tsk-verbs">${verbBar(
+            ? `<div class="sheeptsk-input-row"><span class="sheeptsk-prompt">/</span><input class="sheeptsk-field" id="sheeptsk-project-search" value="${esc(searchOwner().searchQuery)}" placeholder="${projectsOverview() && !projectsPreviewFocused() ? "search projects" : "search tasks"}" autocomplete="off" /><span class="cursor">█</span></div>
+             <div class="foot dim sheeptsk-verbs">${verbBar(
                [
                  verb("enter", "pin", 0, "pin"),
                  verb("esc", "clear", 0, "close"),
                ],
                "hint",
              )}</div>`
-            : `<div class="tsk-status-row"><button type="button" class="tsk-done-count foot" data-${previewOwnsFooter ? "preview-" : ""}drawer="1">${esc(context)}</button><span class="foot dim tsk-stage-hint">${esc(fittedStageHint(context))}</span></div>
-           <div class="foot dim tsk-verbs">${verbs}</div>
+            : `<div class="sheeptsk-status-row"><button type="button" class="sheeptsk-done-count foot" data-${previewOwnsFooter ? "preview-" : ""}drawer="1">${esc(context)}</button><span class="foot dim sheeptsk-stage-hint">${esc(fittedStageHint(context))}</span></div>
+           <div class="foot dim sheeptsk-verbs">${verbs}</div>
            ${state.copyNotice ? `<div class="foot dim">${esc(state.copyNotice)}</div>` : ""}`;
     return `
-      <div class="tsk-foot">
+      <div class="sheeptsk-foot">
         <div class="foot-rule" aria-hidden="true"></div>
         ${footer}
       </div>`;
@@ -4451,12 +4451,12 @@ import { parseCapture } from "./capture.js";
   // Paint terminal-cell chrome separately from note/step text. The final blank row
   // belongs to the scrolling stream, just as in ui/render.rs::page_content_layout.
   function refreshPageScrollbars() {
-    root.querySelectorAll(".tsk-task-surface.tsk-page").forEach((content) => {
-      const column = content.closest(".tsk-task-column");
-      let track = column.querySelector(".tsk-page-scrollbar");
+    root.querySelectorAll(".sheeptsk-task-surface.sheeptsk-page").forEach((content) => {
+      const column = content.closest(".sheeptsk-task-column");
+      let track = column.querySelector(".sheeptsk-page-scrollbar");
       if (!track) {
         track = document.createElement("div");
-        track.className = "tsk-page-scrollbar dim";
+        track.className = "sheeptsk-page-scrollbar dim";
         track.setAttribute("aria-hidden", "true");
         column.append(track);
       }
@@ -4498,33 +4498,33 @@ import { parseCapture } from "./capture.js";
       const wide = isWideSplit();
       let html;
       if (wide && projectsOverview() && state.stage === "split") {
-        html = `<div class="tsk-wide-split is-split" style="grid-template-columns:${Math.floor(terminalColumns() * 0.4)}ch 2ch minmax(0,1fr)">
-           <div class="tsk-board-surface tsk-surface">${renderBoard(rows, false, true)}</div>
-           <div class="tsk-rule-column dim" aria-hidden="true"></div>
+        html = `<div class="sheeptsk-wide-split is-split" style="grid-template-columns:${Math.floor(terminalColumns() * 0.4)}ch 2ch minmax(0,1fr)">
+           <div class="sheeptsk-board-surface sheeptsk-surface">${renderBoard(rows, false, true)}</div>
+           <div class="sheeptsk-rule-column dim" aria-hidden="true"></div>
            ${renderPreviewBoard(false)}
          </div>${renderFooter()}`;
       } else if (wide && projectsOverview() && state.stage === "rail") {
-        html = `<div class="tsk-wide-split is-rail">
-           <div class="tsk-board-surface tsk-rail tsk-surface dim">${renderBoard(rows, true, true)}</div>
-           <div class="tsk-rule-column dim" aria-hidden="true"></div>
+        html = `<div class="sheeptsk-wide-split is-rail">
+           <div class="sheeptsk-board-surface sheeptsk-rail sheeptsk-surface dim">${renderBoard(rows, true, true)}</div>
+           <div class="sheeptsk-rule-column dim" aria-hidden="true"></div>
            ${preview.page ? renderPreviewPage() : renderPreviewBoard(true)}
          </div>${renderFooter()}`;
       } else if (wide && state.stage === "split") {
-        html = `<div class="tsk-wide-split is-split" style="grid-template-columns:${Math.floor(terminalColumns() * 0.4)}ch 2ch minmax(0,1fr)">
-           <div class="tsk-board-surface tsk-surface">${renderBoard(rows, false, true)}</div>
-           <div class="tsk-rule-column dim" aria-hidden="true"></div>
+        html = `<div class="sheeptsk-wide-split is-split" style="grid-template-columns:${Math.floor(terminalColumns() * 0.4)}ch 2ch minmax(0,1fr)">
+           <div class="sheeptsk-board-surface sheeptsk-surface">${renderBoard(rows, false, true)}</div>
+           <div class="sheeptsk-rule-column dim" aria-hidden="true"></div>
            ${renderPage(true)}
          </div>${renderFooter()}`;
       } else if (wide && state.stage === "rail") {
-        html = `<div class="tsk-wide-split is-rail">
-           <div class="tsk-board-surface tsk-rail tsk-surface dim">${renderBoard(rows, true)}</div>
-           <div class="tsk-rule-column dim" aria-hidden="true"></div>
+        html = `<div class="sheeptsk-wide-split is-rail">
+           <div class="sheeptsk-board-surface sheeptsk-rail sheeptsk-surface dim">${renderBoard(rows, true)}</div>
+           <div class="sheeptsk-rule-column dim" aria-hidden="true"></div>
            ${renderPage(true)}
          </div>${renderFooter()}`;
       } else if (wide && state.stage === "page") {
-        html = `<div class="tsk-wide-split is-page">${renderPage(true)}</div>${renderFooter()}`;
+        html = `<div class="sheeptsk-wide-split is-page">${renderPage(true)}</div>${renderFooter()}`;
       } else if (taskFocus()) {
-        html = `<div class="tsk-single-task">${renderPage(true)}</div>${renderFooter()}`;
+        html = `<div class="sheeptsk-single-task">${renderPage(true)}</div>${renderFooter()}`;
       } else {
         html = renderBoard(rows);
       }
@@ -4536,13 +4536,13 @@ import { parseCapture } from "./capture.js";
       if (state.overlay === "desk-filter") html += renderDeskFilter();
       if (state.overlay === "group" || state.overlay === "sort")
         html += renderLayoutPicker(state.overlay);
-      const oldScroll = root.querySelector(".tsk-task-surface")?.scrollTop ?? 0;
+      const oldScroll = root.querySelector(".sheeptsk-task-surface")?.scrollTop ?? 0;
       // A scrolled list keeps its place across a repaint, so a second click lands where
       // the first one did.
-      const listScrolls = [...root.querySelectorAll(".tsk-list")].map(
+      const listScrolls = [...root.querySelectorAll(".sheeptsk-list")].map(
         (list) => list.scrollTop,
       );
-      const activeSearch = document.activeElement?.id === "tsk-project-search";
+      const activeSearch = document.activeElement?.id === "sheeptsk-project-search";
       const keepKeys =
         document.activeElement === frame ||
         frame.contains(document.activeElement);
@@ -4560,21 +4560,21 @@ import { parseCapture } from "./capture.js";
             }
           : null;
       root.innerHTML = html;
-      const content = root.querySelector(".tsk-task-surface");
+      const content = root.querySelector(".sheeptsk-task-surface");
       if (content) content.scrollTop = oldScroll;
-      const lists = root.querySelectorAll(".tsk-list");
+      const lists = root.querySelectorAll(".sheeptsk-list");
       if (lists.length === listScrolls.length)
         lists.forEach((list, index) => (list.scrollTop = listScrolls[index]));
       refreshPageScrollbars();
-      const stepInput = root.querySelector("#tsk-step-edit");
-      const previewStepInput = root.querySelector("#tsk-preview-step-edit");
+      const stepInput = root.querySelector("#sheeptsk-step-edit");
+      const previewStepInput = root.querySelector("#sheeptsk-preview-step-edit");
       if (stepInput || previewStepInput) {
         const input = stepInput || previewStepInput;
         const stepState = stepInput ? steps : previewSteps;
         input.addEventListener("input", () => {
           stepState.editor.text = input.value;
           stepState.refusal = "";
-          root.querySelector(".tsk-step-refusal").textContent = "";
+          root.querySelector(".sheeptsk-step-refusal").textContent = "";
           input.rows = wrapText(input.value, taskColumnWidth() - 8).length;
           refreshPageScrollbars();
         });
@@ -4582,10 +4582,10 @@ import { parseCapture } from "./capture.js";
         input.setSelectionRange(input.value.length, input.value.length);
         input.scrollIntoView({ block: "nearest" });
       }
-      const add = document.getElementById("tsk-add");
-      const edit = document.getElementById("tsk-edit");
-      const previewEdit = document.getElementById("tsk-preview-edit");
-      const search = document.getElementById("tsk-project-search");
+      const add = document.getElementById("sheeptsk-add");
+      const edit = document.getElementById("sheeptsk-edit");
+      const previewEdit = document.getElementById("sheeptsk-preview-edit");
+      const search = document.getElementById("sheeptsk-project-search");
       if (search) {
         search.addEventListener("input", () => {
           const owner = searchOwner();
@@ -5161,7 +5161,7 @@ import { parseCapture } from "./capture.js";
       render();
       return;
     }
-    if (el.id === "tsk-project-search") {
+    if (el.id === "sheeptsk-project-search") {
       const owner = searchOwner();
       if (e.key === "Escape") {
         e.preventDefault();
@@ -5372,7 +5372,7 @@ import { parseCapture } from "./capture.js";
       }
       if (["ArrowUp", "ArrowDown", "PageUp", "PageDown"].includes(e.key)) {
         e.preventDefault();
-        const body = frame.querySelector(".tsk-help-body");
+        const body = frame.querySelector(".sheeptsk-help-body");
         const direction = e.key === "ArrowUp" || e.key === "PageUp" ? -1 : 1;
         body?.scrollBy({
           top: direction * (e.key.startsWith("Page") ? body.clientHeight : 24),
@@ -6070,7 +6070,7 @@ import { parseCapture } from "./capture.js";
     if (
       projectsPreviewPage() &&
       previewStepTarget &&
-      e.target.id !== "tsk-preview-step-edit"
+      e.target.id !== "sheeptsk-preview-step-edit"
     ) {
       const task = previewTask();
       if (
@@ -6099,7 +6099,7 @@ import { parseCapture } from "./capture.js";
       return;
     }
     const stepTarget = e.target.closest("[data-step], [data-step-add]");
-    if (stepTarget && e.target.id !== "tsk-step-edit") {
+    if (stepTarget && e.target.id !== "sheeptsk-step-edit") {
       const task = selectedTask();
       if (steps.editor && !steps.editor.text.trim() && !steps.editor.id)
         steps.cancel();
@@ -6174,7 +6174,7 @@ import { parseCapture } from "./capture.js";
       return;
     }
     const taskColumn = e.target.closest(
-      ".tsk-task-column, .tsk-project-preview",
+      ".sheeptsk-task-column, .sheeptsk-project-preview",
     );
     if (taskColumn && isWideSplit() && state.stage === "split") {
       stageRight();
@@ -6392,7 +6392,7 @@ import { parseCapture } from "./capture.js";
 
   frame.addEventListener("keydown", onKey);
   // The landing page's layout toggle asks for a stage directly (full terminal opens in split).
-  frame.addEventListener("tsk:set-stage", (e) => {
+  frame.addEventListener("sheeptsk:set-stage", (e) => {
     const stage = e.detail;
     if (!["board", "split", "rail", "page"].includes(stage)) return;
     if (projectsOverview()) {
@@ -6424,5 +6424,5 @@ import { parseCapture } from "./capture.js";
   });
 
   render();
-  frame.dispatchEvent(new CustomEvent("tsk:ready"));
+  frame.dispatchEvent(new CustomEvent("sheeptsk:ready"));
 })();

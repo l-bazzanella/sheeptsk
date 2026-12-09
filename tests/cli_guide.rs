@@ -1,9 +1,9 @@
 use std::io::Cursor;
 
-use tsk_tui::cli::run_with;
+use sheeptsk_tui::cli::run_with;
 
 fn skill_minus_frontmatter() -> &'static str {
-    let source = include_str!("../skills/tsk-cli/SKILL.md");
+    let source = include_str!("../skills/sheeptsk-cli/SKILL.md");
     let rest = source
         .strip_prefix("---\n")
         .expect("skill starts with YAML frontmatter");
@@ -14,7 +14,7 @@ fn skill_minus_frontmatter() -> &'static str {
 
 #[test]
 fn guide_prints_skill_minus_frontmatter_and_exits_0() {
-    let output = run_with(["tsk", "guide"], Cursor::new(Vec::<u8>::new()), true);
+    let output = run_with(["sheeptsk", "guide"], Cursor::new(Vec::<u8>::new()), true);
     assert_eq!(output.code, 0);
     assert!(output.stderr.is_empty());
     assert_eq!(output.stdout, skill_minus_frontmatter());

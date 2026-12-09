@@ -115,52 +115,52 @@ fn group(heading: &str, options: &[(&str, &str)]) -> HelpGroup {
 
 /// Usage lines shared by a command's `--help` and its usage errors, so the two never disagree.
 const ADD_USAGE: &[&str] = &[
-    "tsk add -t <title> [-n <notes>] [-p <project> | --desk] [--thread <name>] [--assignee <name> | --unassign] [--base <branch> | --clear-base] [--due <date>] [--json] [--state-dir <dir>]",
-    "tsk add [--file <path|->] [--state-dir <dir>]",
+    "sheeptsk add -t <title> [-n <notes>] [-p <project> | --desk] [--thread <name>] [--assignee <name> | --unassign] [--base <branch> | --clear-base] [--due <date>] [--json] [--state-dir <dir>]",
+    "sheeptsk add [--file <path|->] [--state-dir <dir>]",
 ];
 const LIST_USAGE: &[&str] = &[
-    "tsk list [<task>] [-p <project> | --desk | --all] [--thread <name> | --no-thread] [--assignee <name>] [--open | --ready | --done | --deleted | --archived] [--group <by>] [--sort <by>] [--json] [--state-dir <dir>]",
+    "sheeptsk list [<task>] [-p <project> | --desk | --all] [--thread <name> | --no-thread] [--assignee <name>] [--open | --ready | --done | --deleted | --archived] [--group <by>] [--sort <by>] [--json] [--state-dir <dir>]",
 ];
 const STATUS_USAGE: &[&str] = &[
-    "tsk status <task> <status> [--state-dir <dir>]",
-    "tsk status <task> started [--no-dispatch | --again] [--force]",
-    "tsk status <task> done [--clean | --merge]",
-    "tsk status <task> blocked [--why <text>] [--needs <text>] [--option <text>]... [--on <who>]",
-    "tsk status <task> review [--done <text>] [--check <text>]... [--next <text>] [--on <who>]",
+    "sheeptsk status <task> <status> [--state-dir <dir>]",
+    "sheeptsk status <task> started [--no-dispatch | --again] [--force]",
+    "sheeptsk status <task> done [--clean | --merge]",
+    "sheeptsk status <task> blocked [--why <text>] [--needs <text>] [--option <text>]... [--on <who>]",
+    "sheeptsk status <task> review [--done <text>] [--check <text>]... [--next <text>] [--on <who>]",
 ];
 const EDIT_USAGE: &[&str] = &[
-    "tsk edit <task> [--title <title>] [--notes <notes> | --append-notes <text>] [--assignee <name> | --unassign] [--thread <name> | --clear-thread] [--base <branch> | --clear-base] [--due <date> | --clear-due] [--after <task>]... [--clear-after] [--on <who>] [--state-dir <dir>]",
+    "sheeptsk edit <task> [--title <title>] [--notes <notes> | --append-notes <text>] [--assignee <name> | --unassign] [--thread <name> | --clear-thread] [--base <branch> | --clear-base] [--due <date> | --clear-due] [--after <task>]... [--clear-after] [--on <who>] [--state-dir <dir>]",
 ];
 const STEPS_USAGE: &[&str] = &[
-    "tsk steps <task> add <text> [<place>] [--state-dir <dir>]",
-    "tsk steps <task> toggle <step-short-id> [--state-dir <dir>]",
-    "tsk steps <task> rename <step-short-id> <text> [--state-dir <dir>]",
-    "tsk steps <task> move <step-short-id> <place> [--state-dir <dir>]",
-    "tsk steps <task> remove <step-short-id> [--state-dir <dir>]",
+    "sheeptsk steps <task> add <text> [<place>] [--state-dir <dir>]",
+    "sheeptsk steps <task> toggle <step-short-id> [--state-dir <dir>]",
+    "sheeptsk steps <task> rename <step-short-id> <text> [--state-dir <dir>]",
+    "sheeptsk steps <task> move <step-short-id> <place> [--state-dir <dir>]",
+    "sheeptsk steps <task> remove <step-short-id> [--state-dir <dir>]",
 ];
-const CHECKS_USAGE: &[&str] = &["tsk checks <task> set <n> open|passed|failed [--state-dir <dir>]"];
-const REPLY_USAGE: &[&str] = &["tsk reply <task> <text> [--send] [--state-dir <dir>]"];
+const CHECKS_USAGE: &[&str] = &["sheeptsk checks <task> set <n> open|passed|failed [--state-dir <dir>]"];
+const REPLY_USAGE: &[&str] = &["sheeptsk reply <task> <text> [--send] [--state-dir <dir>]"];
 const DISPATCH_USAGE: &[&str] = &[
-    "tsk dispatch <task> [--again] [--base <branch>] [--state-dir <dir>]",
-    "tsk dispatch <task> --show-prompt [--base <branch>] [--state-dir <dir>]",
+    "sheeptsk dispatch <task> [--again] [--base <branch>] [--state-dir <dir>]",
+    "sheeptsk dispatch <task> --show-prompt [--base <branch>] [--state-dir <dir>]",
 ];
-const CLEAN_USAGE: &[&str] = &["tsk clean <task> [--merge] [--json] [--state-dir <dir>]"];
+const CLEAN_USAGE: &[&str] = &["sheeptsk clean <task> [--merge] [--json] [--state-dir <dir>]"];
 const PROJECT_USAGE: &[&str] = &[
-    "tsk project archive <name> [--state-dir <dir>]",
-    "tsk project unarchive <name> [--state-dir <dir>]",
-    "tsk project title <name> <title> [--state-dir <dir>]",
-    "tsk project title <name> --clear [--state-dir <dir>]",
+    "sheeptsk project archive <name> [--state-dir <dir>]",
+    "sheeptsk project unarchive <name> [--state-dir <dir>]",
+    "sheeptsk project title <name> <title> [--state-dir <dir>]",
+    "sheeptsk project title <name> --clear [--state-dir <dir>]",
 ];
-const TRASH_USAGE: &[&str] = &["tsk trash restore <task> [--state-dir <dir>]"];
+const TRASH_USAGE: &[&str] = &["sheeptsk trash restore <task> [--state-dir <dir>]"];
 const BACKUP_USAGE: &[&str] = &[
-    "tsk backup setup [--repo <name>] [--state-dir <dir>]",
-    "tsk backup [now] [--state-dir <dir>]",
-    "tsk backup add <git-url> [--every <when>] [--state-dir <dir>]",
-    "tsk backup list [--state-dir <dir>]",
-    "tsk backup remove <target> [--state-dir <dir>]",
+    "sheeptsk backup setup [--repo <name>] [--state-dir <dir>]",
+    "sheeptsk backup [now] [--state-dir <dir>]",
+    "sheeptsk backup add <git-url> [--every <when>] [--state-dir <dir>]",
+    "sheeptsk backup list [--state-dir <dir>]",
+    "sheeptsk backup remove <target> [--state-dir <dir>]",
 ];
-const RESTORE_USAGE: &[&str] = &["tsk restore [<version>] [--all] [--state-dir <dir>]"];
-const CAPTURE_USAGE: &[&str] = &["tsk capture [--state-dir <dir>]"];
+const RESTORE_USAGE: &[&str] = &["sheeptsk restore [<version>] [--all] [--state-dir <dir>]"];
+const CAPTURE_USAGE: &[&str] = &["sheeptsk capture [--state-dir <dir>]"];
 
 fn lines(usage: &[&str]) -> Vec<String> {
     usage.iter().map(|line| (*line).to_string()).collect()
@@ -183,7 +183,7 @@ fn usage_error(verb: &str, reason: &str, usage: &[&str]) -> CliOutput {
     CliOutput {
         stdout: String::new(),
         stderr: format!(
-            "tsk {verb}: {}\n{}",
+            "sheeptsk {verb}: {}\n{}",
             human_reason(reason),
             usage_block(usage)
         ),
@@ -205,7 +205,7 @@ fn exit_line(success: &str, refusal: Option<&str>, store_io: bool) -> String {
 
 pub fn top_level_help() -> String {
     concat!(
-        "usage: tsk [capture] | <command> [args] | help [<command>] | --help | --version\n\n",
+        "usage: sheeptsk [capture] | <command> [args] | help [<command>]\n       sheeptsk --help | --version\n\n",
         "Tasks\n",
         "  add      create a task, or every task in a JSON plan\n",
         "  list     read tasks\n",
@@ -234,8 +234,8 @@ pub fn top_level_help() -> String {
         "  blocked  waiting on something\n",
         "  review   done by the agent, waiting on you\n",
         "  done     closed\n\n",
-        "Run `tsk help <command>` or `tsk <command> --help` for one command.\n",
-        "Agents: run `tsk guide`, or read https://gettsk.sh/docs/agents.md\n"
+        "Run `sheeptsk help <command>` or `sheeptsk <command> --help` for one command.\n",
+        "Agents: run `sheeptsk guide`, or read https://gettsk.sh/docs/agents.md\n"
     )
     .into()
 }
@@ -244,7 +244,7 @@ pub fn help_usage(reason: &str) -> CliOutput {
     CliOutput {
         stdout: String::new(),
         stderr: format!(
-            "tsk help: {}\nusage: tsk help [<command>]\n",
+            "sheeptsk help: {}\nusage: sheeptsk help [<command>]\n",
             human_reason(reason)
         ),
         code: 2,
@@ -300,11 +300,11 @@ pub fn add_help() -> CliOutput {
             ),
         ],
         examples: vec![
-            "tsk add -t \"Draft release notes\"".into(),
-            "tsk add -t \"Buy milk\" --desk".into(),
-            "tsk add -t \"Fix login timeout\" -p atlas --thread auth".into(),
-            "tsk add --file plan.json".into(),
-            "cat plan.json | tsk add".into(),
+            "sheeptsk add -t \"Draft release notes\"".into(),
+            "sheeptsk add -t \"Buy milk\" --desk".into(),
+            "sheeptsk add -t \"Fix login timeout\" -p atlas --thread auth".into(),
+            "sheeptsk add --file plan.json".into(),
+            "cat plan.json | sheeptsk add".into(),
         ],
         refusals: vec![
             "empty-title, invalid-title, unknown-project, project-archived, unknown-base, invalid-due".into(),
@@ -378,12 +378,12 @@ pub fn list_help(_terminal_width: Option<usize>) -> CliOutput {
             ),
         ],
         examples: vec![
-            "tsk list".into(),
-            "tsk list T12".into(),
-            "tsk list --all --json".into(),
-            "tsk list --all --thread release --json".into(),
-            "tsk list --all --group project --sort title".into(),
-            "tsk list --archived --all".into(),
+            "sheeptsk list".into(),
+            "sheeptsk list T12".into(),
+            "sheeptsk list --all --json".into(),
+            "sheeptsk list --all --thread release --json".into(),
+            "sheeptsk list --all --group project --sort title".into(),
+            "sheeptsk list --archived --all".into(),
         ],
         refusals: vec!["unknown-project: a -p name shared by two or more projects".into()],
         exit: exit_line(
@@ -490,7 +490,7 @@ pub fn list(result: ListResult, json: bool, terminal_width: Option<usize>) -> Cl
     }
 }
 
-/// A dispatch record in `tsk list T12 --json`: the record as stored, plus the Herdr workspace
+/// A dispatch record in `sheeptsk list T12 --json`: the record as stored, plus the Herdr workspace
 /// id under its original key for a Herdr dispatch, so scripts reading it keep working.
 #[derive(serde::Serialize)]
 struct DispatchJson<'a> {
@@ -1497,7 +1497,7 @@ pub fn steps_help() -> CliOutput {
                     ("<task>", "a task number or UUID"),
                     (
                         "<step-short-id>",
-                        "the step's short_id from tsk list <task> --json, or any prefix of its id that only it has",
+                        "the step's short_id from sheeptsk list <task> --json, or any prefix of its id that only it has",
                     ),
                     (
                         "<text>",
@@ -1527,11 +1527,11 @@ pub fn steps_help() -> CliOutput {
             group("Options", &[("--state-dir <dir>", "use another board store")]),
         ],
         examples: vec![
-            "tsk steps T12 add \"Write the failing test\"".into(),
-            "tsk steps T12 add \"Reproduce it\" --before a3".into(),
-            "tsk steps T12 toggle a3".into(),
-            "tsk steps T12 rename a3 \"Write the failing test first\"".into(),
-            "tsk steps T12 move a3 --first".into(),
+            "sheeptsk steps T12 add \"Write the failing test\"".into(),
+            "sheeptsk steps T12 add \"Reproduce it\" --before a3".into(),
+            "sheeptsk steps T12 toggle a3".into(),
+            "sheeptsk steps T12 rename a3 \"Write the failing test first\"".into(),
+            "sheeptsk steps T12 move a3 --first".into(),
         ],
         refusals: vec![
             "unknown-task, soft-deleted-task, empty-step-text, invalid-step-text".into(),
@@ -1625,7 +1625,7 @@ pub fn steps_rejected(error: StepsError, task: TaskAddress) -> CliOutput {
     };
     CliOutput {
         stdout: String::new(),
-        stderr: format!("tsk steps: {detail}\n"),
+        stderr: format!("sheeptsk steps: {detail}\n"),
         code,
     }
 }
@@ -1641,7 +1641,7 @@ pub fn checks_help() -> CliOutput {
                     ("<task>", "a task number or UUID"),
                     (
                         "<n>",
-                        "the check's position, from 1, in tsk list <task> --json order",
+                        "the check's position, from 1, in sheeptsk list <task> --json order",
                     ),
                 ],
             ),
@@ -1655,8 +1655,8 @@ pub fn checks_help() -> CliOutput {
             ),
         ],
         examples: vec![
-            "tsk checks T12 set 2 passed".into(),
-            "tsk checks T12 set 1 failed".into(),
+            "sheeptsk checks T12 set 2 passed".into(),
+            "sheeptsk checks T12 set 1 failed".into(),
         ],
         refusals: vec!["unknown-task, soft-deleted-task, not-in-review, unknown-check".into()],
         exit: exit_line(
@@ -1691,7 +1691,7 @@ pub fn checks_rejected(error: ChecksError, task: TaskAddress) -> CliOutput {
     };
     CliOutput {
         stdout: String::new(),
-        stderr: format!("tsk checks: {detail}\n"),
+        stderr: format!("sheeptsk checks: {detail}\n"),
         code,
     }
 }
@@ -1733,10 +1733,10 @@ pub fn dispatch_help() -> CliOutput {
             ),
         ],
         examples: vec![
-            "tsk dispatch T12".into(),
-            "tsk dispatch T12 --base main".into(),
-            "tsk dispatch T12 --again".into(),
-            "tsk dispatch T12 --show-prompt".into(),
+            "sheeptsk dispatch T12".into(),
+            "sheeptsk dispatch T12 --base main".into(),
+            "sheeptsk dispatch T12 --again".into(),
+            "sheeptsk dispatch T12 --show-prompt".into(),
         ],
         refusals: vec![
             "unknown-task, soft-deleted-task, done-task, archived-task".into(),
@@ -1774,9 +1774,9 @@ pub fn clean_help() -> CliOutput {
             group("Output", &[("--json", "print the result as one JSON object")]),
         ],
         examples: vec![
-            "tsk clean T12".into(),
-            "tsk clean T12 --json".into(),
-            "tsk clean T12 --merge".into(),
+            "sheeptsk clean T12".into(),
+            "sheeptsk clean T12 --json".into(),
+            "sheeptsk clean T12 --merge".into(),
         ],
         refusals: vec![
             "unknown-task, not-dispatched, already-cleaned, dirty-worktree".into(),
@@ -1939,7 +1939,7 @@ pub fn clean_rejected(error: CleanupError, task: TaskAddress) -> CliOutput {
 fn verb_rejected(verb: &str, refusal: &str, store: bool, detail: &str) -> CliOutput {
     CliOutput {
         stdout: String::new(),
-        stderr: format!("tsk {verb}: {refusal}: {}\n", human_reason(detail)),
+        stderr: format!("sheeptsk {verb}: {refusal}: {}\n", human_reason(detail)),
         code: if store { 3 } else { 1 },
     }
 }
@@ -1954,13 +1954,13 @@ pub fn dispatched(result: DispatchResult) -> CliOutput {
         ),
         stderr: result
             .warning
-            .map(|warning| format!("tsk dispatch: warning: {}\n", terminal_text(&warning)))
+            .map(|warning| format!("sheeptsk dispatch: warning: {}\n", terminal_text(&warning)))
             .unwrap_or_default(),
         code: 0,
     }
 }
 
-/// `tsk dispatch --show-prompt`: the command line, the `env` names, then the prompt verbatim.
+/// `sheeptsk dispatch --show-prompt`: the command line, the `env` names, then the prompt verbatim.
 pub fn prompt_preview(preview: PromptPreview) -> CliOutput {
     let (prompt, command) = preview
         .argv
@@ -2087,12 +2087,12 @@ pub fn status_help() -> CliOutput {
             ),
         ],
         examples: vec![
-            "tsk status T12 ready".into(),
-            "tsk status T12 started --no-dispatch".into(),
-            "tsk status T12 done --merge".into(),
-            "tsk status T12 blocked --why \"Which database?\" --option postgres".into(),
-            "tsk status T12 blocked --why \"Needs the API\" --on T202".into(),
-            "tsk status T12 review --done \"Opened PR #42\" --check \"tests pass\"".into(),
+            "sheeptsk status T12 ready".into(),
+            "sheeptsk status T12 started --no-dispatch".into(),
+            "sheeptsk status T12 done --merge".into(),
+            "sheeptsk status T12 blocked --why \"Which database?\" --option postgres".into(),
+            "sheeptsk status T12 blocked --why \"Needs the API\" --on T202".into(),
+            "sheeptsk status T12 review --done \"Opened PR #42\" --check \"tests pass\"".into(),
         ],
         refusals: vec![
             "unknown-task, soft-deleted-task, text-too-long, invalid-blocker".into(),
@@ -2133,9 +2133,9 @@ pub fn reply_help() -> CliOutput {
             ),
         ],
         examples: vec![
-            "tsk reply T12 \"Use postgres\"".into(),
-            "tsk reply T12 \"Use postgres\" --send".into(),
-            "tsk reply T12 -- \"-5 degrees is fine\"".into(),
+            "sheeptsk reply T12 \"Use postgres\"".into(),
+            "sheeptsk reply T12 \"Use postgres\" --send".into(),
+            "sheeptsk reply T12 -- \"-5 degrees is fine\"".into(),
         ],
         refusals: vec![
             "unknown-task, soft-deleted-task, not-blocked, empty-reply, text-too-long".into(),
@@ -2184,7 +2184,7 @@ pub fn reply_rejected(error: crate::cli::reply::ReplyError, task: TaskAddress) -
     };
     CliOutput {
         stdout: String::new(),
-        stderr: format!("tsk reply: {detail}\n"),
+        stderr: format!("sheeptsk reply: {detail}\n"),
         code,
     }
 }
@@ -2212,7 +2212,7 @@ pub fn status_dispatched(result: StatusResult, dispatched: DispatchResult) -> Cl
         terminal_text(&dispatched.record.worktree)
     ));
     if let Some(warning) = dispatched.warning {
-        output.stderr = format!("tsk status: warning: {}\n", terminal_text(&warning));
+        output.stderr = format!("sheeptsk status: warning: {}\n", terminal_text(&warning));
     }
     output
 }
@@ -2253,7 +2253,7 @@ pub fn status_rejected(error: StatusError, task: TaskAddress) -> CliOutput {
     };
     CliOutput {
         stdout: String::new(),
-        stderr: format!("tsk status: {detail}\n"),
+        stderr: format!("sheeptsk status: {detail}\n"),
         code,
     }
 }
@@ -2303,7 +2303,7 @@ pub fn edit_help() -> CliOutput {
                     ("--clear-after", "run after nothing"),
                     (
                         "--on <who>",
-                        "who the open block or review waits on, as for tsk status",
+                        "who the open block or review waits on, as for sheeptsk status",
                     ),
                     ("--state-dir <dir>", "use another board store"),
                     (
@@ -2314,11 +2314,11 @@ pub fn edit_help() -> CliOutput {
             ),
         ],
         examples: vec![
-            "tsk edit T12 --title \"Fix timeout on slow connections\"".into(),
-            "tsk edit T12 --assignee claude --base main".into(),
-            "tsk edit T12 --thread auth".into(),
-            "tsk edit T205 --after T202 --after T12".into(),
-            "tsk edit T12 --on coordinator".into(),
+            "sheeptsk edit T12 --title \"Fix timeout on slow connections\"".into(),
+            "sheeptsk edit T12 --assignee claude --base main".into(),
+            "sheeptsk edit T12 --thread auth".into(),
+            "sheeptsk edit T205 --after T202 --after T12".into(),
+            "sheeptsk edit T12 --on coordinator".into(),
         ],
         refusals: vec![
             "unknown-task, soft-deleted-task, empty-title, invalid-title, unknown-base, invalid-due".into(),
@@ -2384,7 +2384,7 @@ pub fn edit_rejected(error: EditError, task: TaskAddress) -> CliOutput {
     };
     CliOutput {
         stdout: String::new(),
-        stderr: format!("tsk edit: {detail}\n"),
+        stderr: format!("sheeptsk edit: {detail}\n"),
         code,
     }
 }
@@ -2398,7 +2398,7 @@ pub fn trash_help() -> CliOutput {
                 "Arguments",
                 &[(
                     "<task>",
-                    "a task number or UUID of a task in trash; tsk list --deleted shows it",
+                    "a task number or UUID of a task in trash; sheeptsk list --deleted shows it",
                 )],
             ),
             group(
@@ -2411,8 +2411,8 @@ pub fn trash_help() -> CliOutput {
             ),
         ],
         examples: vec![
-            "tsk list --deleted --all".into(),
-            "tsk trash restore T12".into(),
+            "sheeptsk list --deleted --all".into(),
+            "sheeptsk trash restore T12".into(),
         ],
         refusals: vec!["<task> is not in trash".into()],
         exit: exit_line("task restored", Some("the task is not in trash"), true),
@@ -2452,7 +2452,7 @@ pub fn backup_help() -> CliOutput {
                 &[
                     (
                         "--repo <name>",
-                        "with setup: name, owner/name, or host/owner/name (default tsk-backup)",
+                        "with setup: name, owner/name, or host/owner/name (default sheeptsk-backup)",
                     ),
                     (
                         "--every <when>",
@@ -2463,11 +2463,11 @@ pub fn backup_help() -> CliOutput {
             ),
         ],
         examples: vec![
-            "tsk backup setup".into(),
-            "tsk backup add git@github.com:me/tsk-backup.git".into(),
-            "tsk backup add /srv/tsk.git --every daily".into(),
-            "tsk backup list".into(),
-            "tsk backup".into(),
+            "sheeptsk backup setup".into(),
+            "sheeptsk backup add git@github.com:me/sheeptsk-backup.git".into(),
+            "sheeptsk backup add /srv/sheeptsk.git --every daily".into(),
+            "sheeptsk backup list".into(),
+            "sheeptsk backup".into(),
         ],
         refusals: vec![
             "no backup targets, or no target matches <target>".into(),
@@ -2507,11 +2507,11 @@ pub fn restore_help() -> CliOutput {
                 ],
             ),
         ],
-        examples: vec!["tsk restore".into(), "tsk restore 3f9a1c2e".into()],
+        examples: vec!["sheeptsk restore".into(), "sheeptsk restore 3f9a1c2e".into()],
         refusals: vec![
             "no backup targets, or an unknown version".into(),
             "a board or quick capture is open on the store".into(),
-            "the version is newer than this tsk, or is not a store".into(),
+            "the version is newer than this sheeptsk, or is not a store".into(),
         ],
         exit: exit_line(
             "listed, or restored",
@@ -2559,7 +2559,7 @@ pub fn trash_rejected(error: TrashCliError) -> CliOutput {
     };
     CliOutput {
         stdout: String::new(),
-        stderr: format!("tsk trash: {detail}\n"),
+        stderr: format!("sheeptsk trash: {detail}\n"),
         code,
     }
 }
@@ -2582,7 +2582,7 @@ pub fn archive_help(verb: &str) -> CliOutput {
         )
     };
     help(HelpDoc {
-        usage: vec![format!("tsk {verb} <task> [--state-dir <dir>]")],
+        usage: vec![format!("sheeptsk {verb} <task> [--state-dir <dir>]")],
         purpose: purpose.into(),
         groups: vec![
             group("Arguments", &[("<task>", "a task number or UUID")]),
@@ -2591,14 +2591,14 @@ pub fn archive_help(verb: &str) -> CliOutput {
                 &[("--state-dir <dir>", "use another board store")],
             ),
         ],
-        examples: vec![format!("tsk {verb} T12"), format!("tsk {antiverb} T12")],
+        examples: vec![format!("sheeptsk {verb} T12"), format!("sheeptsk {antiverb} T12")],
         refusals: vec!["unknown-task, soft-deleted-task".into()],
         exit: exit_line(success, Some("unknown or deleted task"), true),
     })
 }
 
 pub fn archive_usage(verb: &str, reason: &str) -> CliOutput {
-    let usage = format!("tsk {verb} <task> [--state-dir <dir>]");
+    let usage = format!("sheeptsk {verb} <task> [--state-dir <dir>]");
     usage_error(verb, reason, &[usage.as_str()])
 }
 
@@ -2638,9 +2638,9 @@ pub fn project_help() -> CliOutput {
             ),
         ],
         examples: vec![
-            "tsk project archive atlas".into(),
-            "tsk project unarchive atlas".into(),
-            "tsk project title ~/sites/a/wp-content \"Site A\"".into(),
+            "sheeptsk project archive atlas".into(),
+            "sheeptsk project unarchive atlas".into(),
+            "sheeptsk project title ~/sites/a/wp-content \"Site A\"".into(),
         ],
         refusals: vec![
             "no project named <name> has tasks".into(),
@@ -2690,7 +2690,7 @@ pub fn project_title_rejected(error: ProjectTitleError) -> CliOutput {
     };
     CliOutput {
         stdout: String::new(),
-        stderr: format!("tsk project: {}\n", terminal_text(&detail)),
+        stderr: format!("sheeptsk project: {}\n", terminal_text(&detail)),
         code: exit,
     }
 }
@@ -2727,7 +2727,7 @@ pub fn archived(result: ArchiveResult, verb: &str) -> CliOutput {
 }
 
 pub fn archive_rejected(error: ArchiveCliError, verb: &str) -> CliOutput {
-    // Task-verb refusals name the invoked verb (`tsk archive:` / `tsk unarchive:`);
+    // Task-verb refusals name the invoked verb (`sheeptsk archive:` / `sheeptsk unarchive:`);
     // project refusals keep their own prefix.
     let error_code = error.code();
     let (verb, detail, code) = match error {
@@ -2741,7 +2741,7 @@ pub fn archive_rejected(error: ArchiveCliError, verb: &str) -> CliOutput {
     };
     CliOutput {
         stdout: String::new(),
-        stderr: format!("tsk {verb}: {detail}\n"),
+        stderr: format!("sheeptsk {verb}: {detail}\n"),
         code,
     }
 }
@@ -2759,7 +2759,7 @@ pub fn list_rejected(error: ListError, terminal_width: Option<usize>) -> CliOutp
         ListError::Store(detail) => CliOutput {
             stdout: String::new(),
             stderr: wrap_list_document(
-                &format!("tsk list: {}\n", human_reason(&detail)),
+                &format!("sheeptsk list: {}\n", human_reason(&detail)),
                 terminal_width,
             ),
             code: 3,
@@ -2769,7 +2769,7 @@ pub fn list_rejected(error: ListError, terminal_width: Option<usize>) -> CliOutp
         ListError::UnknownProject(detail) => CliOutput {
             stdout: String::new(),
             stderr: wrap_list_document(
-                &format!("tsk list: unknown-project: {}\n", terminal_text(&detail)),
+                &format!("sheeptsk list: unknown-project: {}\n", terminal_text(&detail)),
                 terminal_width,
             ),
             code: 1,
@@ -2786,7 +2786,7 @@ pub fn rejected(error: AddError) -> CliOutput {
             let name = terminal_text(name);
             (
                 format!(
-                    "project-archived: project {name} is archived. Use --desk, -p <other project>, or tsk project unarchive {name}"
+                    "project-archived: project {name} is archived. Use --desk, -p <other project>, or sheeptsk project unarchive {name}"
                 ),
                 1,
             )
@@ -2799,7 +2799,7 @@ pub fn rejected(error: AddError) -> CliOutput {
     };
     CliOutput {
         stdout: String::new(),
-        stderr: format!("tsk add: {detail}\n"),
+        stderr: format!("sheeptsk add: {detail}\n"),
         code,
     }
 }
@@ -2810,7 +2810,7 @@ pub fn setup_help() -> CliOutput {
             .lines()
             .map(|line| line.trim_start_matches("usage:").trim().to_string())
             .collect(),
-        purpose: "Register tsk with Herdr or Rex, or install the agent skill. On a terminal, bare tsk setup offers the skill to every detected agent.".into(),
+        purpose: "Register sheeptsk with Herdr or Rex, or install the agent skill. On a terminal, bare sheeptsk setup offers the skill to every detected agent.".into(),
         groups: vec![
             group(
                 "Actions",
@@ -2830,7 +2830,7 @@ pub fn setup_help() -> CliOutput {
                     ),
                     (
                         "--skill-dir <path>",
-                        "install both skills under <path>: tsk-cli and tsk-coordinator",
+                        "install both skills under <path>: sheeptsk-cli and sheeptsk-coordinator",
                     ),
                 ],
             ),
@@ -2839,7 +2839,7 @@ pub fn setup_help() -> CliOutput {
                 &[
                     (
                         "--check",
-                        "with herdr: print bound if both plugin commands are in the Herdr config, else unbound; with rex: bound if the Rex config loads tsk's keys",
+                        "with herdr: print bound if both plugin commands are in the Herdr config, else unbound; with rex: bound if the Rex config loads sheeptsk's keys",
                     ),
                     (
                         "--board-key <key>",
@@ -2869,10 +2869,10 @@ pub fn setup_help() -> CliOutput {
             ),
         ],
         examples: vec![
-            "tsk setup herdr".into(),
-            "tsk setup rex --board-key ctrl+b>t".into(),
-            "tsk setup agents --yes".into(),
-            "tsk setup claude".into(),
+            "sheeptsk setup herdr".into(),
+            "sheeptsk setup rex --board-key ctrl+b>t".into(),
+            "sheeptsk setup agents --yes".into(),
+            "sheeptsk setup claude".into(),
         ],
         refusals: vec![
             "skill-exists: the installed skill already has this version".into(),
@@ -2886,10 +2886,10 @@ pub fn setup_help() -> CliOutput {
 
 pub fn update_help() -> CliOutput {
     help(HelpDoc {
-        usage: vec!["tsk update".into()],
+        usage: vec!["sheeptsk update".into()],
         purpose: "Install the latest stable release over an installer-managed copy. A Homebrew copy prints the brew command instead.".into(),
         groups: Vec::new(),
-        examples: vec!["tsk update".into()],
+        examples: vec!["sheeptsk update".into()],
         refusals: vec!["the update could not be installed".into()],
         exit: exit_line(
             "latest stable release installed or staged, or Homebrew guidance printed",
@@ -2907,7 +2907,7 @@ pub fn capture_help() -> CliOutput {
             "Options",
             &[("--state-dir <dir>", "use another board store")],
         )],
-        examples: vec!["tsk capture".into()],
+        examples: vec!["sheeptsk capture".into()],
         refusals: Vec::new(),
         exit: exit_line(
             "saved or discarded",
@@ -2919,10 +2919,10 @@ pub fn capture_help() -> CliOutput {
 
 pub fn guide_help() -> CliOutput {
     help(HelpDoc {
-        usage: vec!["tsk guide".into()],
-        purpose: "Print the agent workflow: the skill tsk setup installs.".into(),
+        usage: vec!["sheeptsk guide".into()],
+        purpose: "Print the agent workflow: the skill sheeptsk setup installs.".into(),
         groups: Vec::new(),
-        examples: vec!["tsk guide".into()],
+        examples: vec!["sheeptsk guide".into()],
         refusals: Vec::new(),
         exit: exit_line("agent workflow printed", None, false),
     })
@@ -3000,7 +3000,7 @@ pub fn setup_agent_exists(
     }
     CliOutput {
         stdout: String::new(),
-        stderr: "tsk setup: skill-exists\n".into(),
+        stderr: "sheeptsk setup: skill-exists\n".into(),
         code: 1,
     }
 }
@@ -3063,13 +3063,13 @@ fn batch_blocked_error(blocked: &[String]) -> String {
         String::new()
     } else {
         format!(
-            "tsk setup: blocked agent skill roots: {}\n",
+            "sheeptsk setup: blocked agent skill roots: {}\n",
             blocked.join(", ")
         )
     }
 }
 
-/// `<skills root>  (tsk-cli, tsk-coordinator)`: the folder and every skill written there.
+/// `<skills root>  (sheeptsk-cli, sheeptsk-coordinator)`: the folder and every skill written there.
 fn installed_skills_text(outcome: &crate::setup_agent::InstallOutcome) -> String {
     format!(
         "{}  ({})",
@@ -3122,11 +3122,11 @@ pub fn setup_error(reason: &str, code: u8) -> CliOutput {
     };
     CliOutput {
         stdout: String::new(),
-        stderr: format!("tsk setup: {rendered}\n"),
+        stderr: format!("sheeptsk setup: {rendered}\n"),
         code,
     }
 }
-/// `tsk setup herdr` failures. Those reasons are built from fixed text, paths tsk chose,
+/// `sheeptsk setup herdr` failures. Those reasons are built from fixed text, paths sheeptsk chose,
 /// and Herdr's own output, which `setup::herdr` already escapes per line so its
 /// diagnostics keep their line breaks; nothing in them is typed by the user.
 pub fn setup_herdr_error(reason: &str, code: u8) -> CliOutput {
@@ -3137,7 +3137,7 @@ pub fn setup_herdr_error(reason: &str, code: u8) -> CliOutput {
         .join("\n");
     CliOutput {
         stdout: String::new(),
-        stderr: format!("tsk setup: {rendered}\n"),
+        stderr: format!("sheeptsk setup: {rendered}\n"),
         code,
     }
 }
@@ -3200,7 +3200,7 @@ pub fn setup_rex(result: crate::setup::rex::RexSetupResult) -> CliOutput {
     }
     for (key, label, source) in &result.shadowed {
         stdout.push_str(&format!(
-            "{} {label} is taken by a later binding at {}. Move require(\"tsk\") to the end of init.lua, then run tsk setup rex again.\n",
+            "{} {label} is taken by a later binding at {}. Move require(\"sheeptsk\") to the end of init.lua, then run sheeptsk setup rex again.\n",
             terminal_text(key),
             terminal_text(source)
         ));
@@ -3241,14 +3241,14 @@ mod tests {
     #[cfg(windows)]
     #[test]
     fn path_labels_split_windows_and_unix_separators() {
-        assert_eq!(path_segments(r"C:\work\tsk"), ["C:", "work", "tsk"]);
-        assert_eq!(path_segments("/work/tsk"), ["work", "tsk"]);
+        assert_eq!(path_segments(r"C:\work\sheeptsk"), ["C:", "work", "sheeptsk"]);
+        assert_eq!(path_segments("/work/sheeptsk"), ["work", "sheeptsk"]);
     }
 
     #[cfg(unix)]
     #[test]
     fn path_labels_keep_a_literal_unix_backslash() {
-        assert_eq!(path_segments(r"/work/tsk\name"), ["work", r"tsk\name"]);
+        assert_eq!(path_segments(r"/work/sheeptsk\name"), ["work", r"sheeptsk\name"]);
     }
 
     /// A reply or feedback entry that went out on its own carries `sent: true`, like
@@ -3284,7 +3284,7 @@ mod tests {
     #[test]
     fn help_doc_wraps_hangs_aligns_per_group_and_omits_empty_sections() {
         let output = HelpDoc {
-            usage: vec!["tsk example <very-long-operand> [--another-option]".into()],
+            usage: vec!["sheeptsk example <very-long-operand> [--another-option]".into()],
             purpose: "A purpose that is deliberately long enough to wrap beneath the usage line while remaining easy to scan in the reference output.".into(),
             groups: vec![
                 group("Scope", &[("-p <project>", "select a project")]),
@@ -3319,12 +3319,12 @@ mod tests {
             &mut usage,
             "usage: ",
             "       ",
-            "tsk setup [herdr | agents | claude | pi | omp | cursor | grok | codex | opencode | --skill-dir <path>] [--yes]",
+            "sheeptsk setup [herdr | agents | claude | pi | omp | cursor | grok | codex | opencode | --skill-dir <path>] [--yes]",
             80,
         );
         assert_eq!(
             usage,
-            "usage: tsk setup\n       [herdr | agents | claude | pi | omp | cursor | grok | codex | opencode | --skill-dir <path>]\n       [--yes]\n"
+            "usage: sheeptsk setup\n       [herdr | agents | claude | pi | omp | cursor | grok | codex | opencode | --skill-dir <path>]\n       [--yes]\n"
         );
         assert!(usage.lines().all(|line| line == line.trim_end()));
 
@@ -3333,12 +3333,12 @@ mod tests {
             &mut alternatives,
             "usage: ",
             "       ",
-            "tsk pick alpha | beta | gamma [--long argument]",
+            "sheeptsk pick alpha | beta | gamma [--long argument]",
             28,
         );
         assert_eq!(
             alternatives,
-            "usage: tsk pick\n       alpha | beta | gamma\n       [--long argument]\n"
+            "usage: sheeptsk pick\n       alpha | beta | gamma\n       [--long argument]\n"
         );
     }
 
@@ -3352,7 +3352,7 @@ mod tests {
             number: 12,
             title: "finished".into(),
             worktree_path: "/tmp/task-12".into(),
-            branch_name: "tsk/t12-finished".into(),
+            branch_name: "sheeptsk/t12-finished".into(),
             workspace_id: "w12".into(),
             worktree: WorktreeCleanup::Removed,
             branch: BranchCleanup::Kept,
@@ -3362,7 +3362,7 @@ mod tests {
         let human = cleaned(result.clone(), false);
         assert_eq!(
             human.stdout,
-            "cleaned T12: worktree /tmp/task-12 (removed), branch tsk/t12-finished (kept, not merged into origin/main; squash-merged? delete by hand), workspace w12 (removed)\n"
+            "cleaned T12: worktree /tmp/task-12 (removed), branch sheeptsk/t12-finished (kept, not merged into origin/main; squash-merged? delete by hand), workspace w12 (removed)\n"
         );
         let json = cleaned(result, true);
         let value: serde_json::Value = serde_json::from_str(json.stdout.trim()).unwrap();
@@ -3387,7 +3387,7 @@ mod tests {
             number: 12,
             title: "finished".into(),
             worktree_path: "/tmp/task-12".into(),
-            branch_name: "tsk/t12-finished".into(),
+            branch_name: "sheeptsk/t12-finished".into(),
             workspace_id: "w12".into(),
             worktree: WorktreeCleanup::Removed,
             branch: BranchCleanup::Removed,
@@ -3410,7 +3410,7 @@ mod tests {
         let output = setup_error(crate::setup_agent::USAGE, 2);
         assert_eq!(
             output.stderr,
-            format!("tsk setup: {}\n", crate::setup_agent::USAGE)
+            format!("sheeptsk setup: {}\n", crate::setup_agent::USAGE)
         );
         assert!(!output.stderr.contains("\\u{000a}"));
     }
@@ -3423,7 +3423,7 @@ mod tests {
         );
         assert_eq!(
             output.stderr,
-            "tsk setup: herdr config check failed: bad\\u{001b}]0;evil\n  herdr config reset-keys  ...\n"
+            "sheeptsk setup: herdr config check failed: bad\\u{001b}]0;evil\n  herdr config reset-keys  ...\n"
         );
     }
 
@@ -3432,17 +3432,17 @@ mod tests {
         let output = setup_error("skill dir /tmp/a\nspoof is a symlink\u{1b}]0;x", 1);
         assert_eq!(
             output.stderr,
-            "tsk setup: skill dir /tmp/a\\u{000a}spoof is a symlink\\u{001b}]0;x\n"
+            "sheeptsk setup: skill dir /tmp/a\\u{000a}spoof is a symlink\\u{001b}]0;x\n"
         );
     }
 
     #[test]
     fn setup_prints_indented_label_rows_and_one_reload_line() {
         let output = setup(crate::setup::SetupResult {
-            binary: PathBuf::from("/home/box/.local/bin/tsk"),
-            root: PathBuf::from("/home/box/.config/herdr/tsk-plugins/c578550bfb36dea8"),
+            binary: PathBuf::from("/home/box/.local/bin/sheeptsk"),
+            root: PathBuf::from("/home/box/.config/herdr/sheeptsk-plugins/c578550bfb36dea8"),
             backup: Some(PathBuf::from(
-                "/home/box/.config/herdr/config.toml.tsk-backup-20260912-143022",
+                "/home/box/.config/herdr/config.toml.sheeptsk-backup-20260912-143022",
             )),
             declined_conflicts: false,
             shortcuts: vec![
@@ -3452,7 +3452,7 @@ mod tests {
         });
         assert_eq!(
             output.stdout,
-            "    Config backup:\n        /home/box/.config/herdr/config.toml.tsk-backup-20260912-143022\n    Shortcuts:      prefix+t board, prefix+a quick capture\n\nReload Herdr (herdr server reload-config) or restart it to apply the shortcuts.\n"
+            "    Config backup:\n        /home/box/.config/herdr/config.toml.sheeptsk-backup-20260912-143022\n    Shortcuts:      prefix+t board, prefix+a quick capture\n\nReload Herdr (herdr server reload-config) or restart it to apply the shortcuts.\n"
         );
         assert_eq!(output.code, 0);
     }
@@ -3460,8 +3460,8 @@ mod tests {
     #[test]
     fn setup_omits_absent_backup_and_names_declined_conflicts_on_their_own_line() {
         let output = setup(crate::setup::SetupResult {
-            binary: PathBuf::from("/home/box/.local/bin/tsk"),
-            root: PathBuf::from("/home/box/.config/herdr/tsk-plugins/c578550bfb36dea8"),
+            binary: PathBuf::from("/home/box/.local/bin/sheeptsk"),
+            root: PathBuf::from("/home/box/.config/herdr/sheeptsk-plugins/c578550bfb36dea8"),
             backup: None,
             declined_conflicts: true,
             shortcuts: vec![
@@ -3480,8 +3480,8 @@ mod tests {
     #[test]
     fn setup_reports_the_keys_the_commands_are_actually_on() {
         let output = setup(crate::setup::SetupResult {
-            binary: PathBuf::from("/home/box/.local/bin/tsk"),
-            root: PathBuf::from("/home/box/.config/herdr/tsk-plugins/c578550bfb36dea8"),
+            binary: PathBuf::from("/home/box/.local/bin/sheeptsk"),
+            root: PathBuf::from("/home/box/.config/herdr/sheeptsk-plugins/c578550bfb36dea8"),
             backup: None,
             declined_conflicts: false,
             shortcuts: vec![
@@ -3497,8 +3497,8 @@ mod tests {
     #[test]
     fn setup_with_nothing_bound_says_so_instead_of_dropping_the_row() {
         let output = setup(crate::setup::SetupResult {
-            binary: PathBuf::from("/home/box/.local/bin/tsk"),
-            root: PathBuf::from("/home/box/.config/herdr/tsk-plugins/c578550bfb36dea8"),
+            binary: PathBuf::from("/home/box/.local/bin/sheeptsk"),
+            root: PathBuf::from("/home/box/.config/herdr/sheeptsk-plugins/c578550bfb36dea8"),
             backup: None,
             declined_conflicts: true,
             shortcuts: Vec::new(),
@@ -3511,14 +3511,14 @@ mod tests {
     #[test]
     fn setup_agent_written_escapes_the_printed_path() {
         let outcome = crate::setup_agent::InstallOutcome::Written(PathBuf::from(
-            "/home/box/.claude/skills\u{001b}]0;x\u{0007}/tsk-cli/SKILL.md",
+            "/home/box/.claude/skills\u{001b}]0;x\u{0007}/sheeptsk-cli/SKILL.md",
         ));
         let output = setup_agent_written(&crate::setup_agent::Target::Claude, &outcome, false);
         assert!(!output.stdout.contains('\u{001b}'), "{:?}", output.stdout);
         assert!(!output.stdout.contains('\u{0007}'), "{:?}", output.stdout);
         assert!(output
             .stdout
-            .ends_with("/skills\\u{001b}]0;x\\u{0007}  (tsk-cli, tsk-coordinator)\n"));
+            .ends_with("/skills\\u{001b}]0;x\\u{0007}  (sheeptsk-cli, sheeptsk-coordinator)\n"));
     }
 
     #[test]
@@ -3527,7 +3527,7 @@ mod tests {
             applied: vec![(
                 "pi".into(),
                 crate::setup_agent::InstallOutcome::Written(PathBuf::from(
-                    "/home/box/.pi/agent/skills/tsk-cli/SKILL.md",
+                    "/home/box/.pi/agent/skills/sheeptsk-cli/SKILL.md",
                 )),
             )],
             skipped_current: vec!["cursor".into()],
@@ -3538,7 +3538,7 @@ mod tests {
         let output = setup_agent_batch(result, false);
         assert_eq!(
             output.stdout,
-            "    pi       /home/box/.pi/agent/skills  (tsk-cli, tsk-coordinator)\n    cursor   current\n    grok     blocked (symlink)\n"
+            "    pi       /home/box/.pi/agent/skills  (sheeptsk-cli, sheeptsk-coordinator)\n    cursor   current\n    grok     blocked (symlink)\n"
         );
     }
 
@@ -3548,7 +3548,7 @@ mod tests {
             applied: vec![(
                 "cursor".into(),
                 crate::setup_agent::InstallOutcome::Written(PathBuf::from(
-                    "/home/box/.cursor/skills\u{1b}]0;x\u{7}/tsk-cli/SKILL.md",
+                    "/home/box/.cursor/skills\u{1b}]0;x\u{7}/sheeptsk-cli/SKILL.md",
                 )),
             )],
             skipped_current: Vec::new(),

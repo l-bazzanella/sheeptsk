@@ -6,13 +6,13 @@ use std::{
     process::Command,
     sync::atomic::{AtomicU64, Ordering},
 };
-use tsk_tui::setup::edit_bindings;
+use sheeptsk_tui::setup::edit_bindings;
 
 static NEXT: AtomicU64 = AtomicU64::new(0);
 
 fn temp() -> PathBuf {
     let path = std::env::temp_dir().join(format!(
-        "tsk-setup-{}-{}",
+        "sheeptsk-setup-{}-{}",
         std::process::id(),
         NEXT.fetch_add(1, Ordering::Relaxed)
     ));
@@ -23,13 +23,13 @@ fn temp() -> PathBuf {
 /// The plugin action IDs are platform-specific: `-windows` suffix on Windows,
 /// bare on Unix. `BINDINGS` in `src/setup.rs` mirrors this split.
 #[cfg(unix)]
-const OPEN_BOARD: &str = "herdr-tsk.open-board";
+const OPEN_BOARD: &str = "herdr-sheeptsk.open-board";
 #[cfg(unix)]
-const QUICK_CAPTURE: &str = "herdr-tsk.quick-capture";
+const QUICK_CAPTURE: &str = "herdr-sheeptsk.quick-capture";
 #[cfg(windows)]
-const OPEN_BOARD: &str = "herdr-tsk.open-board-windows";
+const OPEN_BOARD: &str = "herdr-sheeptsk.open-board-windows";
 #[cfg(windows)]
-const QUICK_CAPTURE: &str = "herdr-tsk.quick-capture-windows";
+const QUICK_CAPTURE: &str = "herdr-sheeptsk.quick-capture-windows";
 
 #[test]
 fn creates_bindings_once_and_preserves_other_settings() {
@@ -83,7 +83,7 @@ fn noninteractive_conflict_preserves_config_bytes() {
     let config = root.join("config.toml");
     let source = "[keys]\nnew_tab = 'prefix+t'\n";
     fs::write(&config, source).unwrap();
-    let result = Command::new(env!("CARGO_BIN_EXE_tsk"))
+    let result = Command::new(env!("CARGO_BIN_EXE_sheeptsk"))
         .args(["setup", "herdr"])
         .env("HERDR_CONFIG_PATH", &config)
         .env("XDG_CONFIG_HOME", &root)
@@ -97,7 +97,7 @@ fn noninteractive_conflict_preserves_config_bytes() {
 }
 #[test]
 fn setup_help_is_headless_and_bad_arguments_are_usage_errors() {
-    let output = Command::new(env!("CARGO_BIN_EXE_tsk"))
+    let output = Command::new(env!("CARGO_BIN_EXE_sheeptsk"))
         .args(["setup", "herdr", "--help"])
         .output()
         .unwrap();
@@ -106,17 +106,17 @@ fn setup_help_is_headless_and_bad_arguments_are_usage_errors() {
     assert!(help.contains("Actions"));
     assert!(help.contains("herdr"));
     assert!(help.contains("Exit:"));
-    let output = Command::new(env!("CARGO_BIN_EXE_tsk"))
+    let output = Command::new(env!("CARGO_BIN_EXE_sheeptsk"))
         .args(["setup", "herdr", "--force"])
         .output()
         .unwrap();
     assert_eq!(output.status.code(), Some(2));
 }
 
-/// On Windows, `tsk setup herdr` must read/write keybindings at
+/// On Windows, `sheeptsk setup herdr` must read/write keybindings at
 /// `%APPDATA%\herdr\config.toml`, the path Herdr actually reads -- not
 /// `%USERPROFILE%\.config\herdr\config.toml` (the Unix path). This test
-/// verifies `tsk setup herdr --check` finds a config at the APPDATA path.
+/// verifies `sheeptsk setup herdr --check` finds a config at the APPDATA path.
 #[cfg(windows)]
 #[test]
 fn setup_reads_config_from_appdata_not_userprofile_config() {
@@ -133,16 +133,16 @@ fn setup_reads_config_from_appdata_not_userprofile_config() {
 \n[[keys.command]]
 \nkey = 'prefix+t'
 \ntype = 'plugin_action'
-\ncommand = 'herdr-tsk.open-board-windows'
+\ncommand = 'herdr-sheeptsk.open-board-windows'
 \n[[keys.command]]
 \nkey = 'prefix+a'
 \ntype = 'plugin_action'
-\ncommand = 'herdr-tsk.quick-capture-windows'
+\ncommand = 'herdr-sheeptsk.quick-capture-windows'
 ",
     )
     .unwrap();
 
-    let output = Command::new(env!("CARGO_BIN_EXE_tsk"))
+    let output = Command::new(env!("CARGO_BIN_EXE_sheeptsk"))
         .args(["setup", "herdr", "--check"])
         .env("APPDATA", &appdata)
         .env_remove("HERDR_CONFIG_PATH")
@@ -167,7 +167,7 @@ fn setup_reads_config_from_appdata_not_userprofile_config() {
     // Remove the config and verify --check reports unbound (confirming it was
     // reading from APPDATA, not somewhere else).
     fs::remove_file(&config).unwrap();
-    let output = Command::new(env!("CARGO_BIN_EXE_tsk"))
+    let output = Command::new(env!("CARGO_BIN_EXE_sheeptsk"))
         .args(["setup", "herdr", "--check"])
         .env("APPDATA", &appdata)
         .env_remove("HERDR_CONFIG_PATH")
@@ -194,11 +194,11 @@ fn setup_falls_back_to_userprofile_roaming_when_appdata_is_missing() {
     fs::create_dir_all(&config_dir).unwrap();
     fs::write(
         config_dir.join("config.toml"),
-        "[keys]\n\n[[keys.command]]\nkey = 't'\ntype = 'plugin_action'\ncommand = 'herdr-tsk.open-board-windows'\n\n[[keys.command]]\nkey = 'a'\ntype = 'plugin_action'\ncommand = 'herdr-tsk.quick-capture-windows'\n",
+        "[keys]\n\n[[keys.command]]\nkey = 't'\ntype = 'plugin_action'\ncommand = 'herdr-sheeptsk.open-board-windows'\n\n[[keys.command]]\nkey = 'a'\ntype = 'plugin_action'\ncommand = 'herdr-sheeptsk.quick-capture-windows'\n",
     )
     .unwrap();
 
-    let output = Command::new(env!("CARGO_BIN_EXE_tsk"))
+    let output = Command::new(env!("CARGO_BIN_EXE_sheeptsk"))
         .args(["setup", "herdr", "--check"])
         .env_remove("APPDATA")
         .env("USERPROFILE", &root)
@@ -224,10 +224,10 @@ fn installed_symlink_is_shared_with_plugin_and_rerun_does_not_duplicate_assets()
     let root = temp();
     let bin = root.join("bin with spaces");
     fs::create_dir(&bin).unwrap();
-    let installed = bin.join("tsk");
-    symlink(env!("CARGO_BIN_EXE_tsk"), &installed).unwrap();
+    let installed = bin.join("sheeptsk");
+    symlink(env!("CARGO_BIN_EXE_sheeptsk"), &installed).unwrap();
     let host = bin.join("herdr");
-    stub::write_stub(&host, "#!/bin/sh\nif [ \"$1\" = --version ]; then echo 'herdr 0.9.0'; exit 0; fi\nif [ \"$1 $2\" = 'plugin list' ]; then if [ -f \"$SETUP_LINK\" ]; then printf '{\"result\":{\"plugins\":[{\"plugin_id\":\"herdr-tsk\",\"plugin_root\":\"%s\"}]}}' \"$(cat \"$SETUP_LINK\")\"; else printf '{\"result\":{\"plugins\":[]}}'; fi; exit 0; fi\nif [ \"$1 $2\" = 'plugin link' ]; then printf '%s' \"$3\" > \"$SETUP_LINK\"; fi\nexit 0\n", 0o755);
+    stub::write_stub(&host, "#!/bin/sh\nif [ \"$1\" = --version ]; then echo 'herdr 0.9.0'; exit 0; fi\nif [ \"$1 $2\" = 'plugin list' ]; then if [ -f \"$SETUP_LINK\" ]; then printf '{\"result\":{\"plugins\":[{\"plugin_id\":\"herdr-sheeptsk\",\"plugin_root\":\"%s\"}]}}' \"$(cat \"$SETUP_LINK\")\"; else printf '{\"result\":{\"plugins\":[]}}'; fi; exit 0; fi\nif [ \"$1 $2\" = 'plugin link' ]; then printf '%s' \"$3\" > \"$SETUP_LINK\"; fi\nexit 0\n", 0o755);
     let config = root.join("herdr/config.toml");
     let path = format!("{}:{}", bin.display(), std::env::var("PATH").unwrap());
     let run = || {
@@ -264,12 +264,12 @@ fn installed_symlink_is_shared_with_plugin_and_rerun_does_not_duplicate_assets()
     );
     let script = fs::read_to_string(PathBuf::from(&linked).join("scripts/open-board.sh")).unwrap();
     assert!(script.contains(&format!("plugin_bin='{}'", installed.display())));
-    assert!(!script.contains("plugin_bin=\"${TSK_BIN:"));
+    assert!(!script.contains("plugin_bin=\"${SHEEPTSK_BIN:"));
     assert!(run().status.success());
     assert_eq!(fs::read_to_string(&config).unwrap(), first);
     assert_eq!(fs::read_to_string(root.join("linked")).unwrap(), linked);
     assert_eq!(
-        fs::read_dir(root.join("herdr/tsk-plugins"))
+        fs::read_dir(root.join("herdr/sheeptsk-plugins"))
             .unwrap()
             .count(),
         1
@@ -287,7 +287,7 @@ fn failed_host_registration_keeps_original_config_and_releases_lock() {
     let config = root.join("config.toml");
     let original = "# keep this\n[ui]\nmouse_capture = true\n";
     fs::write(&config, original).unwrap();
-    let output = Command::new(env!("CARGO_BIN_EXE_tsk"))
+    let output = Command::new(env!("CARGO_BIN_EXE_sheeptsk"))
         .args(["setup", "herdr"])
         .env(
             "PATH",
@@ -302,7 +302,7 @@ fn failed_host_registration_keeps_original_config_and_releases_lock() {
     fs::OpenOptions::new()
         .read(true)
         .write(true)
-        .open(root.join(".tsk-setup.lock"))
+        .open(root.join(".sheeptsk-setup.lock"))
         .unwrap()
         .try_lock()
         .unwrap();
@@ -318,7 +318,7 @@ fn whitespace_in_chord_is_detected_but_shifted_uppercase_is_not_replaced() {
 
 #[test]
 fn an_action_bound_on_a_custom_key_is_kept_and_no_default_chord_is_added() {
-    // The user moved the board to prefix+b; a rerun (or `tsk update`) must not add prefix+t.
+    // The user moved the board to prefix+b; a rerun (or `sheeptsk update`) must not add prefix+t.
     let source = format!(
         "[[keys.command]]\nkey = 'prefix+b'\ntype = 'plugin_action'\ncommand = '{}'\n",
         OPEN_BOARD
@@ -338,7 +338,7 @@ fn an_action_bound_on_a_custom_key_is_kept_and_no_default_chord_is_added() {
 
 #[test]
 fn commands_bound_matches_both_plugin_commands_on_any_key() {
-    use tsk_tui::setup::commands_bound;
+    use sheeptsk_tui::setup::commands_bound;
     let both = format!(
         "[[keys.command]]\nkey = 'prefix+b'\ntype = 'plugin_action'\ncommand = '{}'\n[[keys.command]]\nkey = 'prefix+q'\ntype = 'plugin_action'\ncommand = '{}'\n",
         OPEN_BOARD, QUICK_CAPTURE
@@ -365,7 +365,7 @@ fn commands_bound_matches_both_plugin_commands_on_any_key() {
 
 #[test]
 fn a_keyless_or_empty_key_plugin_action_does_not_count_as_bound() {
-    use tsk_tui::setup::commands_bound;
+    use sheeptsk_tui::setup::commands_bound;
     let keyless = format!(
         "[[keys.command]]\ntype = 'plugin_action'\ncommand = '{}'\n[[keys.command]]\nkey = []\ntype = 'plugin_action'\ncommand = '{}'\n",
         OPEN_BOARD, QUICK_CAPTURE
@@ -404,7 +404,7 @@ fn a_builtin_shadowing_the_default_chord_is_still_offered_for_repair() {
 
 #[test]
 fn bound_shortcuts_report_the_keys_each_command_is_on() {
-    use tsk_tui::setup::bound_shortcuts;
+    use sheeptsk_tui::setup::bound_shortcuts;
     let source = format!(
         "[[keys.command]]\nkey = ['prefix+b', 'prefix+t']\ntype = 'plugin_action'\ncommand = '{}'\n",
         OPEN_BOARD

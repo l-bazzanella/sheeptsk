@@ -1,4 +1,4 @@
-//! Edit CLI: `tsk edit T<n> --title/--notes`. Uses temp dirs only.
+//! Edit CLI: `sheeptsk edit T<n> --title/--notes`. Uses temp dirs only.
 
 use std::fs;
 use std::io::Cursor;
@@ -7,9 +7,9 @@ use std::process::Command;
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::time::{SystemTime, UNIX_EPOCH};
 
-use tsk_tui::cli::{run_with, CliOutput};
-use tsk_tui::domain::{DomainState, ProvenanceOrigin, TaskEventKind, TaskScope};
-use tsk_tui::store::TaskStore;
+use sheeptsk_tui::cli::{run_with, CliOutput};
+use sheeptsk_tui::domain::{DomainState, ProvenanceOrigin, TaskEventKind, TaskScope};
+use sheeptsk_tui::store::TaskStore;
 
 static TEMP_SEQ: AtomicU64 = AtomicU64::new(0);
 
@@ -19,7 +19,7 @@ fn temp_state_dir(label: &str) -> PathBuf {
         .expect("clock after epoch")
         .as_nanos();
     let seq = TEMP_SEQ.fetch_add(1, Ordering::Relaxed);
-    let dir = std::env::temp_dir().join(format!("tsk-cli-edit-{label}-{nanos}-{seq}"));
+    let dir = std::env::temp_dir().join(format!("sheeptsk-cli-edit-{label}-{nanos}-{seq}"));
     fs::create_dir_all(&dir).expect("create temp state dir");
     dir
 }
@@ -38,7 +38,7 @@ fn cli(args: Vec<String>) -> CliOutput {
 
 fn add_task(dir: &Path, title: &str) -> CliOutput {
     cli(vec![
-        "tsk".into(),
+        "sheeptsk".into(),
         "add".into(),
         "-t".into(),
         title.into(),
@@ -52,7 +52,7 @@ fn add_task(dir: &Path, title: &str) -> CliOutput {
 
 fn edit(dir: &Path, args: &[&str]) -> CliOutput {
     let mut command = vec![
-        "tsk".into(),
+        "sheeptsk".into(),
         "edit".into(),
         "--state-dir".into(),
         dir.to_string_lossy().into_owned(),
@@ -62,7 +62,7 @@ fn edit(dir: &Path, args: &[&str]) -> CliOutput {
 }
 
 fn init_git_project(path: &Path) {
-    tsk_tui::git_base::stretch_default_deadlines_for_tests();
+    sheeptsk_tui::git_base::stretch_default_deadlines_for_tests();
     fs::create_dir_all(path).expect("create project");
     for args in [
         &["init", "-q", "-b", "main"][..],
@@ -178,7 +178,7 @@ fn edit_assigns_by_the_name_rule_and_unassigns() {
     );
     let task = TaskStore::new(&dir).load().expect("load person").tasks()[0].clone();
     assert_eq!(task.assignee.as_deref(), Some("dana"));
-    assert_eq!(task.assignee_kind, tsk_tui::domain::AssigneeKind::Person);
+    assert_eq!(task.assignee_kind, sheeptsk_tui::domain::AssigneeKind::Person);
 
     // `you` and `me` are you, stored as `you`.
     for alias in ["me", "You"] {
@@ -187,7 +187,7 @@ fn edit_assigns_by_the_name_rule_and_unassigns() {
         assert_eq!(mine.stdout, "edited T1 assign me\n");
         let task = TaskStore::new(&dir).load().expect("load you").tasks()[0].clone();
         assert_eq!(task.assignee.as_deref(), Some("you"));
-        assert_eq!(task.assignee_kind, tsk_tui::domain::AssigneeKind::Person);
+        assert_eq!(task.assignee_kind, sheeptsk_tui::domain::AssigneeKind::Person);
     }
 
     let unassigned = edit(&dir, &["T1", "--unassign"]);
@@ -320,13 +320,13 @@ fn edit_sets_changes_and_clears_the_thread_keeping_scope() {
         .expect("seed");
     TaskStore::new(&dir).save(&state).expect("save seed");
     let load = || TaskStore::new(&dir).load().expect("load").tasks()[0].clone();
-    let thread_edits = |task: &tsk_tui::domain::Task| {
+    let thread_edits = |task: &sheeptsk_tui::domain::Task| {
         task.history
             .iter()
             .filter(|event| event.kind == TaskEventKind::Edited)
             .filter(|event| {
                 event.detail.as_ref().map(|detail| detail.fields.clone())
-                    == Some(vec![tsk_tui::domain::EditedField::Thread])
+                    == Some(vec![sheeptsk_tui::domain::EditedField::Thread])
             })
             .count()
     };
@@ -422,7 +422,7 @@ fn edit_append_notes_adds_below_the_notes_after_one_blank_line() {
     let detail = edited.last().and_then(|event| event.detail.as_ref());
     assert_eq!(
         detail.map(|detail| detail.fields.clone()),
-        Some(vec![tsk_tui::domain::EditedField::Notes])
+        Some(vec![sheeptsk_tui::domain::EditedField::Notes])
     );
 
     // Like --notes, an edit is not an undo step: undo leaves the appended notes.
@@ -495,7 +495,7 @@ fn edit_unknown_and_deleted_refuse() {
     assert_eq!(missing.code, 1);
     assert_eq!(
         missing.stderr,
-        "tsk edit: unknown-task: T9 is not on the board\n"
+        "sheeptsk edit: unknown-task: T9 is not on the board\n"
     );
 
     assert_eq!(add_task(&dir, "delete me").code, 0);
@@ -507,7 +507,7 @@ fn edit_unknown_and_deleted_refuse() {
     assert_eq!(deleted.code, 1);
     assert_eq!(
         deleted.stderr,
-        "tsk edit: soft-deleted-task: T1 is deleted\n"
+        "sheeptsk edit: soft-deleted-task: T1 is deleted\n"
     );
 }
 
@@ -527,11 +527,11 @@ fn edit_without_fields_is_usage() {
 
 #[test]
 fn edit_help_names_title_notes_and_equals_forms() {
-    let output = cli(vec!["tsk".into(), "edit".into(), "--help".into()]);
+    let output = cli(vec!["sheeptsk".into(), "edit".into(), "--help".into()]);
     assert_eq!(output.code, 0, "{}", output.stderr);
     assert!(output.stderr.is_empty());
     for term in [
-        "usage: tsk edit",
+        "usage: sheeptsk edit",
         "--title",
         "--notes",
         "--title=<value>",
@@ -600,7 +600,7 @@ fn edit_fetches_a_new_remote_base_before_validation() {
     );
 }
 
-/// `tsk edit --on` changes who the open block or review waits on, in place: same record, one
+/// `sheeptsk edit --on` changes who the open block or review waits on, in place: same record, one
 /// `on_set` event, and the name rule (a profile is an agent, a task number on a block is a
 /// task, anything else is text).
 #[test]
@@ -616,7 +616,7 @@ fn edit_on_changes_the_open_record_in_place_by_the_name_rule() {
     assert_eq!(add_task(&dir, "reviewed one").code, 0);
     let status = |args: &[&str]| {
         let mut command = vec![
-            "tsk".to_string(),
+            "sheeptsk".to_string(),
             "status".into(),
             "--state-dir".into(),
             dir.to_string_lossy().into_owned(),
@@ -638,7 +638,7 @@ fn edit_on_changes_the_open_record_in_place_by_the_name_rule() {
     assert_eq!(agent.code, 0, "{agent:?}");
     let state = TaskStore::new(&dir).load().expect("reload");
     let block = state.tasks()[0].block.clone().expect("still blocked");
-    assert_eq!(block.on, tsk_tui::domain::BlockOn::Agent("pi".into()));
+    assert_eq!(block.on, sheeptsk_tui::domain::BlockOn::Agent("pi".into()));
     assert_eq!(
         block.why.as_deref(),
         Some("need creds"),
@@ -662,7 +662,7 @@ fn edit_on_changes_the_open_record_in_place_by_the_name_rule() {
         .expect("still in review");
     assert_eq!(
         round.on,
-        tsk_tui::domain::BlockOn::Other("coordinator".into())
+        sheeptsk_tui::domain::BlockOn::Other("coordinator".into())
     );
     assert_eq!(round.round, 1, "the same round");
     assert_eq!(round.checks.len(), 1, "checks kept");
@@ -678,7 +678,7 @@ fn edit_on_changes_the_open_record_in_place_by_the_name_rule() {
     let nothing = edit(&dir, &["T3", "--on", "pi"]);
     assert_eq!(nothing.code, 1, "{nothing:?}");
     assert!(
-        nothing.stderr.starts_with("tsk edit: not-blocked:"),
+        nothing.stderr.starts_with("sheeptsk edit: not-blocked:"),
         "{nothing:?}"
     );
 }
@@ -710,7 +710,7 @@ fn a_configured_me_name_reads_as_you_and_json_keeps_you() {
         .is_some_and(|assignee| assignee.is_person()));
 
     let blocked = cli(vec![
-        "tsk".into(),
+        "sheeptsk".into(),
         "status".into(),
         "T2".into(),
         "blocked".into(),
@@ -730,7 +730,7 @@ fn a_configured_me_name_reads_as_you_and_json_keeps_you() {
         .is_some_and(|block| block.on.is_you()));
 
     let list = |extra: &[&str]| {
-        let mut command = vec!["tsk".to_string(), "list".into(), "--desk".into()];
+        let mut command = vec!["sheeptsk".to_string(), "list".into(), "--desk".into()];
         command.extend(extra.iter().map(|argument| (*argument).to_string()));
         command.extend(["--state-dir".into(), dir.to_string_lossy().into_owned()]);
         cli(command)

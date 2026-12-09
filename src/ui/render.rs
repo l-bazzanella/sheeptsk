@@ -352,7 +352,7 @@ pub fn row_wait_label(task: &Task, tasks: &[Task]) -> Option<String> {
     (!lead.is_empty()).then_some(lead)
 }
 
-/// How far a live task's steps have come, `steps 3/5`, for its row label and its `tsk list`
+/// How far a live task's steps have come, `steps 3/5`, for its row label and its `sheeptsk list`
 /// row. Only started, blocked and review tasks with at least one step say it: a count on a
 /// task nobody is working on reads as noise.
 pub fn step_progress_label(status: HumanStatus, done: usize, total: usize) -> Option<String> {
@@ -1026,7 +1026,7 @@ pub struct QueueFrameModel<'a> {
     /// Context summary painted above a filtered or cross-project task list.
     pub summary: Option<String>,
     /// Current board lens painted on the idle status row (for example `desk` or
-    /// `tsk · #release`). The projects index keeps its selected path instead.
+    /// `sheeptsk · #release`). The projects index keeps its selected path instead.
     pub context: String,
     /// Whether `context` is a release-update notice rather than a board lens.
     pub has_update_notice: bool,
@@ -1578,7 +1578,7 @@ pub fn task_header_title_room(width: usize, glyph_w: usize, id_w: usize, state_w
         .saturating_sub(state_w)
 }
 
-/// Two-row header of the wide task column: `● T12 title … started · tsk` on the selector
+/// Two-row header of the wide task column: `● T12 title … started · sheeptsk` on the selector
 /// row, then a full-width dash rule on the row under it.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct TaskColumnHeader<'a> {
@@ -8203,7 +8203,7 @@ mod tests {
             marked_ids: BTreeSet::new(),
             nav: NavPaint {
                 active,
-                slot2_label: "tsk".to_string(),
+                slot2_label: "sheeptsk".to_string(),
                 slot2_project: true,
                 chip: None,
                 layout: None,
@@ -8283,7 +8283,7 @@ mod tests {
             .filter(|span| span.style.add_modifier.contains(Modifier::UNDERLINED))
             .map(|span| span.content.as_ref())
             .collect();
-        assert_eq!(underlined, "tsk");
+        assert_eq!(underlined, "sheeptsk");
         for span in &line.spans {
             if span.content.contains('▾') || span.content.contains('▸') {
                 assert!(
@@ -8383,11 +8383,11 @@ mod tests {
         assert!(!text.contains('\u{1b}'));
 
         let mut update_model = model.clone();
-        update_model.context = "v0.8.0 available, run tsk update".into();
+        update_model.context = "v0.8.0 available, run sheeptsk update".into();
         update_model.has_update_notice = true;
         assert_eq!(
             idle_context(&update_model),
-            "v0.8.0 available, run tsk update"
+            "v0.8.0 available, run sheeptsk update"
         );
 
         // Rows never paint the path, and the basename stays clean at every width.

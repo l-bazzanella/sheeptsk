@@ -9,18 +9,18 @@ use ratatui::backend::TestBackend;
 use ratatui::layout::Rect;
 use ratatui::style::Modifier;
 use ratatui::{Frame, Terminal};
-use tsk_tui::domain::{
+use sheeptsk_tui::domain::{
     Dispatch, DomainState, HumanStatus, Notice, ProvenanceOrigin, Task, TaskEvent, TaskEventKind,
     TaskScope, STORE_FORMAT_VERSION,
 };
-use tsk_tui::ui::input::map_key;
-use tsk_tui::ui::queue::{self, BoardFilter, BoardLens, NavTab, QueueView};
-use tsk_tui::ui::render::{
+use sheeptsk_tui::ui::input::map_key;
+use sheeptsk_tui::ui::queue::{self, BoardFilter, BoardLens, NavTab, QueueView};
+use sheeptsk_tui::ui::render::{
     assert_buffer_mono, assert_no_color_sgr, draw_queue_frame, BottomInputSlot, LayoutPaint,
     NavChipPaint, NavPaint, PaletteCommandRow, QueueFrameModel, QueueOverlay, VerbEntry,
 };
-use tsk_tui::ui::tier::{self, Tier, TierGeometry};
-use tsk_tui::ui::{
+use sheeptsk_tui::ui::tier::{self, Tier, TierGeometry};
+use sheeptsk_tui::ui::{
     apply_intent, board_verb_items, draw_board, BoardInputMode, BoardIntent, BoardModel,
 };
 use uuid::Uuid;
@@ -191,8 +191,8 @@ fn fixture_tasks() -> Vec<Task> {
         task.number = Some((index + 1) as u64);
     }
     // The blocked task carries an agent's block: its live line reads `@claude: <why>`.
-    tasks[4].block = Some(tsk_tui::domain::Block::open(
-        tsk_tui::domain::BlockDraft {
+    tasks[4].block = Some(sheeptsk_tui::domain::Block::open(
+        sheeptsk_tui::domain::BlockDraft {
             why: Some("Which receipt format?".into()),
             ..Default::default()
         },
@@ -399,7 +399,7 @@ fn fixture_model_on_tab<'a>(
             slot2_project: true,
             chip: Some(NavChipPaint {
                 label: "all".to_string(),
-                kind: tsk_tui::ui::render::NavChipKind::ThreadFilter,
+                kind: sheeptsk_tui::ui::render::NavChipKind::ThreadFilter,
                 // The unfiltered desk's chip is idle; a project board's is not.
                 optional: active == NavTab::Desk,
             }),
@@ -409,7 +409,7 @@ fn fixture_model_on_tab<'a>(
                 default_sort: "recent",
             }),
         },
-        surface: tsk_tui::ui::render::BoardSurface::Desk,
+        surface: sheeptsk_tui::ui::render::BoardSurface::Desk,
         thread_labels: false,
         show_project_meta: true,
         assignee_labels: true,
@@ -571,7 +571,7 @@ fn full_thread_selector_and_dropdown_values_are_not_capped_to_the_old_prefix_bud
         let mut model = fixture_model_on_tab(&tasks, &view, NavTab::ProjectBoard);
         model.nav.chip = Some(NavChipPaint {
             label: format!("#{thread}"),
-            kind: tsk_tui::ui::render::NavChipKind::ThreadFilter,
+            kind: sheeptsk_tui::ui::render::NavChipKind::ThreadFilter,
             optional: false,
         });
         let body_rows = paint(width, height, &model).0;
@@ -615,7 +615,7 @@ fn full_thread_selector_and_dropdown_values_are_not_capped_to_the_old_prefix_bud
             .expect("hit map")
             .regions
             .into_iter()
-            .find(|hit| hit.target == tsk_tui::ui::render::QueueHitTarget::NavChip)
+            .find(|hit| hit.target == sheeptsk_tui::ui::render::QueueHitTarget::NavChip)
             .expect("active selector hit");
         assert!(
             chip_hit.area.width >= 33,
@@ -1251,7 +1251,7 @@ fn overlay_rows_are_padded_exact_no_base_bleed() {
             "scope dropdown option row must fill width: {:?}",
             rows[desk_row]
         );
-        // The `tsk` option must be painted as its own row, not merely satisfied by task
+        // The `sheeptsk` option must be painted as its own row, not merely satisfied by task
         // titles or meta elsewhere on the frame.
         assert!(
             rows.get(desk_row + 1)
@@ -1418,11 +1418,11 @@ fn notice_task_page_header_derives_the_n_identifier_and_its_copy_hit() {
         .expect("clock")
         .as_nanos();
     let dir = std::env::temp_dir().join(format!(
-        "tsk-render-notice-page-{}-{nanos}",
+        "sheeptsk-render-notice-page-{}-{nanos}",
         std::process::id()
     ));
     std::fs::create_dir_all(&dir).expect("temp dir");
-    let store = tsk_tui::store::TaskStore::new(&dir);
+    let store = sheeptsk_tui::store::TaskStore::new(&dir);
     store.save(&domain).expect("persist notice");
     let mut domain = store.load().expect("reload numbered notice");
     drop(store);
@@ -1442,14 +1442,14 @@ fn notice_task_page_header_derives_the_n_identifier_and_its_copy_hit() {
     );
 
     let mut terminal = Terminal::new(TestBackend::new(80, 24)).expect("test terminal");
-    let mut hit_map = tsk_tui::ui::render::QueueHitMap::default();
+    let mut hit_map = sheeptsk_tui::ui::render::QueueHitMap::default();
     terminal
         .draw(|frame| hit_map = draw_board(frame, &model))
         .expect("draw board");
     let hit = hit_map
         .regions
         .iter()
-        .find(|hit| hit.target == tsk_tui::ui::render::QueueHitTarget::TaskNumber(id))
+        .find(|hit| hit.target == sheeptsk_tui::ui::render::QueueHitTarget::TaskNumber(id))
         .expect("the header identifier registers a copy hit");
     let painted: String = rows[hit.area.y as usize]
         .chars()
@@ -1676,13 +1676,13 @@ fn dispatched_started_task_uses_the_bullseye_glyph_on_rows_peek_and_page_only_wh
     dispatched.base = Some("origin/main".into());
     dispatched.dispatch = Some(Dispatch {
         argv: vec!["agent".into()],
-        worktree: "/tmp/tsk-t70".into(),
-        branch: "tsk/t70-dispatched-task".into(),
+        worktree: "/tmp/sheeptsk-t70".into(),
+        branch: "sheeptsk/t70-dispatched-task".into(),
         base: Some("origin/main".into()),
         base_commit: Some("0123456789abcdef".into()),
         base_remote: None,
         base_ref: None,
-        host: tsk_tui::domain::AgentHost::Herdr,
+        host: sheeptsk_tui::domain::AgentHost::Herdr,
         session: "workspace-70".into(),
         at: at_secs_ago(30),
         cleaned: false,
@@ -1750,13 +1750,13 @@ fn task_page_shows_default_base_and_recorded_dispatch_origin() {
             id,
             Dispatch {
                 argv: vec!["agent".into()],
-                worktree: "/tmp/tsk-dispatch-details".into(),
-                branch: "tsk/dispatch-details".into(),
+                worktree: "/tmp/sheeptsk-dispatch-details".into(),
+                branch: "sheeptsk/dispatch-details".into(),
                 base: Some("origin/main".into()),
                 base_commit: Some("0123456789abcdef".into()),
                 base_remote: None,
                 base_ref: None,
-                host: tsk_tui::domain::AgentHost::Herdr,
+                host: sheeptsk_tui::domain::AgentHost::Herdr,
                 session: "workspace-details".into(),
                 at: at_secs_ago(30),
                 cleaned: false,
@@ -1920,7 +1920,7 @@ fn task_page_renders_header_notes_and_meta_as_a_full_takeover_in_both_tiers() {
         block_cursor: None,
         trail_rows: Vec::new(),
         bottom_input: None,
-        meta: "tsk \u{b7} created 1h ago \u{b7} updated 1h ago".to_string(),
+        meta: "sheeptsk \u{b7} created 1h ago \u{b7} updated 1h ago".to_string(),
         meta_assignee_x: None,
         meta_assignee_width: 0,
         meta_base_x: None,
@@ -3300,7 +3300,7 @@ fn compact_paints_no_takeover_for_a_detail_open_task_excluded_by_the_current_sco
     );
     let model = QueueFrameModel {
         detail_open: Some(excluded_id),
-        surface: tsk_tui::ui::render::BoardSurface::Project,
+        surface: sheeptsk_tui::ui::render::BoardSurface::Project,
         nav: NavPaint {
             active: NavTab::ProjectBoard,
             slot2_label: "tsk".to_string(),
@@ -3447,7 +3447,7 @@ fn long_combined_filter_wraps_chip_and_footer_without_losing_either_choice() {
         );
     }
     // Every wrapped chip row opens the picker.
-    let hits = tsk_tui::ui::board::board_hit_map(Rect::new(0, 0, 40, 24), &model);
+    let hits = sheeptsk_tui::ui::board::board_hit_map(Rect::new(0, 0, 40, 24), &model);
     let chips: Vec<_> = hits
         .regions
         .iter()
@@ -3578,7 +3578,7 @@ fn golden_scenes() -> Vec<GoldenScene> {
     apply_intent(
         &mut marked_domain,
         &mut marked_model,
-        BoardIntent::MarkExtend(tsk_tui::ui::input::MarkDirection::Down),
+        BoardIntent::MarkExtend(sheeptsk_tui::ui::input::MarkDirection::Down),
         None,
     )
     .expect("mark selected row and move");
@@ -3624,7 +3624,7 @@ fn golden_scenes() -> Vec<GoldenScene> {
     // intentional for the (deck-only, no lenses/dispatch keyboard surface yet), not a gap;
     // recorded here so a reviewer does not re-litigate the divergence as a bug.
     let mut help_model = fixture_model(&tasks, &board_view);
-    let help_lines: Vec<String> = tsk_tui::ui::input::help_card_lines();
+    let help_lines: Vec<String> = sheeptsk_tui::ui::input::help_card_lines();
     help_model.overlay = QueueOverlay::Help {
         query: "",
         lines: &help_lines,
@@ -3881,7 +3881,7 @@ fn project_title_scenes(tasks: &[Task]) -> (Vec<String>, Vec<String>, Vec<String
 
     let mut picker = new_model(&domain);
     apply(&mut domain, &mut picker, BoardIntent::OpenProjectSelector);
-    let herdr = tsk_tui::ui::board::ProjectScopeOption::Project(PathBuf::from("/repos/herdr"));
+    let herdr = sheeptsk_tui::ui::board::ProjectScopeOption::Project(PathBuf::from("/repos/herdr"));
     while picker.project_options()[picker.project_picker_index().expect("index")] != herdr {
         apply(&mut domain, &mut picker, BoardIntent::ProjectPickerNext);
     }
@@ -5352,8 +5352,8 @@ fn archived_group_paints_below_done_with_its_count_and_no_header_when_empty() {
 
 #[test]
 fn expanded_archived_rows_are_dim_keep_glyph_and_identifier_and_are_selectable_and_hit_testable() {
-    use tsk_tui::ui::board::board_hit_map;
-    use tsk_tui::ui::render::QueueHitTarget;
+    use sheeptsk_tui::ui::board::board_hit_map;
+    use sheeptsk_tui::ui::render::QueueHitTarget;
 
     let mut domain = DomainState::new();
     domain
@@ -5377,8 +5377,8 @@ fn expanded_archived_rows_are_dim_keep_glyph_and_identifier_and_are_selectable_a
     domain.archive_task(archived_id).expect("archive it");
     // Numbers are assigned at the persistence boundary: round-trip through a store so
     // the archived row carries its `T<n>` like a real session's rows do.
-    let dir = std::env::temp_dir().join(format!("tsk-render-archived-{}", Uuid::new_v4()));
-    let store = tsk_tui::store::TaskStore::new(&dir);
+    let dir = std::env::temp_dir().join(format!("sheeptsk-render-archived-{}", Uuid::new_v4()));
+    let store = sheeptsk_tui::store::TaskStore::new(&dir);
     store.save(&domain).expect("save for numbers");
     domain = store.load().expect("reload with numbers");
     let _ = std::fs::remove_dir_all(&dir);
@@ -6113,11 +6113,11 @@ fn picker_list_capacity_counts_the_rule_row_on_a_short_frame() {
     // rule row the card also spends a content row on.
     let last = model.project_options().len() - 1;
     let label = match &model.project_options()[last] {
-        tsk_tui::ui::board::ProjectScopeOption::Home => "desk".to_string(),
-        tsk_tui::ui::board::ProjectScopeOption::Project(path) => {
-            tsk_tui::ui::board::project_option_label(
+        sheeptsk_tui::ui::board::ProjectScopeOption::Home => "desk".to_string(),
+        sheeptsk_tui::ui::board::ProjectScopeOption::Project(path) => {
+            sheeptsk_tui::ui::board::project_option_label(
                 path.as_path(),
-                &tsk_tui::scope::ProjectNames::untitled(),
+                &sheeptsk_tui::scope::ProjectNames::untitled(),
             )
         }
     };
@@ -6412,7 +6412,7 @@ fn thread_picker_search_accepts_bracketed_paste() {
         let (mut domain, mut model) = searchable_thread_picker(global);
         let name = "abcdefghijklmnopqrstuvwxyz123456";
         let intent =
-            tsk_tui::ui::input::map_edit_paste(model.input_mode(), name).expect("paste accepted");
+            sheeptsk_tui::ui::input::map_edit_paste(model.input_mode(), name).expect("paste accepted");
         apply_intent(&mut domain, &mut model, intent, None).expect("paste query");
         assert_eq!(model.list_picker_query(), Some(name));
         assert_eq!(model.visible_list_picker_options().len(), 1);
@@ -6911,11 +6911,11 @@ fn peek_project_label_wraps_all_content_below_notes() {
     assert_eq!(copied, label);
 }
 
-use tsk_tui::ui::mouse::{left_click, map_board_mouse};
-use tsk_tui::ui::render::QueueHitTarget as FilterHitTarget;
+use sheeptsk_tui::ui::mouse::{left_click, map_board_mouse};
+use sheeptsk_tui::ui::render::QueueHitTarget as FilterHitTarget;
 
 fn filter_hit(model: &BoardModel, target: FilterHitTarget) -> Rect {
-    tsk_tui::ui::board::board_hit_map(Rect::new(0, 0, 80, 24), model)
+    sheeptsk_tui::ui::board::board_hit_map(Rect::new(0, 0, 80, 24), model)
         .regions
         .iter()
         .find(|hit| hit.target == target)
@@ -6937,14 +6937,14 @@ fn filter_picker_tabs_and_options_are_clickable() {
     }
     let tab = filter_hit(
         &model,
-        FilterHitTarget::ListPickerTab(tsk_tui::ui::board::FilterTab::Assignees),
+        FilterHitTarget::ListPickerTab(sheeptsk_tui::ui::board::FilterTab::Assignees),
     );
     let intent = map_board_mouse(&model, &board_hit_map_80(&model), left_click(tab.x, tab.y))
         .expect("tab click");
     apply_intent(&mut domain, &mut model, intent, None).expect("switch tab");
     assert_eq!(
         model.list_picker_tab(),
-        Some(tsk_tui::ui::board::FilterTab::Assignees)
+        Some(sheeptsk_tui::ui::board::FilterTab::Assignees)
     );
     let rows = board_rows(&model, 80, 24).join("\n");
     assert!(rows.contains("@claude  1"), "assignees tab:\n{rows}");
@@ -6969,8 +6969,8 @@ fn filter_picker_tabs_and_options_are_clickable() {
     assert!(board.contains(" tsk · @claude"), "footer context:\n{board}");
 }
 
-fn board_hit_map_80(model: &BoardModel) -> tsk_tui::ui::render::QueueHitMap {
-    tsk_tui::ui::board::board_hit_map(Rect::new(0, 0, 80, 24), model)
+fn board_hit_map_80(model: &BoardModel) -> sheeptsk_tui::ui::render::QueueHitMap {
+    sheeptsk_tui::ui::board::board_hit_map(Rect::new(0, 0, 80, 24), model)
 }
 
 #[test]
@@ -6983,13 +6983,13 @@ fn overview_assignee_view_lists_assigned_work_across_projects_with_the_bullseye(
                 task.assignee = Some("claude".to_string());
                 task.dispatch = Some(Dispatch {
                     argv: vec!["agent".into()],
-                    worktree: "/tmp/tsk-t1".into(),
-                    branch: "tsk/t1".into(),
+                    worktree: "/tmp/sheeptsk-t1".into(),
+                    branch: "sheeptsk/t1".into(),
                     base: None,
                     base_commit: None,
                     base_remote: None,
                     base_ref: None,
-                    host: tsk_tui::domain::AgentHost::Herdr,
+                    host: sheeptsk_tui::domain::AgentHost::Herdr,
                     session: "workspace-1".into(),
                     at: at_secs_ago(30),
                     cleaned: false,
@@ -7087,7 +7087,7 @@ fn wrapped_filter_footer_keeps_the_list_height_through_messages_and_the_palette(
     );
 
     // Mouse-select the bottom painted task row; the list stops following the cursor.
-    let hits = tsk_tui::ui::board::board_hit_map(Rect::new(0, 0, 40, 24), &model);
+    let hits = sheeptsk_tui::ui::board::board_hit_map(Rect::new(0, 0, 40, 24), &model);
     let bottom = hits
         .regions
         .iter()
@@ -7186,7 +7186,7 @@ fn projects_index_reserves_the_longest_path_so_the_cursor_never_resizes_the_list
 #[test]
 fn a_pending_update_notice_and_long_filters_keep_the_list_height_through_a_message() {
     let mut model = long_filter_overflow_model();
-    model.set_update_notice(Some("tsk v9.9.9 available, run tsk update".to_string()));
+    model.set_update_notice(Some("sheeptsk v9.9.9 available, run sheeptsk update".to_string()));
     let idle = board_rows(&model, 40, 24);
     let rule = rule_row_index(&idle);
     assert!(
@@ -7215,7 +7215,7 @@ fn a_pending_update_notice_and_long_filters_keep_the_list_height_through_a_messa
 
 /// One task per live-line case, numbered from `T1`, plus the tasks they point at.
 fn live_line_tasks() -> Vec<Task> {
-    use tsk_tui::domain::{
+    use sheeptsk_tui::domain::{
         Block, BlockDraft, BlockOn, Check, CheckState, Reply, ReviewDraft, OWNER,
     };
     let numbered = |number: u64, title: &str, status: HumanStatus, secs_ago: u64| {
@@ -7451,7 +7451,7 @@ fn live_line_tasks() -> Vec<Task> {
 
 #[test]
 fn live_line_says_what_is_going_on_for_every_case() {
-    use tsk_tui::ui::render::live_line;
+    use sheeptsk_tui::ui::render::live_line;
     let tasks = live_line_tasks();
     let line = |number: u64| {
         let task = tasks
@@ -7578,7 +7578,7 @@ const ROW_CASES: [(u64, &str, Option<&str>, Option<&str>); 26] = [
 
 #[test]
 fn row_live_line_says_the_askers_words_and_the_label_says_what_it_waits_on() {
-    use tsk_tui::ui::render::{row_live_line, row_wait_label};
+    use sheeptsk_tui::ui::render::{row_live_line, row_wait_label};
     let tasks = live_line_tasks();
     for (number, title, live, label) in ROW_CASES {
         let task = tasks
@@ -7920,7 +7920,7 @@ fn blocked_and_review_peeks_lead_with_the_live_line_and_drop_notes() {
 
 #[test]
 fn a_click_on_the_live_line_acts_on_its_row() {
-    use tsk_tui::ui::render::QueueHitTarget;
+    use sheeptsk_tui::ui::render::QueueHitTarget;
     let tasks = live_line_tasks();
     let view = fixture_view_projects(&tasks, false);
     let model = fixture_model_on_tab(&tasks, &view, NavTab::ProjectBoard);
@@ -7956,7 +7956,7 @@ fn a_click_on_the_live_line_acts_on_its_row() {
 
 #[test]
 fn a_tall_live_line_never_scrolls_its_selected_title_out_of_a_40x10_frame() {
-    use tsk_tui::domain::{Block, BlockDraft};
+    use sheeptsk_tui::domain::{Block, BlockDraft};
     let mut tasks = live_line_tasks();
     // A short blocked title whose asker wrote a long message wraps to more rows than a 40x10
     // viewport holds.
@@ -8001,7 +8001,7 @@ fn a_tall_live_line_never_scrolls_its_selected_title_out_of_a_40x10_frame() {
 
 #[test]
 fn notice_rows_carry_no_live_line_and_peek_their_notes() {
-    use tsk_tui::domain::{Block, BlockOn, ReviewDraft};
+    use sheeptsk_tui::domain::{Block, BlockOn, ReviewDraft};
     let mut tasks = live_line_tasks();
     let mut notice = task(
         40,
@@ -8027,7 +8027,7 @@ fn notice_rows_carry_no_live_line_and_peek_their_notes() {
         at_secs_ago(60),
         1,
     ));
-    assert_eq!(tsk_tui::ui::render::live_line(&notice, &tasks, now()), None);
+    assert_eq!(sheeptsk_tui::ui::render::live_line(&notice, &tasks, now()), None);
     tasks.push(notice);
     let view = fixture_view_projects(&tasks, false);
     for peek in [false, true] {
@@ -8123,8 +8123,8 @@ fn task_page_rail_rows_carry_their_labels() {
     for _ in 0..2 {
         apply_intent(&mut domain, &mut model, BoardIntent::StageRight, None).unwrap();
     }
-    assert_eq!(model.wide_stage(), tsk_tui::ui::tier::WideStage::Rail);
-    let rail = tsk_tui::ui::tier::resolve_responsive(130, 30, model.wide_stage());
+    assert_eq!(model.wide_stage(), sheeptsk_tui::ui::tier::WideStage::Rail);
+    let rail = sheeptsk_tui::ui::tier::resolve_responsive(130, 30, model.wide_stage());
     let rows = board_rows(&model, 130, 30);
     let column: Vec<String> = rows
         .iter()
@@ -8149,7 +8149,7 @@ fn task_page_rail_rows_carry_their_labels() {
 /// rows nobody works on, and rows without steps, say nothing. Nothing is cut at 40 columns.
 #[test]
 fn live_rows_with_steps_carry_their_progress_in_the_label() {
-    use tsk_tui::domain::{Block, BlockDraft, BlockOn, Step};
+    use sheeptsk_tui::domain::{Block, BlockDraft, BlockOn, Step};
     let with_steps = |number: u64, title: &str, status: HumanStatus, done: &[bool]| {
         let mut task = task(
             u128::from(number),
@@ -8193,10 +8193,10 @@ fn live_rows_with_steps_carry_their_progress_in_the_label() {
     // Archived and done tasks say nothing, whatever their steps.
     let mut shelved = with_steps(8, "Shelved", HumanStatus::Started, &[true]);
     shelved.archived = true;
-    assert_eq!(tsk_tui::ui::render::row_step_label(&shelved), None);
+    assert_eq!(sheeptsk_tui::ui::render::row_step_label(&shelved), None);
     let finished = with_steps(9, "Finished", HumanStatus::Done, &[true]);
-    assert_eq!(tsk_tui::ui::render::row_step_label(&finished), None);
-    assert_eq!(tsk_tui::ui::render::row_step_label(&notice), None);
+    assert_eq!(sheeptsk_tui::ui::render::row_step_label(&finished), None);
+    assert_eq!(sheeptsk_tui::ui::render::row_step_label(&notice), None);
     let tasks = vec![
         first,
         blocked,

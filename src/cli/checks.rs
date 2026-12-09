@@ -11,7 +11,7 @@ use crate::store::{default_state_dir, TaskStore};
 /// The `checks` action parsed from argv.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum ChecksAction {
-    /// Set the check at `position` (1-based, in `tsk list <task> --json` order) to `state`.
+    /// Set the check at `position` (1-based, in `sheeptsk list <task> --json` order) to `state`.
     Set { position: usize, state: CheckState },
 }
 

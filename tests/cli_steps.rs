@@ -3,9 +3,9 @@ use std::path::PathBuf;
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::time::{SystemTime, UNIX_EPOCH};
 
-use tsk_tui::cli::run_with;
-use tsk_tui::domain::{DomainState, ProvenanceOrigin, TaskScope};
-use tsk_tui::store::TaskStore;
+use sheeptsk_tui::cli::run_with;
+use sheeptsk_tui::domain::{DomainState, ProvenanceOrigin, TaskScope};
+use sheeptsk_tui::store::TaskStore;
 use uuid::Uuid;
 
 static TEMP_SEQ: AtomicU64 = AtomicU64::new(0);
@@ -16,7 +16,7 @@ fn temp_state_dir(label: &str) -> PathBuf {
         .expect("clock after epoch")
         .as_nanos();
     let seq = TEMP_SEQ.fetch_add(1, Ordering::Relaxed);
-    let dir = std::env::temp_dir().join(format!("tsk-cli-steps-{label}-{nanos}-{seq}"));
+    let dir = std::env::temp_dir().join(format!("sheeptsk-cli-steps-{label}-{nanos}-{seq}"));
     std::fs::create_dir_all(&dir).expect("create state directory");
     dir
 }
@@ -25,7 +25,7 @@ fn state_dir_arg(dir: &std::path::Path) -> String {
     dir.to_string_lossy().into_owned()
 }
 
-fn steps(args: &[String]) -> tsk_tui::cli::CliOutput {
+fn steps(args: &[String]) -> sheeptsk_tui::cli::CliOutput {
     run_with(args, Cursor::new(Vec::<u8>::new()), true)
 }
 
@@ -46,7 +46,7 @@ fn seed_task(dir: &std::path::Path, title: &str) -> Uuid {
 
 fn steps_args(dir: &std::path::Path, task: Uuid) -> Vec<String> {
     vec![
-        "tsk".into(),
+        "sheeptsk".into(),
         "steps".into(),
         task.to_string(),
         "--state-dir".into(),
@@ -102,7 +102,7 @@ fn steps_add_then_toggle_round_trips_step_state() {
     assert_eq!(add_second.code, 0, "add second step: {}", add_second.stderr);
 
     let listed = steps(&[
-        "tsk".into(),
+        "sheeptsk".into(),
         "list".into(),
         task.to_string(),
         "--json".into(),
@@ -127,7 +127,7 @@ fn steps_add_then_toggle_round_trips_step_state() {
     assert_eq!(toggle.code, 0, "toggle by short id: {}", toggle.stderr);
 
     let after_toggle = steps(&[
-        "tsk".into(),
+        "sheeptsk".into(),
         "list".into(),
         task.to_string(),
         "--json".into(),
@@ -340,7 +340,7 @@ fn steps_on_soft_deleted_task_refuses_without_mutation() {
     assert!(add.stdout.is_empty());
     assert_eq!(
         add.stderr,
-        format!("tsk steps: soft-deleted-task: {task} is deleted\n")
+        format!("sheeptsk steps: soft-deleted-task: {task} is deleted\n")
     );
     assert_eq!(
         std::fs::read(&state_file).expect("read store after refusal"),
@@ -358,7 +358,7 @@ fn steps_bare_digits_act_on_the_task() {
     let number = task_number(&dir, task);
 
     let output = steps(&[
-        "tsk".into(),
+        "sheeptsk".into(),
         "steps".into(),
         number.to_string(),
         "add".into(),
@@ -408,7 +408,7 @@ fn steps_uuid_still_acts_on_the_task() {
 fn steps_unknown_number_is_unknown_task() {
     let dir = temp_state_dir("unknown-number");
     let output = steps(&[
-        "tsk".into(),
+        "sheeptsk".into(),
         "steps".into(),
         "999".into(),
         "add".into(),
@@ -421,18 +421,18 @@ fn steps_unknown_number_is_unknown_task() {
     assert!(output.stdout.is_empty());
     assert_eq!(
         output.stderr,
-        "tsk steps: unknown-task: T999 is not on the board\n"
+        "sheeptsk steps: unknown-task: T999 is not on the board\n"
     );
     let _ = std::fs::remove_dir_all(dir);
 }
 
 #[test]
 fn steps_help_uses_the_shared_reference() {
-    let output = steps(&["tsk".into(), "steps".into(), "--help".into()]);
+    let output = steps(&["sheeptsk".into(), "steps".into(), "--help".into()]);
     assert_eq!(output.code, 0, "{}", output.stderr);
     assert!(output.stderr.is_empty());
     for term in [
-        "usage: tsk steps",
+        "usage: sheeptsk steps",
         "toggle",
         "rename",
         "remove",
@@ -464,7 +464,7 @@ fn steps_rename_then_remove_round_trips() {
     assert_eq!(add.code, 0, "{}", add.stderr);
 
     let listed = steps(&[
-        "tsk".into(),
+        "sheeptsk".into(),
         "list".into(),
         task.to_string(),
         "--json".into(),
@@ -513,7 +513,7 @@ fn steps_rename_then_remove_round_trips() {
         .expect("task")
         .history
         .iter()
-        .filter(|event| event.kind == tsk_tui::domain::TaskEventKind::StepRenamed)
+        .filter(|event| event.kind == sheeptsk_tui::domain::TaskEventKind::StepRenamed)
         .count();
     assert_eq!(events, 1, "a repeat rename writes no second event");
 
@@ -550,7 +550,7 @@ fn steps_rename_refuses_empty_and_control_char_text_without_mutation() {
     add.extend(["add".into(), "keep me".into()]);
     assert_eq!(steps(&add).code, 0);
     let listed = steps(&[
-        "tsk".into(),
+        "sheeptsk".into(),
         "list".into(),
         task.to_string(),
         "--json".into(),
@@ -609,7 +609,7 @@ fn stored_texts(dir: &std::path::Path) -> Vec<String> {
         .collect()
 }
 
-fn run_steps(dir: &std::path::Path, task: Uuid, rest: &[&str]) -> tsk_tui::cli::CliOutput {
+fn run_steps(dir: &std::path::Path, task: Uuid, rest: &[&str]) -> sheeptsk_tui::cli::CliOutput {
     let mut args = steps_args(dir, task);
     args.extend(rest.iter().map(|arg| arg.to_string()));
     steps(&args)
@@ -642,7 +642,7 @@ fn steps_move_keeps_identity_short_id_and_done() {
     let (task, ids) = seed_three_steps(&dir);
     let list = || {
         steps(&[
-            "tsk".into(),
+            "sheeptsk".into(),
             "list".into(),
             task.to_string(),
             "--json".into(),
@@ -706,13 +706,13 @@ fn steps_move_and_placed_add_refuse_without_mutation() {
     assert_eq!(same.code, 1);
     assert_eq!(
         same.stderr,
-        "tsk steps: same-step: a step cannot be placed relative to itself\n"
+        "sheeptsk steps: same-step: a step cannot be placed relative to itself\n"
     );
     let unknown_anchor = run_steps(&dir, task, &["move", &a, "--after", "ffffffff"]);
     assert_eq!(unknown_anchor.code, 1);
     assert_eq!(
         unknown_anchor.stderr,
-        format!("tsk steps: unknown-step: no step on {task} matches that id\n")
+        format!("sheeptsk steps: unknown-step: no step on {task} matches that id\n")
     );
     let unknown_step = run_steps(&dir, task, &["move", "ffffffff", "--first"]);
     assert_eq!(unknown_step.code, 1);
@@ -725,7 +725,7 @@ fn steps_move_and_placed_add_refuse_without_mutation() {
     assert_eq!(missing_place.code, 2);
     assert!(missing_place
         .stderr
-        .starts_with("tsk steps: move needs --before, --after, --first, or --last"));
+        .starts_with("sheeptsk steps: move needs --before, --after, --first, or --last"));
     let wrong_verb = run_steps(&dir, task, &["toggle", &a, "--first"]);
     assert_eq!(wrong_verb.code, 2);
 

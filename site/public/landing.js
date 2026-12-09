@@ -144,7 +144,7 @@
 
   // ── demo layouts: beside an agent (78 columns) or the full terminal ───────
   const split = document.querySelector("[data-split]");
-  const board = document.getElementById("tsk-demo");
+  const board = document.getElementById("sheeptsk-demo");
   const frame = document.getElementById("board-demo");
   if (split && board && frame) {
     const divider = split.querySelector("[data-divider]");
@@ -197,9 +197,9 @@
       readout();
       // Full terminal opens straight into the split (stage A); beside an agent the board is
       // narrow, so it returns to the plain board. The demo module registers this listener
-      // after the first call here; tsk:ready replays the selected layout through this event.
+      // after the first call here; sheeptsk:ready replays the selected layout through this event.
       frame.dispatchEvent(
-        new CustomEvent("tsk:set-stage", {
+        new CustomEvent("sheeptsk:set-stage", {
           detail: beside ? "board" : "split",
         }),
       );
@@ -268,7 +268,7 @@
         });
     }
 
-    frame.addEventListener("tsk:ready", () => setLayout(currentLayout));
+    frame.addEventListener("sheeptsk:ready", () => setLayout(currentLayout));
     setLayout("full");
   }
 

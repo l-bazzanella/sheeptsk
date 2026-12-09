@@ -7,11 +7,11 @@ use std::path::PathBuf;
 use std::sync::{Arc, Barrier};
 use std::time::{SystemTime, UNIX_EPOCH};
 
-use tsk_tui::domain::{
+use sheeptsk_tui::domain::{
     DomainState, HumanStatus, ProvenanceOrigin, Step, TaskEventKind, TaskScope,
     STORE_FORMAT_VERSION,
 };
-use tsk_tui::store::TaskStore;
+use sheeptsk_tui::store::TaskStore;
 
 fn temp_state_dir() -> PathBuf {
     let nanos = SystemTime::now()
@@ -20,7 +20,7 @@ fn temp_state_dir() -> PathBuf {
         .as_nanos();
     static SEQ: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
     let seq = SEQ.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
-    let dir = std::env::temp_dir().join(format!("tsk-store-persist-{nanos}-{seq}"));
+    let dir = std::env::temp_dir().join(format!("sheeptsk-store-persist-{nanos}-{seq}"));
     fs::create_dir_all(&dir).expect("create temp state dir");
     dir
 }
@@ -155,7 +155,7 @@ fn literal_current_v1_fixture_pins_the_complete_store_wire_shape() {
 }
 
 #[test]
-fn v1_document_loads_through_the_chain_and_first_save_leaves_tsk_json_v1_beside_the_live_file() {
+fn v1_document_loads_through_the_chain_and_first_save_leaves_sheeptsk_json_v1_beside_the_live_file() {
     let dir = temp_state_dir();
     let _guard = TempDirGuard(dir.clone());
     fs::write(
@@ -185,7 +185,7 @@ fn v1_document_loads_through_the_chain_and_first_save_leaves_tsk_json_v1_beside_
 }
 
 #[test]
-fn v2_document_loads_with_notice_counter_one_and_first_save_leaves_tsk_json_v2_beside_the_live_file(
+fn v2_document_loads_with_notice_counter_one_and_first_save_leaves_sheeptsk_json_v2_beside_the_live_file(
 ) {
     let dir = temp_state_dir();
     let _guard = TempDirGuard(dir.clone());
@@ -216,7 +216,7 @@ fn v2_document_loads_with_notice_counter_one_and_first_save_leaves_tsk_json_v2_b
 }
 
 #[test]
-fn v3_document_loads_ready_as_open_and_first_save_leaves_tsk_json_v3_beside_the_live_file() {
+fn v3_document_loads_ready_as_open_and_first_save_leaves_sheeptsk_json_v3_beside_the_live_file() {
     let dir = temp_state_dir();
     let _guard = TempDirGuard(dir.clone());
     let mut document: serde_json::Value =
@@ -260,7 +260,7 @@ fn v3_document_loads_ready_as_open_and_first_save_leaves_tsk_json_v3_beside_the_
 }
 
 #[test]
-fn v3_document_loads_through_the_chain_and_first_save_leaves_tsk_json_v3_beside_the_live_file() {
+fn v3_document_loads_through_the_chain_and_first_save_leaves_sheeptsk_json_v3_beside_the_live_file() {
     let dir = temp_state_dir();
     let _guard = TempDirGuard(dir.clone());
     fs::write(
@@ -574,7 +574,7 @@ fn v6_events_without_author_render_without_who_or_what_and_new_events_carry_both
         .history
         .iter()
         .all(|event| event.by.is_none() && event.detail.is_none()));
-    let trail = tsk_tui::activity::paper_trail(&task);
+    let trail = sheeptsk_tui::activity::paper_trail(&task);
     assert!(trail.iter().all(|entry| entry.by.is_none()), "{trail:?}");
     assert_eq!(
         trail.last().map(|entry| entry.text.as_str()),
@@ -594,7 +594,7 @@ fn v6_events_without_author_render_without_who_or_what_and_new_events_carry_both
     assert_eq!(event.by.as_deref(), Some("you"));
     assert_eq!(
         event.detail,
-        Some(tsk_tui::domain::EventDetail::status(from, to))
+        Some(sheeptsk_tui::domain::EventDetail::status(from, to))
     );
 }
 
@@ -622,11 +622,11 @@ fn v6_review_task_without_a_round_migrates_and_reads_as_review() {
     loaded
         .review(
             id,
-            tsk_tui::domain::ReviewDraft::from_input(
+            sheeptsk_tui::domain::ReviewDraft::from_input(
                 Some("built it"),
                 &["tests pass".into()],
                 None,
-                tsk_tui::domain::BlockOn::You,
+                sheeptsk_tui::domain::BlockOn::You,
             )
             .expect("draft"),
             "claude",
@@ -1556,7 +1556,7 @@ fn v6_assignees_without_kind_migrate_as_agents_and_a_person_round_trips() {
     let id = loaded.tasks()[0].id;
     assert_eq!(
         loaded.get(id).expect("task").assignee_kind,
-        tsk_tui::domain::AssigneeKind::Agent
+        sheeptsk_tui::domain::AssigneeKind::Agent
     );
     assert_eq!(
         loaded.get(id).expect("task").agent_assignee(),
@@ -1570,17 +1570,17 @@ fn v6_assignees_without_kind_migrate_as_agents_and_a_person_round_trips() {
     loaded.undo().expect("undo the migrated assignment");
     assert_eq!(
         loaded.get(id).expect("task").assigned(),
-        Some(tsk_tui::domain::Assignee::agent("pi"))
+        Some(sheeptsk_tui::domain::Assignee::agent("pi"))
     );
 
     loaded
-        .assign(id, Some(tsk_tui::domain::Assignee::person("dana")))
+        .assign(id, Some(sheeptsk_tui::domain::Assignee::person("dana")))
         .expect("assign a person");
     store.save(&loaded).expect("save person");
     let reloaded = store.load().expect("reload");
     assert_eq!(
         reloaded.get(id).expect("task").assigned(),
-        Some(tsk_tui::domain::Assignee::person("dana"))
+        Some(sheeptsk_tui::domain::Assignee::person("dana"))
     );
     assert_eq!(reloaded.get(id).expect("task").agent_assignee(), None);
 }
@@ -1662,7 +1662,7 @@ fn reload_merge_save_keeps_hidden_names_from_both_writers() {
     );
 
     // A assigns sam again, which unhides it: a plain union with disk would bring it back.
-    a.assign(id, Some(tsk_tui::domain::Assignee::person("sam")))
+    a.assign(id, Some(sheeptsk_tui::domain::Assignee::person("sam")))
         .expect("assign sam");
     store
         .reload_merge_save(&mut a)
@@ -1681,7 +1681,7 @@ fn reload_merge_save_keeps_hidden_names_from_both_writers() {
 /// already, it records nothing.
 #[test]
 fn assigning_a_removed_name_shows_it_inside_the_assignment_undo() {
-    use tsk_tui::domain::Assignee;
+    use sheeptsk_tui::domain::Assignee;
     let dir = temp_state_dir();
     let _guard = TempDirGuard(dir.clone());
     let store = TaskStore::new(&dir);
@@ -1772,7 +1772,7 @@ fn an_undone_removal_is_not_merged_back_from_disk() {
 /// task page's edit.
 #[test]
 fn every_assignment_path_shows_a_removed_name() {
-    use tsk_tui::domain::Assignee;
+    use sheeptsk_tui::domain::Assignee;
     let dana = || Some(Assignee::person("dana"));
     let mut state = DomainState::new();
     assert!(state.hide_assignee("dana"));
@@ -1836,7 +1836,7 @@ fn every_assignment_path_shows_a_removed_name() {
 /// merge-saves. The assignment wins: the name is back on the list on disk.
 #[test]
 fn an_assignment_merged_after_another_writers_removal_shows_the_name() {
-    use tsk_tui::domain::Assignee;
+    use sheeptsk_tui::domain::Assignee;
     let dir = temp_state_dir();
     let _guard = TempDirGuard(dir.clone());
     let store = TaskStore::new(&dir);
@@ -1878,7 +1878,7 @@ fn undo_top(state: &DomainState) -> serde_json::Value {
 /// through a save: `ctrl+u` undoes the removal, then the assignment.
 #[test]
 fn removing_a_reshown_name_keeps_the_assignment_undoable_across_a_save() {
-    use tsk_tui::domain::Assignee;
+    use sheeptsk_tui::domain::Assignee;
     let dir = temp_state_dir();
     let _guard = TempDirGuard(dir.clone());
     let store = TaskStore::new(&dir);
@@ -1911,11 +1911,11 @@ fn removing_a_reshown_name_keeps_the_assignment_undoable_across_a_save() {
     assert_eq!(state.get(id).expect("task").assignee, None, "unassigned");
 }
 
-/// Editing a task that already carries a removed name, from the task page or `tsk edit
+/// Editing a task that already carries a removed name, from the task page or `sheeptsk edit
 /// --title`, leaves the name off the list: only a change to that name shows it.
 #[test]
 fn editing_a_task_that_keeps_a_removed_name_leaves_it_hidden() {
-    use tsk_tui::domain::Assignee;
+    use sheeptsk_tui::domain::Assignee;
     let dnaa = || Some(Assignee::person("dnaa"));
     let mut state = DomainState::new();
     let id = state
@@ -1963,7 +1963,7 @@ fn editing_a_task_that_keeps_a_removed_name_leaves_it_hidden() {
 /// assignment's undo on disk: its stale name step does not keep the merge from taking it.
 #[test]
 fn a_concurrent_removal_keeps_the_other_writers_assignment_undo() {
-    use tsk_tui::domain::Assignee;
+    use sheeptsk_tui::domain::Assignee;
     let dir = temp_state_dir();
     let _guard = TempDirGuard(dir.clone());
     let store = TaskStore::new(&dir);
@@ -2004,8 +2004,8 @@ fn a_concurrent_removal_keeps_the_other_writers_assignment_undo() {
 /// Its first save writes v7, keeps the original as `tsk.json.v6`, and the batch still undoes
 /// as one.
 #[test]
-fn a_populated_v6_store_migrates_and_keeps_tsk_json_v6() {
-    use tsk_tui::domain::{Assignee, BlockOn, ReviewDraft, OWNER};
+fn a_populated_v6_store_migrates_and_keeps_sheeptsk_json_v6() {
+    use sheeptsk_tui::domain::{Assignee, BlockOn, ReviewDraft, OWNER};
     let dir = temp_state_dir();
     let _guard = TempDirGuard(dir.clone());
     let store = TaskStore::new(&dir);
@@ -2114,7 +2114,7 @@ fn dev_formats_8_to_18_are_refused_without_a_write() {
         assert!(
             matches!(
                 error,
-                tsk_tui::store::StoreError::UnsupportedFormat { found, supported }
+                sheeptsk_tui::store::StoreError::UnsupportedFormat { found, supported }
                     if found == version && supported == STORE_FORMAT_VERSION
             ),
             "v{version}: {error}"

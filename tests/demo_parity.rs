@@ -6,7 +6,7 @@ use std::{
     path::{Path, PathBuf},
     time::{Duration, SystemTime, UNIX_EPOCH},
 };
-use tsk_tui::{
+use sheeptsk_tui::{
     domain::DomainState,
     ui::{
         apply_intent, draw_board,
@@ -27,7 +27,7 @@ fn key(
     let intent = match route_responsive_key(
         model.input_mode(),
         model.wide_stage(),
-        tsk_tui::ui::tier::resolve_responsive(width, HEIGHT, model.wide_stage()).presentation,
+        sheeptsk_tui::ui::tier::resolve_responsive(width, HEIGHT, model.wide_stage()).presentation,
         event,
     ) {
         ResponsiveKeyRoute::Intent(intent) => Some(intent),
@@ -62,7 +62,7 @@ fn capture(model: &BoardModel, width: u16, _name: &str) -> String {
     text
 }
 fn export_reference(text: &str, width: u16, name: &str) {
-    if let Ok(dir) = std::env::var("TSK_PARITY_OUTPUT") {
+    if let Ok(dir) = std::env::var("SHEEPTSK_PARITY_OUTPUT") {
         fs::create_dir_all(&dir).unwrap();
         let dir = PathBuf::from(dir);
         fs::write(dir.join(format!("app-{width}-{name}.txt")), text).unwrap();
@@ -274,7 +274,7 @@ fn write_json(dir: &Path, name: &str, lines: &[String]) {
 
 /// Write `{name}-{width}.json` when references are being regenerated.
 fn export_lines(width: u16, name: &str, lines: &[String]) {
-    if let Ok(dir) = std::env::var("TSK_PARITY_OUTPUT") {
+    if let Ok(dir) = std::env::var("SHEEPTSK_PARITY_OUTPUT") {
         fs::create_dir_all(&dir).unwrap();
         write_json(Path::new(&dir), &format!("{name}-{width}.json"), lines);
     }
@@ -529,7 +529,7 @@ fn fixture_flow(export: bool) {
             .iter()
             .find(|task| task.number == Some(13))
             .unwrap();
-        assert_eq!(task.status, tsk_tui::domain::HumanStatus::Started);
+        assert_eq!(task.status, sheeptsk_tui::domain::HumanStatus::Started);
         apply_intent(&mut state, &mut model, BoardIntent::BeginAddStep, None).unwrap();
         for ch in "New step".chars() {
             apply_intent(&mut state, &mut model, BoardIntent::EditInsert(ch), None).unwrap();

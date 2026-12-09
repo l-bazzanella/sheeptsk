@@ -3,41 +3,41 @@ title: CLI
 description: Commands, arguments, output, and retry rules for the shared task board.
 ---
 
-The `tsk` command reads and changes the same tasks as the board, and a running board shows each change. This page is the reference for every command, flag, output, and exit code. Agents start with [tsk for agents](/docs/agents/), the workflow `tsk guide` prints.
+The `sheeptsk` command reads and changes the same tasks as the board, and a running board shows each change. This page is the reference for every command, flag, output, and exit code. Agents start with [sheeptsk for agents](/docs/agents/), the workflow `sheeptsk guide` prints.
 
 ```sh
-tsk add -t "Fix login timeout"
-tsk list
+sheeptsk add -t "Fix login timeout"
+sheeptsk list
 ```
 
 ## Commands
 
 | Command | Does |
 | --- | --- |
-| `tsk` | Open the board |
-| `tsk capture [--state-dir <dir>]` | Open [quick capture](/docs/capture/); saving or discarding exits. Any other argument is a usage error, exit 2 |
-| [`tsk add`](#add) | Add a task, or every task in a JSON plan |
-| [`tsk list`](#list) | Read tasks |
-| [`tsk status`](#status) | Set a task's status, block it, or put it up for review |
-| [`tsk edit`](#edit) | Change a task's title, notes, assignee, thread, base, due date, after list, or who its block or review waits on |
-| [`tsk steps`](#steps) | Add, toggle, rename, move, or remove a step |
-| [`tsk checks`](#checks) | Mark a review check open, passed, or failed |
-| [`tsk reply`](#reply) | Answer a block, or give feedback on a review |
-| [`tsk dispatch`](#dispatch) | Launch a task's assigned agent in its own worktree |
-| [`tsk clean`](#clean) | Remove a dispatched task's worktree and merged branch |
-| [`tsk archive`](#archive) / [`unarchive`](#unarchive) | Hide a task, or put it back |
-| [`tsk project`](#project) | Archive, unarchive, or title a project |
-| [`tsk trash`](#trash) | Restore a deleted task |
-| [`tsk backup`](#backup) | Back the store up to git repositories |
-| [`tsk restore`](#restore) | Put a backed-up version of the store back |
-| [`tsk setup`](#setup) | Register Herdr or Rex, or install the agent skill |
-| [`tsk update`](#update) | Install the latest stable release |
-| [`tsk guide`](#guide) | Print the agent workflow |
+| `sheeptsk` | Open the board |
+| `sheeptsk capture [--state-dir <dir>]` | Open [quick capture](/docs/capture/); saving or discarding exits. Any other argument is a usage error, exit 2 |
+| [`sheeptsk add`](#add) | Add a task, or every task in a JSON plan |
+| [`sheeptsk list`](#list) | Read tasks |
+| [`sheeptsk status`](#status) | Set a task's status, block it, or put it up for review |
+| [`sheeptsk edit`](#edit) | Change a task's title, notes, assignee, thread, base, due date, after list, or who its block or review waits on |
+| [`sheeptsk steps`](#steps) | Add, toggle, rename, move, or remove a step |
+| [`sheeptsk checks`](#checks) | Mark a review check open, passed, or failed |
+| [`sheeptsk reply`](#reply) | Answer a block, or give feedback on a review |
+| [`sheeptsk dispatch`](#dispatch) | Launch a task's assigned agent in its own worktree |
+| [`sheeptsk clean`](#clean) | Remove a dispatched task's worktree and merged branch |
+| [`sheeptsk archive`](#archive) / [`unarchive`](#unarchive) | Hide a task, or put it back |
+| [`sheeptsk project`](#project) | Archive, unarchive, or title a project |
+| [`sheeptsk trash`](#trash) | Restore a deleted task |
+| [`sheeptsk backup`](#backup) | Back the store up to git repositories |
+| [`sheeptsk restore`](#restore) | Put a backed-up version of the store back |
+| [`sheeptsk setup`](#setup) | Register Herdr or Rex, or install the agent skill |
+| [`sheeptsk update`](#update) | Install the latest stable release |
+| [`sheeptsk guide`](#guide) | Print the agent workflow |
 
-- `tsk --help` lists the commands. `tsk help <command>` and `tsk <command> --help` print the same reference for one command: usage, flags, examples, refusals, and exit codes. Help wraps at 80 columns.
-- `tsk --version` (or `-V`) prints `tsk <version>`. It takes no command.
+- `sheeptsk --help` lists the commands. `sheeptsk help <command>` and `sheeptsk <command> --help` print the same reference for one command: usage, flags, examples, refusals, and exit codes. Help wraps at 80 columns.
+- `sheeptsk --version` (or `-V`) prints `sheeptsk <version>`. It takes no command.
 - Every command that reads or writes tasks takes `--state-dir <dir>` to use another store. `setup`, `update`, and `guide` do not.
-- A flag value that starts with `-` needs the `=` form: `--title="-fix parser"`, `--notes="-5 degrees"`. [`tsk reply`](#reply) and [`tsk steps`](#steps) take `--` before such text instead.
+- A flag value that starts with `-` needs the `=` form: `--title="-fix parser"`, `--notes="-5 degrees"`. [`sheeptsk reply`](#reply) and [`sheeptsk steps`](#steps) take `--` before such text instead.
 - Human output escapes terminal control characters stored in tasks. JSON keeps the text as stored.
 
 ## Statuses
@@ -57,7 +57,7 @@ New tasks start `open`. Nothing sets `done` automatically.
 
 `T12`, `t12`, `12`, and the task's UUID all name the same task, in any project.
 
-Rows the board paints as `N1`, `N2`… are notices: starter tasks and release notes. No command addresses them and `tsk list` leaves them out.
+Rows the board paints as `N1`, `N2`… are notices: starter tasks and release notes. No command addresses them and `sheeptsk list` leaves them out.
 
 ## Scope
 
@@ -72,7 +72,7 @@ Rows the board paints as `N1`, `N2`… are notices: starter tasks and release no
 
 - A bare name for `add` must match exactly one project the board knows: one with tasks, an archived one, or the repository you are in. Otherwise it refuses with `unknown-project`.
 - Only an absolute path to an existing directory creates a new project. Relative and missing paths refuse.
-- `tsk list -p <name>` lists nothing for an unknown name. A name that two or more projects share refuses with `unknown-project` and lists their paths, a titled one as `Title (path)`: pass one of them instead.
+- `sheeptsk list -p <name>` lists nothing for an unknown name. A name that two or more projects share refuses with `unknown-project` and lists their paths, a titled one as `Title (path)`: pass one of them instead.
 - A title matches before a basename, so `-p atlas` names the project titled `atlas` even when another project's folder is `atlas`.
 
 ## add
@@ -80,8 +80,8 @@ Rows the board paints as `N1`, `N2`… are notices: starter tasks and release no
 Creates one task from flags, or every task in a JSON plan.
 
 ```text
-tsk add -t <title> [-n <notes>] [-p <project> | --desk] [--thread <name>] [--assignee <name> | --unassign] [--base <branch> | --clear-base] [--due <date>] [--json] [--state-dir <dir>]
-tsk add [--file <path|->] [--state-dir <dir>]
+sheeptsk add -t <title> [-n <notes>] [-p <project> | --desk] [--thread <name>] [--assignee <name> | --unassign] [--base <branch> | --clear-base] [--due <date>] [--json] [--state-dir <dir>]
+sheeptsk add [--file <path|->] [--state-dir <dir>]
 ```
 
 | Flag | Meaning |
@@ -113,12 +113,12 @@ Output is `added <title>`, or `task already exists`. An assignee that is not a p
 **Refusals:** codes and exits in the [exit contract](#exit-contract).
 
 ```sh
-tsk add -t "Fix login timeout" -n "Reproduce on a slow connection" -p atlas --thread auth
+sheeptsk add -t "Fix login timeout" -n "Reproduce on a slow connection" -p atlas --thread auth
 ```
 
 ### JSON plans
 
-A plan is a JSON array of task objects, read from `--file` or piped to `tsk add`.
+A plan is a JSON array of task objects, read from `--file` or piped to `sheeptsk add`.
 
 ```json
 [
@@ -146,7 +146,7 @@ The result is one JSON object with three arrays: `created`, `existing`, and `fai
 - A leading byte order mark, which Windows PowerShell 5.1 writes, is ignored.
 
 ```sh
-cat plan.json | tsk add
+cat plan.json | sheeptsk add
 ```
 
 ## list
@@ -154,7 +154,7 @@ cat plan.json | tsk add
 Reads the tasks in a scope, or one task in full.
 
 ```text
-tsk list [<task>] [-p <project> | --desk | --all] [--thread <name> | --no-thread] [--assignee <name>] [--open | --ready | --done | --deleted | --archived] [--group <by>] [--sort <by>] [--json] [--state-dir <dir>]
+sheeptsk list [<task>] [-p <project> | --desk | --all] [--thread <name> | --no-thread] [--assignee <name>] [--open | --ready | --done | --deleted | --archived] [--group <by>] [--sort <by>] [--json] [--state-dir <dir>]
 ```
 
 | Flag | Lists |
@@ -179,7 +179,7 @@ These are usage errors (exit 2): `--group` or `--sort` with `--done`, `--archive
 **Refusals:** none. Bad flags and an unknown task address are usage errors, exit 2 ([exit contract](#exit-contract)).
 
 ```sh
-tsk list --all --thread release --json
+sheeptsk list --all --thread release --json
 ```
 
 ### Text output
@@ -216,12 +216,12 @@ tsk list --all --thread release --json
 
 A task waits while any `after` entry has `done: false`.
 
-`tsk list T12 --json` returns the task in full: the fields above plus these.
+`sheeptsk list T12 --json` returns the task in full: the fields above plus these.
 
 | Field | Value |
 | --- | --- |
 | `notes` | Notes, or `null` |
-| `steps` | Each step's `id`, `done`, `short_id` (for [`tsk steps`](#steps)), and `text` |
+| `steps` | Each step's `id`, `done`, `short_id` (for [`sheeptsk steps`](#steps)), and `text` |
 | `dispatch` | Present once dispatched: `argv`, `worktree`, `branch`, `base`, `base_ref`, `base_commit`, `base_remote`, `host` (`herdr` or `rex`), `session` (the Herdr workspace, or the Rex tab as `<session>/<window>`), `at`, and `cleaned: true` once cleaned. A Herdr dispatch also carries `herdr_workspace_id` |
 | `past_blocks`, `past_reviews` | Closed blocks and rounds, oldest first. Each adds `closed_at` and `closed_by` |
 | `activity` | Every event on the task, newest first, below |
@@ -275,28 +275,28 @@ Times such as `at` are `[seconds, nanoseconds]` since the Unix epoch.
 Sets a task's status. Starting an assigned task launches its agent, and done starts the ready tasks that wait on it.
 
 ```text
-tsk status <task> <status> [--state-dir <dir>]
-tsk status <task> started [--no-dispatch | --again] [--force]
-tsk status <task> done [--clean | --merge]
-tsk status <task> blocked [--why <text>] [--needs <text>] [--option <text>]... [--on <who>]
-tsk status <task> review [--done <text>] [--check <text>]... [--next <text>] [--on <who>]
+sheeptsk status <task> <status> [--state-dir <dir>]
+sheeptsk status <task> started [--no-dispatch | --again] [--force]
+sheeptsk status <task> done [--clean | --merge]
+sheeptsk status <task> blocked [--why <text>] [--needs <text>] [--option <text>]... [--on <who>]
+sheeptsk status <task> review [--done <text>] [--check <text>]... [--next <text>] [--on <who>]
 ```
 
 `<status>` is `open`, `ready`, `started` (or `start`), `blocked`, `review`, or `done`. The command sets that status directly, and repeating it is safe. Output is `status T12 <status> <title>`, sometimes followed by a second line that says what else happened.
 
-When an agent dispatched by tsk runs the command, it acts as that agent: blocks, reviews, and replies carry its profile name, and its own start never launches another copy. Everyone else acts as `you`. See [storage](/docs/storage/) for the `TSK_AGENT` variable behind this.
+When an agent dispatched by sheeptsk runs the command, it acts as that agent: blocks, reviews, and replies carry its profile name, and its own start never launches another copy. Everyone else acts as `you`. See [storage](/docs/storage/) for the `SHEEPTSK_AGENT` variable behind this.
 
 **Refusals:** codes and exits in the [exit contract](#exit-contract), by status and flag.
 
 ```sh
-tsk status T12 ready
+sheeptsk status T12 ready
 ```
 
 ### Start
 
 `started` does what starting does on the board: an assigned task gets its agent going.
 
-| Task | `tsk status T12 started` |
+| Task | `sheeptsk status T12 started` |
 | --- | --- |
 | Unassigned, already started, done, or archived | Sets the status |
 | Assigned, never dispatched | [Dispatches](#dispatch) it and prints `dispatched T12 to @claude in <worktree>` |
@@ -309,7 +309,7 @@ tsk status T12 ready
 | Flag | Meaning |
 | --- | --- |
 | `--no-dispatch` | Only set the status: never launch or send |
-| `--again` | Relaunch a dispatched task whose agent is gone, like [`tsk dispatch --again`](#dispatch) |
+| `--again` | Relaunch a dispatched task whose agent is gone, like [`sheeptsk dispatch --again`](#dispatch) |
 | `--force` | Start even though tasks it runs after are not done |
 
 A launch that fails leaves the task unstarted. `ready` on a blocked task whose dispatched agent still runs sends that agent your replies, as the board does.
@@ -334,10 +334,10 @@ A launch that fails leaves the task unstarted. `ready` on a blocked task whose d
 | `merge-config` | The `[merge]` setting is invalid | Nothing |
 | `merge-failed` | GitHub refused, the head is not the local branch tip, or a merge queue only accepted it | Nothing |
 
-After a merge, a failure still exits non-zero: 3 when saving done failed, 1 for a cleanup refusal. If done was not saved, the pull request is merged and the task is not done: run `tsk status T12 done --clean`. A pull request that is already merged refuses `--merge` with `pr-not-open`; clean it with `tsk clean T12`.
+After a merge, a failure still exits non-zero: 3 when saving done failed, 1 for a cleanup refusal. If done was not saved, the pull request is merged and the task is not done: run `sheeptsk status T12 done --clean`. A pull request that is already merged refuses `--merge` with `pr-not-open`; clean it with `sheeptsk clean T12`.
 
 ```sh
-tsk status T12 done --merge
+sheeptsk status T12 done --merge
 ```
 
 ### Block
@@ -359,7 +359,7 @@ tsk status T12 done --merge
 - A block on you shows under NEEDS YOU. One on another task stays IN MOTION until that task is done or gone, then needs you. One on anything else stays IN MOTION ([sections](/docs/board/#sections-and-status)).
 
 ```sh
-tsk status T12 blocked --why "Which database?" --option postgres --option sqlite
+sheeptsk status T12 blocked --why "Which database?" --option postgres --option sqlite
 ```
 
 ### Review
@@ -375,12 +375,12 @@ tsk status T12 blocked --why "Which database?" --option postgres --option sqlite
 
 - Each text is at most 4 KB (`text-too-long`).
 - Running the command again during the round edits it, replacing only the fields given. A check with unchanged text keeps its state.
-- Mark a check with [`tsk checks`](#checks).
+- Mark a check with [`sheeptsk checks`](#checks).
 - Leaving `review` closes the round into `past_reviews`. The next review opens the next round.
 - A review on you shows under NEEDS YOU. One on an agent or on anything else stays IN MOTION.
 
 ```sh
-tsk status T12 review --done "Opened PR #42" --check "tests pass" --next "docs"
+sheeptsk status T12 review --done "Opened PR #42" --check "tests pass" --next "docs"
 ```
 
 ## edit
@@ -388,7 +388,7 @@ tsk status T12 review --done "Opened PR #42" --check "tests pass" --next "docs"
 Changes a task's title, notes, assignee, thread, dispatch base, due date, the tasks it runs after, or who its open block or review waits on. Scope stays as it is: to move a task, add it again in the right scope and archive the old one.
 
 ```text
-tsk edit <task> [--title <title>] [--notes <notes> | --append-notes <text>] [--assignee <name> | --unassign] [--thread <name> | --clear-thread] [--base <branch> | --clear-base] [--due <date> | --clear-due] [--after <task>]... [--clear-after] [--on <who>] [--state-dir <dir>]
+sheeptsk edit <task> [--title <title>] [--notes <notes> | --append-notes <text>] [--assignee <name> | --unassign] [--thread <name> | --clear-thread] [--base <branch> | --clear-base] [--due <date> | --clear-due] [--after <task>]... [--clear-after] [--on <who>] [--state-dir <dir>]
 ```
 
 | Flag | Meaning |
@@ -417,7 +417,7 @@ tsk edit <task> [--title <title>] [--notes <notes> | --append-notes <text>] [--a
 **Refusals:** codes and exits in the [exit contract](#exit-contract).
 
 ```sh
-tsk edit T205 --after T202 --after T12
+sheeptsk edit T205 --after T202 --after T12
 ```
 
 ## steps
@@ -425,16 +425,16 @@ tsk edit T205 --after T202 --after T12
 Adds, toggles, renames, moves, or removes one step. [Steps on the board](/docs/steps/).
 
 ```text
-tsk steps <task> add <text> [<place>] [--state-dir <dir>]
-tsk steps <task> toggle <step-short-id> [--state-dir <dir>]
-tsk steps <task> rename <step-short-id> <text> [--state-dir <dir>]
-tsk steps <task> move <step-short-id> <place> [--state-dir <dir>]
-tsk steps <task> remove <step-short-id> [--state-dir <dir>]
+sheeptsk steps <task> add <text> [<place>] [--state-dir <dir>]
+sheeptsk steps <task> toggle <step-short-id> [--state-dir <dir>]
+sheeptsk steps <task> rename <step-short-id> <text> [--state-dir <dir>]
+sheeptsk steps <task> move <step-short-id> <place> [--state-dir <dir>]
+sheeptsk steps <task> remove <step-short-id> [--state-dir <dir>]
 ```
 
-`<place>` is `--before <step-short-id>`, `--after <step-short-id>`, `--first`, or `--last`. `add` appends without one and `move` needs one. A step's `short_id` comes from `tsk list T12 --json`; any prefix of its id that only it has works too.
+`<place>` is `--before <step-short-id>`, `--after <step-short-id>`, `--first`, or `--last`. `add` appends without one and `move` needs one. A step's `short_id` comes from `sheeptsk list T12 --json`; any prefix of its id that only it has works too.
 
-Put `--` before step text that starts with `-`, after any flags: `tsk steps T12 add --first -- "-5 degrees"`.
+Put `--` before step text that starts with `-`, after any flags: `sheeptsk steps T12 add --first -- "-5 degrees"`.
 
 | Action | Output | Safe to repeat |
 | --- | --- | --- |
@@ -449,7 +449,7 @@ A moved step keeps its id and its checked state. Read the task before retrying a
 **Refusals:** codes and exits in the [exit contract](#exit-contract).
 
 ```sh
-tsk steps T12 add "Write the failing test" --first
+sheeptsk steps T12 add "Write the failing test" --first
 ```
 
 ## checks
@@ -457,22 +457,22 @@ tsk steps T12 add "Write the failing test" --first
 Marks one check of a task's open review round. [Reviewing on the board](/docs/task-page/#review).
 
 ```text
-tsk checks <task> set <n> open|passed|failed [--state-dir <dir>]
+sheeptsk checks <task> set <n> open|passed|failed [--state-dir <dir>]
 ```
 
-`<n>` is the check's position in the round, from 1, in the order `tsk list T12 --json` prints `checks`.
+`<n>` is the check's position in the round, from 1, in the order `sheeptsk list T12 --json` prints `checks`.
 
 | Action | Output | Safe to repeat |
 | --- | --- | --- |
 | `set` | `check <n> <state>: <text>` | Yes: a check already in that state stays as it is |
 
-- The output names the check's text. Running `tsk status T12 review --check …` again replaces the list, so a position read earlier may point at another check.
-- The task's status never changes. Approve or send back on the board, or with [`tsk status`](#status).
+- The output names the check's text. Running `sheeptsk status T12 review --check …` again replaces the list, so a position read earlier may point at another check.
+- The task's status never changes. Approve or send back on the board, or with [`sheeptsk status`](#status).
 
 **Refusals:** codes and exits in the [exit contract](#exit-contract).
 
 ```sh
-tsk checks T12 set 2 passed
+sheeptsk checks T12 set 2 passed
 ```
 
 ## reply
@@ -480,7 +480,7 @@ tsk checks T12 set 2 passed
 Adds a reply to a task's open block, or feedback to its open review round.
 
 ```text
-tsk reply <task> <text> [--send] [--state-dir <dir>]
+sheeptsk reply <task> <text> [--send] [--state-dir <dir>]
 ```
 
 | Flag | Meaning |
@@ -493,12 +493,12 @@ tsk reply <task> <text> [--send] [--state-dir <dir>]
 - Output is `replied T12 as <author> <title>`.
 - `<author>` is your [`[board] me`](/docs/storage/#board-defaults) name, `you` by default, or the agent profile's name.
 - With `--send`, a second line says `sent to @claude` or `not sent: <reason>`. The reply is stored either way and the exit is 0. A reply that was not sent goes out later, when you unblock the task or send the review back.
-- `--send` only sends your own replies, from the host the task was dispatched in, to the agent tsk dispatched for the task. To answer and unblock in one step, use the board's [reply box](/docs/board/#block-review-reply).
+- `--send` only sends your own replies, from the host the task was dispatched in, to the agent sheeptsk dispatched for the task. To answer and unblock in one step, use the board's [reply box](/docs/board/#block-review-reply).
 
 **Refusals:** codes and exits in the [exit contract](#exit-contract).
 
 ```sh
-tsk reply T12 "Use postgres" --send
+sheeptsk reply T12 "Use postgres" --send
 ```
 
 ## dispatch
@@ -506,8 +506,8 @@ tsk reply T12 "Use postgres" --send
 Launches an assigned task's agent in its own Git worktree and a Herdr workspace or Rex tab, then sets the task `started`. [Dispatch](/docs/dispatch/#dispatch) explains names, prompts, and what the agent gets.
 
 ```text
-tsk dispatch <task> [--again] [--base <branch>] [--state-dir <dir>]
-tsk dispatch <task> --show-prompt [--base <branch>] [--state-dir <dir>]
+sheeptsk dispatch <task> [--again] [--base <branch>] [--state-dir <dir>]
+sheeptsk dispatch <task> --show-prompt [--base <branch>] [--state-dir <dir>]
 ```
 
 | Flag | Meaning |
@@ -522,13 +522,13 @@ tsk dispatch <task> --show-prompt [--base <branch>] [--state-dir <dir>]
 - A task dispatched in the other host (Herdr or Rex) refuses `--again` with `other-host` until its dispatch is cleaned. Relaunch it from that host.
 - Output is `dispatched T12 to @claude in <worktree>`.
 - A refusal changes nothing. A launch that fails removes what it created ([Dispatch](/docs/dispatch/#dispatch)).
-- Exit 3 after a launch means its record was not saved. tsk then takes the launch back, and the message says `launch undone` or names what stayed. When it says `the agent may still run`, look for the agent in Herdr (`herdr agent get t12-claude`) or the Rex tab `t12-claude`, and read the task before retrying. The same holds for a `tsk status T12 started` that dispatched.
+- Exit 3 after a launch means its record was not saved. sheeptsk then takes the launch back, and the message says `launch undone` or names what stayed. When it says `the agent may still run`, look for the agent in Herdr (`herdr agent get t12-claude`) or the Rex tab `t12-claude`, and read the task before retrying. The same holds for a `sheeptsk status T12 started` that dispatched.
 - On Windows dispatch is a preview ([Windows](/docs/dispatch/#windows-preview)).
 
 **Refusals:** codes and exits in the [exit contract](#exit-contract).
 
 ```sh
-tsk dispatch T12 --base main
+sheeptsk dispatch T12 --base main
 ```
 
 ### Preview the prompt
@@ -544,7 +544,7 @@ tsk dispatch T12 --base main
 ```text
 T12 for @claude, nothing launched
 command: claude
-env: TSK_AGENT (values not shown)
+env: SHEEPTSK_AGENT (values not shown)
 not dispatched yet: worktree and branch are what a dispatch would pick
 prompt:
 You were dispatched to T12 (Fix the parser) in worktree …
@@ -552,15 +552,15 @@ You were dispatched to T12 (Fix the parser) in worktree …
 
 ## clean
 
-Removes a dispatched task's worktree, and inside Herdr or Rex its workspace or tab, without changing its status. To finish and clean in one step, use `tsk status T12 done --clean`.
+Removes a dispatched task's worktree, and inside Herdr or Rex its workspace or tab, without changing its status. To finish and clean in one step, use `sheeptsk status T12 done --clean`.
 
 ```text
-tsk clean <task> [--merge] [--json] [--state-dir <dir>]
+sheeptsk clean <task> [--merge] [--json] [--state-dir <dir>]
 ```
 
 | Flag | Meaning |
 | --- | --- |
-| `--merge` | First merge the task's pull request, then set done and clean, as [`tsk status T12 done --merge`](#done) does |
+| `--merge` | First merge the task's pull request, then set done and clean, as [`sheeptsk status T12 done --merge`](#done) does |
 | `--json` | Print the result as one JSON object |
 
 - Uncommitted changes refuse with `dirty-worktree` and nothing is touched.
@@ -587,15 +587,15 @@ When a step after the merge fails, `--merge --json` prints `number`, `merge`, `s
 **Refusals:** codes and exits in the [exit contract](#exit-contract).
 
 ```sh
-tsk clean T12 --json
+sheeptsk clean T12 --json
 ```
 
 ## archive
 
-Hides a task from the working views. It keeps its status and number, and `tsk list --archived` still shows it.
+Hides a task from the working views. It keeps its status and number, and `sheeptsk list --archived` still shows it.
 
 ```text
-tsk archive <task> [--state-dir <dir>]
+sheeptsk archive <task> [--state-dir <dir>]
 ```
 
 Output is `archived T12 <title>`. Repeating it is safe.
@@ -603,7 +603,7 @@ Output is `archived T12 <title>`. Repeating it is safe.
 **Refusals:** codes and exits in the [exit contract](#exit-contract).
 
 ```sh
-tsk archive T12
+sheeptsk archive T12
 ```
 
 ## unarchive
@@ -611,7 +611,7 @@ tsk archive T12
 Puts an archived task back in the working views, in its status.
 
 ```text
-tsk unarchive <task> [--state-dir <dir>]
+sheeptsk unarchive <task> [--state-dir <dir>]
 ```
 
 Output is `unarchived T12 <title>`. Repeating it is safe.
@@ -619,7 +619,7 @@ Output is `unarchived T12 <title>`. Repeating it is safe.
 **Refusals:** codes and exits in the [exit contract](#exit-contract).
 
 ```sh
-tsk unarchive T12
+sheeptsk unarchive T12
 ```
 
 ## project
@@ -627,10 +627,10 @@ tsk unarchive T12
 Archives, unarchives, or titles a whole project, by title, basename, or path. Its tasks keep their statuses, and tasks archived on their own stay archived.
 
 ```text
-tsk project archive <name> [--state-dir <dir>]
-tsk project unarchive <name> [--state-dir <dir>]
-tsk project title <name> <title> [--state-dir <dir>]
-tsk project title <name> --clear [--state-dir <dir>]
+sheeptsk project archive <name> [--state-dir <dir>]
+sheeptsk project unarchive <name> [--state-dir <dir>]
+sheeptsk project title <name> <title> [--state-dir <dir>]
+sheeptsk project title <name> --clear [--state-dir <dir>]
 ```
 
 Output is `archived project <name>` or `unarchived project <name>`. Repeating it is safe. A name with no tasks refuses: `no project named <name> has tasks`. A name that two or more projects share refuses with `project <name> is ambiguous: <paths>`: pass one of the paths.
@@ -638,7 +638,7 @@ Output is `archived project <name>` or `unarchived project <name>`. Repeating it
 **Refusals:** a message with no code, exit 1 ([exit contract](#exit-contract)).
 
 ```sh
-tsk project archive atlas
+sheeptsk project archive atlas
 ```
 
 ### Title
@@ -652,7 +652,7 @@ tsk project archive atlas
 | `invalid-title` | The title contains `/` (or `\` on Windows) or a control character, is `desk` or `global`, or is longer than 80 characters |
 
 ```sh
-tsk project title ~/sites/a/wp-content "Site A"
+sheeptsk project title ~/sites/a/wp-content "Site A"
 ```
 
 ## trash
@@ -660,17 +660,17 @@ tsk project title ~/sites/a/wp-content "Site A"
 Restores a deleted task with its number, or the next free one.
 
 ```text
-tsk trash restore <task> [--state-dir <dir>]
+sheeptsk trash restore <task> [--state-dir <dir>]
 ```
 
-A deleted task first stays on the board, where undo brings it back. It moves to trash later ([deleted tasks](/docs/storage/#deleted-tasks)). A task that is not in trash refuses: `T12 is not in trash`. `tsk list --deleted` shows both kinds.
+A deleted task first stays on the board, where undo brings it back. It moves to trash later ([deleted tasks](/docs/storage/#deleted-tasks)). A task that is not in trash refuses: `T12 is not in trash`. `sheeptsk list --deleted` shows both kinds.
 
 Output is `restored T12 <title>`. When another task already holds that number, the task takes the next free one: `restored T52 <title> (was T12: another task holds that number)`.
 
 **Refusals:** a message with no code, exit 1 ([exit contract](#exit-contract)).
 
 ```sh
-tsk trash restore T12
+sheeptsk trash restore T12
 ```
 
 ## backup
@@ -678,16 +678,16 @@ tsk trash restore T12
 Backs the task store and `config.toml` up to git repositories. Targets, frequency, and what is pushed: [git backups](/docs/storage/#git-backups). `backup` and `restore` print a URL's credentials as `***` ([credentials](/docs/storage/#credentials)).
 
 ```text
-tsk backup setup [--repo <name>] [--state-dir <dir>]
-tsk backup [now] [--state-dir <dir>]
-tsk backup add <git-url> [--every <when>] [--state-dir <dir>]
-tsk backup list [--state-dir <dir>]
-tsk backup remove <target> [--state-dir <dir>]
+sheeptsk backup setup [--repo <name>] [--state-dir <dir>]
+sheeptsk backup [now] [--state-dir <dir>]
+sheeptsk backup add <git-url> [--every <when>] [--state-dir <dir>]
+sheeptsk backup list [--state-dir <dir>]
+sheeptsk backup remove <target> [--state-dir <dir>]
 ```
 
 | Action | Does |
 | --- | --- |
-| `setup [--repo <name>]` | Creates a private GitHub repository with `gh` (default `<you>/tsk-backup`), or reuses an empty one or one that holds tsk backups, then adds it. `--repo` takes `name`, `owner/name`, or `host/owner/name`. Refuses a public repository or one with other content |
+| `setup [--repo <name>]` | Creates a private GitHub repository with `gh` (default `<you>/sheeptsk-backup`), or reuses an empty one or one that holds sheeptsk backups, then adds it. `--repo` takes `name`, `owner/name`, or `host/owner/name`. Refuses a public repository or one with other content |
 | `now`, or nothing | Backs up to every target now. Exits 1 if any target failed |
 | `add <git-url> [--every save\|daily]` | Adds a target to `config.toml` and tests it with a first backup. A failed first backup keeps the target and says what to fix. `--every` defaults to `save` |
 | `list` | Shows each target with its frequency, last backup, and last error |
@@ -696,7 +696,7 @@ tsk backup remove <target> [--state-dir <dir>]
 **Refusals:** a message with no code, exit 1 ([exit contract](#exit-contract)).
 
 ```sh
-tsk backup add git@gitlab.com:me/tsk-backup.git --every daily
+sheeptsk backup add git@gitlab.com:me/sheeptsk-backup.git --every daily
 ```
 
 ## restore
@@ -704,7 +704,7 @@ tsk backup add git@gitlab.com:me/tsk-backup.git --every daily
 Lists the backed-up versions of the store, or puts one back. [Restore](/docs/storage/#restore).
 
 ```text
-tsk restore [<version>] [--all] [--state-dir <dir>]
+sheeptsk restore [<version>] [--all] [--state-dir <dir>]
 ```
 
 | Flag | Meaning |
@@ -714,27 +714,27 @@ tsk restore [<version>] [--all] [--state-dir <dir>]
 
 - The list shows each version's id, time, machine, task count, and target, newest first. In a terminal it then asks which to restore; Enter cancels.
 - A restore keeps the replaced store beside it and prints its path. It never changes `config.toml`.
-- It refuses and replaces nothing when there are no targets or the id is unknown. It also refuses while a board or quick capture is open, and for a version from a newer tsk.
-- `tsk restore T12` is not a version: it points at `tsk trash restore T12`. A bare number, such as a `#` from the list, refuses and asks for the id.
+- It refuses and replaces nothing when there are no targets or the id is unknown. It also refuses while a board or quick capture is open, and for a version from a newer sheeptsk.
+- `sheeptsk restore T12` is not a version: it points at `sheeptsk trash restore T12`. A bare number, such as a `#` from the list, refuses and asks for the id.
 
 **Refusals:** a message with no code, exit 1 ([exit contract](#exit-contract)). A failure while replacing the store exits 3.
 
 ```sh
-tsk restore 3f9a1c2e
+sheeptsk restore 3f9a1c2e
 ```
 
 ## setup
 
-Registers tsk with Herdr or Rex, or installs the agent skills: `tsk-cli` and the [coordinator skill](/docs/coordinator/).
+Registers sheeptsk with Herdr or Rex, or installs the agent skills: `sheeptsk-cli` and the [coordinator skill](/docs/coordinator/).
 
 ```text
-tsk setup [--json]
-tsk setup herdr [--check]
-tsk setup rex [--check] [--board-key <key>] [--capture-key <key>]
-tsk setup agents [--yes [--force]] [--json]
-tsk setup <agent> [--force] [--json]
-tsk setup --skill-dir <path> [--force] [--json]
-tsk setup --detected-ids | --skill-states
+sheeptsk setup [--json]
+sheeptsk setup herdr [--check]
+sheeptsk setup rex [--check] [--board-key <key>] [--capture-key <key>]
+sheeptsk setup agents [--yes [--force]] [--json]
+sheeptsk setup <agent> [--force] [--json]
+sheeptsk setup --skill-dir <path> [--force] [--json]
+sheeptsk setup --detected-ids | --skill-states
 ```
 
 | Action | Does |
@@ -743,10 +743,10 @@ tsk setup --detected-ids | --skill-states
 | `herdr` | Registers the plugin and its shortcuts with Herdr 0.9 or later. [Herdr setup details](/docs/install/#herdr-setup-details) |
 | `herdr --check` | Prints `bound` when both plugin commands are in the Herdr config, otherwise `unbound`. Changes nothing |
 | `rex` | Adds the board and quick-capture actions and keys to the Rex config, then reloads it. [Rex setup details](/docs/install/#rex-setup-details) |
-| `rex --check` | Prints `bound` when the Rex config loads tsk's actions, otherwise `unbound`. Changes nothing |
+| `rex --check` | Prints `bound` when the Rex config loads sheeptsk's actions, otherwise `unbound`. Changes nothing |
 | `agents` | Installs or updates both skills for every detected agent. `--yes` skips the question |
 | `<agent>` | Installs both skills for one agent, below |
-| `--skill-dir <path>` | Installs the skills as `<path>/tsk-cli/SKILL.md` and `<path>/tsk-coordinator/SKILL.md` |
+| `--skill-dir <path>` | Installs the skills as `<path>/sheeptsk-cli/SKILL.md` and `<path>/sheeptsk-coordinator/SKILL.md` |
 
 | Agent | Skills directory |
 | --- | --- |
@@ -758,13 +758,13 @@ tsk setup --detected-ids | --skill-states
 | `codex` | `~/.agents/skills/` |
 | `opencode` | `~/.config/opencode/skills/` |
 
-`tsk setup herdr` adds `prefix+t` (board) and `prefix+a` (quick capture) to the Herdr config:
+`sheeptsk setup herdr` adds `prefix+t` (board) and `prefix+a` (quick capture) to the Herdr config:
 
 - The config is `HERDR_CONFIG_PATH`, else `$XDG_CONFIG_HOME/herdr/config.toml`, else `~/.config/herdr/config.toml`. On Windows it is `%APPDATA%\herdr\config.toml`.
 - A plugin command you already bound to another key keeps that key.
 - A shortcut that clashes with yours asks first. Without a terminal to ask in, setup stops before writing anything.
 
-`tsk setup rex` adds `alt+t` (board) and `alt+a` (quick capture) to the Rex config:
+`sheeptsk setup rex` adds `alt+t` (board) and `alt+a` (quick capture) to the Rex config:
 
 - `--board-key <key>` and `--capture-key <key>` pick other keys, in Rex notation: `--board-key ctrl+b>t` is `ctrl+b`, then `t`. `none` leaves the action without a key.
 - A rerun without these flags keeps the keys the last setup chose.
@@ -777,44 +777,44 @@ For the skill:
 - Setup refuses a symlinked skills root, skill folder, or skill file.
 - Each install prints one line per agent: its skills directory, then the skills written there.
 - `--json` prints a machine-readable report.
-- For installers, `--detected-ids` prints the detected agent ids on one line. `--skill-states` prints `embedded <version>`, then one tab-separated `id state version path` line per detected agent, where the state is `missing`, `current`, `outdated`, or `blocked-symlink`. The version and path are the `tsk-cli` skill's. The state covers both skills: a missing coordinator skill reads `outdated`.
+- For installers, `--detected-ids` prints the detected agent ids on one line. `--skill-states` prints `embedded <version>`, then one tab-separated `id state version path` line per detected agent, where the state is `missing`, `current`, `outdated`, or `blocked-symlink`. The version and path are the `sheeptsk-cli` skill's. The state covers both skills: a missing coordinator skill reads `outdated`.
 
 **Refusals:** `skill-exists` and failed setups exit 1, invalid arguments exit 2.
 
 ```sh
-tsk setup claude
+sheeptsk setup claude
 ```
 
 ```text
-/Users/me/.claude/skills  (tsk-cli, tsk-coordinator)
+/Users/me/.claude/skills  (sheeptsk-cli, sheeptsk-coordinator)
 ```
 
 ## update
 
-Installs the latest stable release over a copy the installer put there, then refreshes a registered Herdr plugin, bound Rex keys, and outdated agent skills. When Herdr or Rex is installed but not set up, it offers setup. A Homebrew copy prints `brew update && brew upgrade tsk` instead. Reopen a running board afterwards. [Upgrade](/docs/install/#upgrade).
+Installs the latest stable release over a copy the installer put there, then refreshes a registered Herdr plugin, bound Rex keys, and outdated agent skills. When Herdr or Rex is installed but not set up, it offers setup. A Homebrew copy prints `brew update && brew upgrade sheeptsk` instead. Reopen a running board afterwards. [Upgrade](/docs/install/#upgrade).
 
 ```text
-tsk update
+sheeptsk update
 ```
 
 **Refusals:** an update that could not be installed exits 1.
 
 ```sh
-tsk update
+sheeptsk update
 ```
 
 ## guide
 
-Prints the [agent skill](/docs/agents/), the workflow `tsk setup` installs, without its frontmatter.
+Prints the [agent skill](/docs/agents/), the workflow `sheeptsk setup` installs, without its frontmatter.
 
 ```text
-tsk guide
+sheeptsk guide
 ```
 
 **Refusals:** none.
 
 ```sh
-tsk guide
+sheeptsk guide
 ```
 
 ## Exit contract
@@ -826,7 +826,7 @@ tsk guide
 | `2` | Invalid arguments or input, or an invalid assignee profile in `config.toml`. Nothing saved | Fix the command or `config.toml` |
 | `3` | Store error. The write may have saved | Read the task back before retrying |
 
-A refusal prints `tsk <command>: <code>: <message>` on stderr, such as `tsk status: unknown-task: T99 is not on the board`. Branch on the code; the message may change.
+A refusal prints `sheeptsk <command>: <code>: <message>` on stderr, such as `sheeptsk status: unknown-task: T99 is not on the board`. Branch on the code; the message may change.
 
 | Command | Refusal codes |
 | --- | --- |
@@ -845,6 +845,6 @@ A refusal prints `tsk <command>: <code>: <message>` on stderr, such as `tsk stat
 | `archive`, `unarchive` | `unknown-task`, `soft-deleted-task` |
 | `project title` | `unknown-project`, `title-taken`, `invalid-title` |
 
-`project archive`, `project unarchive`, `trash`, `backup`, and `restore` refuse with a message only: `tsk <command>: <message>`, exit 1. A store that cannot be read or written exits 3 from `project`, `trash`, and `restore`. `dispatch` and `clean` print `store-error` as the code of an exit 3.
+`project archive`, `project unarchive`, `trash`, `backup`, and `restore` refuse with a message only: `sheeptsk <command>: <message>`, exit 1. A store that cannot be read or written exits 3 from `project`, `trash`, and `restore`. `dispatch` and `clean` print `store-error` as the code of an exit 3.
 
-After an uncertain `add`, check `tsk list --all --json`, and `--done` or `--archived` when a match could be there. With a task number, read the task directly.
+After an uncertain `add`, check `sheeptsk list --all --json`, and `--done` or `--archived` when a match could be there. With a task number, read the task directly.

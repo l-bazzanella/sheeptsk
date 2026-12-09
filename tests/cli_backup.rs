@@ -1,4 +1,4 @@
-//! `tsk backup` and `tsk restore` through the real binary: saves start detached backups that
+//! `sheeptsk backup` and `sheeptsk restore` through the real binary: saves start detached backups that
 //! never fail the save, and a target restores into a fresh state dir (the new-laptop flow).
 //! Temp dirs only; never the real store or a real remote.
 
@@ -19,7 +19,7 @@ impl TempDir {
             .expect("clock after epoch")
             .as_nanos();
         let seq = TEMP_SEQ.fetch_add(1, Ordering::Relaxed);
-        let dir = std::env::temp_dir().join(format!("tsk-cli-backup-{label}-{nanos}-{seq}"));
+        let dir = std::env::temp_dir().join(format!("sheeptsk-cli-backup-{label}-{nanos}-{seq}"));
         fs::create_dir_all(&dir).expect("create temp dir");
         Self(dir)
     }
@@ -31,15 +31,15 @@ impl Drop for TempDir {
     }
 }
 
-fn tsk(state: &Path, args: &[&str]) -> Output {
-    Command::new(env!("CARGO_BIN_EXE_tsk"))
+fn sheeptsk(state: &Path, args: &[&str]) -> Output {
+    Command::new(env!("CARGO_BIN_EXE_sheeptsk"))
         .args(args)
         .arg("--state-dir")
         .arg(state)
-        .env_remove("TSK_AGENT")
-        .env("TSK_NO_UPDATE_CHECK", "1")
+        .env_remove("SHEEPTSK_AGENT")
+        .env("SHEEPTSK_NO_UPDATE_CHECK", "1")
         .output()
-        .expect("run tsk")
+        .expect("run sheeptsk")
 }
 
 fn stdout(output: &Output) -> String {
@@ -51,7 +51,7 @@ fn stderr(output: &Output) -> String {
 }
 
 fn add(state: &Path, title: &str) {
-    let output = tsk(state, &["add", "-t", title, "--desk"]);
+    let output = sheeptsk(state, &["add", "-t", title, "--desk"]);
     assert_eq!(output.status.code(), Some(0), "{}", stderr(&output));
 }
 
@@ -101,7 +101,7 @@ fn a_save_backs_up_in_the_background() {
     let root = TempDir::new("save");
     let repo = bare_repo(&root.0);
     let state = root.0.join("state");
-    let added = tsk(&state, &["backup", "add", &repo]);
+    let added = sheeptsk(&state, &["backup", "add", &repo]);
     assert_eq!(added.status.code(), Some(0), "{}", stderr(&added));
     assert!(
         stdout(&added).contains("(every save)"),
@@ -135,7 +135,7 @@ fn a_save_backs_up_in_the_background() {
 
     // The child records its success just after the push.
     wait_for("the recorded success", || {
-        stdout(&tsk(&state, &["backup", "list"])).contains("last backup: 20")
+        stdout(&sheeptsk(&state, &["backup", "list"])).contains("last backup: 20")
     });
 }
 
@@ -144,23 +144,23 @@ fn a_failing_backup_never_fails_or_slows_the_save() {
     let state = TempDir::new("failing");
     fs::write(
         state.0.join("config.toml"),
-        "[[backup]]\nurl = \"file:///nonexistent/tsk-t220-repo.git\"\n",
+        "[[backup]]\nurl = \"file:///nonexistent/sheeptsk-t220-repo.git\"\n",
     )
     .expect("config");
 
     let started = Instant::now();
     add(&state.0, "saved anyway");
     assert!(started.elapsed() < Duration::from_secs(10));
-    let listed = tsk(&state.0, &["list", "--desk", "--json"]);
+    let listed = sheeptsk(&state.0, &["list", "--desk", "--json"]);
     assert!(stdout(&listed).contains("saved anyway"));
 
     wait_for("the recorded failure", || {
-        stdout(&tsk(&state.0, &["backup", "list"])).contains("last error")
+        stdout(&sheeptsk(&state.0, &["backup", "list"])).contains("last error")
     });
-    let listed = stdout(&tsk(&state.0, &["backup", "list"]));
+    let listed = stdout(&sheeptsk(&state.0, &["backup", "list"]));
     assert!(listed.contains("git clone failed"), "{listed}");
 
-    let now = tsk(&state.0, &["backup"]);
+    let now = sheeptsk(&state.0, &["backup"]);
     assert_eq!(now.status.code(), Some(1));
     assert!(
         stderr(&now).contains("git clone failed"),
@@ -177,7 +177,7 @@ fn a_target_restores_into_a_fresh_state_dir() {
     let laptop = root.0.join("old-laptop");
     add(&laptop, "written on the old laptop");
     add(&laptop, "and another");
-    let added = tsk(&laptop, &["backup", "add", &repo]);
+    let added = sheeptsk(&laptop, &["backup", "add", &repo]);
     assert_eq!(added.status.code(), Some(0), "{}", stderr(&added));
     // `add` tests the target with a first backup.
     assert!(
@@ -186,11 +186,11 @@ fn a_target_restores_into_a_fresh_state_dir() {
         stdout(&added)
     );
     assert!(stdout(&added).contains("machines/"), "{}", stdout(&added));
-    let again = tsk(&laptop, &["backup"]);
+    let again = sheeptsk(&laptop, &["backup"]);
     assert!(stdout(&again).contains("up to date"), "{}", stdout(&again));
 
     let fresh = root.0.join("new-laptop");
-    let added = tsk(&fresh, &["backup", "add", &repo]);
+    let added = sheeptsk(&fresh, &["backup", "add", &repo]);
     assert_eq!(added.status.code(), Some(0), "{}", stderr(&added));
     assert!(
         stdout(&added).contains("reached the repository"),
@@ -198,14 +198,14 @@ fn a_target_restores_into_a_fresh_state_dir() {
         stdout(&added)
     );
     let fresh_config = fs::read(fresh.join("config.toml")).expect("fresh config");
-    let listed = tsk(&fresh, &["restore"]);
+    let listed = sheeptsk(&fresh, &["restore"]);
     assert_eq!(listed.status.code(), Some(0), "{}", stderr(&listed));
     let table = stdout(&listed);
     let row = table.lines().nth(1).expect("one version row");
     let id = row.split_whitespace().nth(1).expect("id column");
     assert!(row.contains(" 2 "), "two tasks: {row}");
 
-    let restored = tsk(&fresh, &["restore", id]);
+    let restored = sheeptsk(&fresh, &["restore", id]);
     assert_eq!(restored.status.code(), Some(0), "{}", stderr(&restored));
     assert!(stdout(&restored).starts_with(&format!("restored {id}")));
     // Restore leaves config.toml alone and says where the backed-up one is.
@@ -223,17 +223,17 @@ fn a_target_restores_into_a_fresh_state_dir() {
         fs::read(fresh.join("tsk.json")).expect("restored"),
         fs::read(laptop.join("tsk.json")).expect("original")
     );
-    let tasks = stdout(&tsk(&fresh, &["list", "--desk", "--json"]));
+    let tasks = stdout(&sheeptsk(&fresh, &["list", "--desk", "--json"]));
     assert!(tasks.contains("written on the old laptop"), "{tasks}");
 
-    let unknown = tsk(&fresh, &["restore", "deadbeef"]);
+    let unknown = sheeptsk(&fresh, &["restore", "deadbeef"]);
     assert_eq!(unknown.status.code(), Some(1));
     assert!(stderr(&unknown).contains("unknown version"));
     assert!(!stderr(&unknown).contains("trash restore"));
-    let task = tsk(&fresh, &["restore", "T12"]);
+    let task = sheeptsk(&fresh, &["restore", "T12"]);
     assert_eq!(task.status.code(), Some(1));
     assert!(
-        stderr(&task).contains("did you mean `tsk trash restore T12`?"),
+        stderr(&task).contains("did you mean `sheeptsk trash restore T12`?"),
         "{}",
         stderr(&task)
     );
@@ -244,7 +244,7 @@ fn backup_add_tests_the_target_and_keeps_it_when_the_first_backup_fails() {
     let state = TempDir::new("add-test");
     add(&state.0, "needs a home");
     let missing = state.0.join("no-such-repo.git");
-    let added = tsk(
+    let added = sheeptsk(
         &state.0,
         &["backup", "add", missing.to_str().expect("utf-8")],
     );
@@ -260,11 +260,11 @@ fn backup_add_tests_the_target_and_keeps_it_when_the_first_backup_fails() {
         stderr(&added)
     );
     assert!(
-        stderr(&added).contains("then run `tsk backup`"),
+        stderr(&added).contains("then run `sheeptsk backup`"),
         "{}",
         stderr(&added)
     );
-    let listed = stdout(&tsk(&state.0, &["backup", "list"]));
+    let listed = stdout(&sheeptsk(&state.0, &["backup", "list"]));
     assert!(
         listed.contains("no-such-repo.git"),
         "the target is kept: {listed}"
@@ -276,14 +276,14 @@ fn a_relative_state_dir_backs_up() {
     let root = TempDir::new("relative");
     let repo = bare_repo(&root.0);
     let run = |args: &[&str]| {
-        Command::new(env!("CARGO_BIN_EXE_tsk"))
+        Command::new(env!("CARGO_BIN_EXE_sheeptsk"))
             .args(args)
             .args(["--state-dir", "rel"])
             .current_dir(&root.0)
-            .env_remove("TSK_AGENT")
-            .env("TSK_NO_UPDATE_CHECK", "1")
+            .env_remove("SHEEPTSK_AGENT")
+            .env("SHEEPTSK_NO_UPDATE_CHECK", "1")
             .output()
-            .expect("run tsk")
+            .expect("run sheeptsk")
     };
     let added = run(&["add", "-t", "relative", "--desk"]);
     assert_eq!(added.status.code(), Some(0), "{}", stderr(&added));
@@ -298,13 +298,13 @@ fn a_relative_state_dir_backs_up() {
 fn a_target_unreachable_before_any_task_shows_its_error_in_list() {
     let state = TempDir::new("add-fresh");
     let missing = state.0.join("no-such-repo.git");
-    let added = tsk(
+    let added = sheeptsk(
         &state.0,
         &["backup", "add", missing.to_str().expect("utf-8")],
     );
     assert_eq!(added.status.code(), Some(1), "{}", stdout(&added));
     assert!(!state.0.join("tsk.json").exists(), "no store yet");
-    let listed = stdout(&tsk(&state.0, &["backup", "list"]));
+    let listed = stdout(&sheeptsk(&state.0, &["backup", "list"]));
     assert!(
         listed.contains("last error (") && listed.contains("git clone failed"),
         "{listed}"
@@ -314,10 +314,10 @@ fn a_target_unreachable_before_any_task_shows_its_error_in_list() {
 #[test]
 fn restore_of_a_task_number_points_at_trash_even_without_targets() {
     let state = TempDir::new("restore-task");
-    let restored = tsk(&state.0, &["restore", "T12"]);
+    let restored = sheeptsk(&state.0, &["restore", "T12"]);
     assert_eq!(restored.status.code(), Some(1));
     assert!(
-        stderr(&restored).contains("did you mean `tsk trash restore T12`?"),
+        stderr(&restored).contains("did you mean `sheeptsk trash restore T12`?"),
         "{}",
         stderr(&restored)
     );
@@ -326,27 +326,27 @@ fn restore_of_a_task_number_points_at_trash_even_without_targets() {
 #[test]
 fn a_row_number_is_not_sent_to_the_trash() {
     let state = TempDir::new("restore-row");
-    let restored = tsk(&state.0, &["restore", "2"]);
+    let restored = sheeptsk(&state.0, &["restore", "2"]);
     assert_eq!(restored.status.code(), Some(1));
     let message = stderr(&restored);
     assert!(message.contains("2 is not a version id"), "{message}");
     assert!(!message.contains("did you mean"), "{message}");
 }
 
-/// `tsk` with git told to fetch and push `url` from the local `repo`: a URL that reaches a
+/// `sheeptsk` with git told to fetch and push `url` from the local `repo`: a URL that reaches a
 /// real repository without a network. git only ever sees a URL without its credentials.
-fn tsk_reaching(state: &Path, url: &str, repo: &str, args: &[&str]) -> Output {
-    Command::new(env!("CARGO_BIN_EXE_tsk"))
+fn sheeptsk_reaching(state: &Path, url: &str, repo: &str, args: &[&str]) -> Output {
+    Command::new(env!("CARGO_BIN_EXE_sheeptsk"))
         .args(args)
         .arg("--state-dir")
         .arg(state)
-        .env_remove("TSK_AGENT")
-        .env("TSK_NO_UPDATE_CHECK", "1")
+        .env_remove("SHEEPTSK_AGENT")
+        .env("SHEEPTSK_NO_UPDATE_CHECK", "1")
         .env("GIT_CONFIG_COUNT", "1")
         .env("GIT_CONFIG_KEY_0", format!("url.{repo}.insteadOf"))
         .env("GIT_CONFIG_VALUE_0", url)
         .output()
-        .expect("run tsk")
+        .expect("run sheeptsk")
 }
 
 #[test]
@@ -358,7 +358,7 @@ fn credentials_in_a_target_url_are_never_printed() {
     let state = root.0.join("state");
     add(&state, "kept private");
     let run = |args: &[&str]| {
-        let output = tsk_reaching(&state, "https://example.invalid/me/b.git", &repo, args);
+        let output = sheeptsk_reaching(&state, "https://example.invalid/me/b.git", &repo, args);
         let text = format!("{}{}", stdout(&output), stderr(&output));
         assert!(
             !text.contains("S3CRET"),
@@ -392,11 +392,11 @@ fn credentials_in_a_target_url_are_never_printed() {
     // An unreachable one: git's errors quote the URL.
     let lost = root.0.join("lost");
     add(&lost, "kept private too");
-    let failed = tsk(&lost, &["backup", "add", url]);
+    let failed = sheeptsk(&lost, &["backup", "add", url]);
     let text = format!("{}{}", stdout(&failed), stderr(&failed));
     assert_eq!(failed.status.code(), Some(1), "{text}");
     for args in [&["backup", "list"][..], &["backup"], &["restore"]] {
-        let output = tsk(&lost, args);
+        let output = sheeptsk(&lost, args);
         let text = format!("{text}{}{}", stdout(&output), stderr(&output));
         assert!(
             !text.contains("S3CRET"),
@@ -419,7 +419,7 @@ fn a_usage_error_never_echoes_a_token() {
         &["backup", "now", "https://me:S3CRET@host/b.git"],
         &["restore", "deadbeef", "https://me:S3CRET@host/b.git"],
     ] {
-        let output = tsk(&state.0, args);
+        let output = sheeptsk(&state.0, args);
         assert_eq!(output.status.code(), Some(2), "{args:?}");
         let text = stderr(&output);
         assert!(!text.contains("S3CRET"), "{args:?}: {text}");
@@ -432,7 +432,7 @@ fn a_usage_error_never_echoes_a_token() {
         format!("[[backup]]\nurl = {repo:?}\n"),
     )
     .expect("config");
-    let output = tsk(&state.0, &["restore", "https://me:S3CRET@host/b.git"]);
+    let output = sheeptsk(&state.0, &["restore", "https://me:S3CRET@host/b.git"]);
     assert_eq!(output.status.code(), Some(1));
     let text = stderr(&output);
     assert!(!text.contains("S3CRET"), "{text}");
@@ -451,7 +451,7 @@ fn a_broken_backup_config_never_prints_a_token() {
     )
     .expect("config");
     for args in [&["backup"][..], &["backup", "list"], &["restore"]] {
-        let output = tsk(&state.0, args);
+        let output = sheeptsk(&state.0, args);
         assert_eq!(output.status.code(), Some(1), "{args:?}");
         let text = stderr(&output);
         assert!(!text.contains("TOKEN"), "{args:?}: {text}");
@@ -465,15 +465,15 @@ fn an_id_restores_a_version_past_the_newest_twenty() {
     let repo = bare_repo(&root.0);
     let state = root.0.join("state");
     add(&state, "version 1");
-    let added = tsk(&state, &["backup", "add", &repo, "--every", "daily"]);
+    let added = sheeptsk(&state, &["backup", "add", &repo, "--every", "daily"]);
     assert_eq!(added.status.code(), Some(0), "{}", stderr(&added));
     for n in 2..=21 {
         add(&state, &format!("version {n}"));
-        let now = tsk(&state, &["backup"]);
+        let now = sheeptsk(&state, &["backup"]);
         assert_eq!(now.status.code(), Some(0), "{}", stderr(&now));
     }
     let rows = |args: &[&str]| -> Vec<String> {
-        let listed = tsk(&state, args);
+        let listed = sheeptsk(&state, args);
         assert_eq!(listed.status.code(), Some(0), "{}", stderr(&listed));
         stdout(&listed)
             .lines()
@@ -486,7 +486,7 @@ fn an_id_restores_a_version_past_the_newest_twenty() {
     let every = rows(&["restore", "--all"]);
     assert_eq!(every.len(), 21);
     let oldest = every[20].split_whitespace().nth(1).expect("id").to_string();
-    let restored = tsk(&state, &["restore", &oldest]);
+    let restored = sheeptsk(&state, &["restore", &oldest]);
     assert_eq!(restored.status.code(), Some(0), "{}", stderr(&restored));
     assert!(stdout(&restored).starts_with(&format!("restored {oldest} (1 tasks")));
 }
@@ -496,7 +496,7 @@ fn backup_add_checks_a_detached_run_reaches_the_target_too() {
     let state = TempDir::new("probe-ok");
     add(&state.0, "reachable");
     let repo = bare_repo(&state.0);
-    let added = tsk(&state.0, &["backup", "add", &repo]);
+    let added = sheeptsk(&state.0, &["backup", "add", &repo]);
     assert_eq!(added.status.code(), Some(0), "{}", stderr(&added));
     assert_eq!(stderr(&added), "", "the detached probe reached it");
     let leftovers: Vec<_> = fs::read_dir(&state.0)
@@ -533,14 +533,14 @@ fn backup_add_says_when_only_the_detached_run_cannot_reach_the_target() {
     )
     .expect("fake ssh");
     fs::set_permissions(&ssh, fs::Permissions::from_mode(0o755)).expect("chmod");
-    let added = Command::new(env!("CARGO_BIN_EXE_tsk"))
+    let added = Command::new(env!("CARGO_BIN_EXE_sheeptsk"))
         .args(["backup", "add", &format!("ssh://fake{repo}"), "--state-dir"])
         .arg(&state.0)
         .env("GIT_SSH_COMMAND", &ssh)
-        .env_remove("TSK_AGENT")
-        .env("TSK_NO_UPDATE_CHECK", "1")
+        .env_remove("SHEEPTSK_AGENT")
+        .env("SHEEPTSK_NO_UPDATE_CHECK", "1")
         .output()
-        .expect("run tsk");
+        .expect("run sheeptsk");
     assert_eq!(added.status.code(), Some(0), "{}", stderr(&added));
     assert!(marker.exists(), "the foreground backup pushed");
     assert!(
@@ -558,19 +558,19 @@ fn backup_add_says_when_only_the_detached_run_cannot_reach_the_target() {
 #[test]
 fn backup_and_restore_refuse_without_targets() {
     let state = TempDir::new("none");
-    let restore = tsk(&state.0, &["restore"]);
+    let restore = sheeptsk(&state.0, &["restore"]);
     assert_eq!(restore.status.code(), Some(1));
     assert!(stderr(&restore).contains("no backup targets"));
-    let backup = tsk(&state.0, &["backup"]);
+    let backup = sheeptsk(&state.0, &["backup"]);
     assert_eq!(backup.status.code(), Some(1));
-    let usage = tsk(&state.0, &["backup", "add", "/x.git", "--every", "hourly"]);
+    let usage = sheeptsk(&state.0, &["backup", "add", "/x.git", "--every", "hourly"]);
     assert_eq!(usage.status.code(), Some(2));
     // The `=` form is the same flag.
-    let equals = tsk(&state.0, &["backup", "add", "/x.git", "--every=hourly"]);
+    let equals = sheeptsk(&state.0, &["backup", "add", "/x.git", "--every=hourly"]);
     assert_eq!(equals.status.code(), Some(2));
     assert_eq!(stderr(&equals), stderr(&usage));
     assert!(stderr(&equals).contains("--every hourly is not save or daily"));
-    let usage = tsk(&state.0, &["backup", "add", "/x.git", "--folder"]);
+    let usage = sheeptsk(&state.0, &["backup", "add", "/x.git", "--folder"]);
     assert_eq!(usage.status.code(), Some(2), "folder targets are gone");
     assert!(!state.0.join("config.toml").exists());
 }
@@ -604,7 +604,7 @@ fn a_backup_ignores_the_users_global_git_setup() {
         ),
     )
     .expect("global config");
-    let output = Command::new(env!("CARGO_BIN_EXE_tsk"))
+    let output = Command::new(env!("CARGO_BIN_EXE_sheeptsk"))
         .args(["backup", "add", &repo, "--state-dir"])
         .arg(&state)
         .env("HOME", &home)
@@ -615,9 +615,9 @@ fn a_backup_ignores_the_users_global_git_setup() {
         .env_remove("GIT_AUTHOR_EMAIL")
         .env_remove("GIT_COMMITTER_NAME")
         .env_remove("GIT_COMMITTER_EMAIL")
-        .env("TSK_NO_UPDATE_CHECK", "1")
+        .env("SHEEPTSK_NO_UPDATE_CHECK", "1")
         .output()
-        .expect("run tsk");
+        .expect("run sheeptsk");
     assert_eq!(
         output.status.code(),
         Some(0),
@@ -628,7 +628,7 @@ fn a_backup_ignores_the_users_global_git_setup() {
     assert_eq!(commits(&repo), 1);
 }
 
-/// `tsk backup setup` against a fake `gh` (never GitHub): `TSK_GH` points at a script whose
+/// `sheeptsk backup setup` against a fake `gh` (never GitHub): `SHEEPTSK_GH` points at a script whose
 /// repositories are local bare repositories under its directory.
 #[cfg(unix)]
 mod setup {
@@ -701,28 +701,28 @@ echo "fake gh: unexpected $*" >&2; exit 2
         }
 
         fn setup(&self, state: &Path, extra: &[&str]) -> Output {
-            Command::new(env!("CARGO_BIN_EXE_tsk"))
+            Command::new(env!("CARGO_BIN_EXE_sheeptsk"))
                 .args(["backup", "setup"])
                 .args(extra)
                 .arg("--state-dir")
                 .arg(state)
-                .env("TSK_GH", &self.gh)
+                .env("SHEEPTSK_GH", &self.gh)
                 .env("FAKE_GH_DIR", self.dir())
-                .env("TSK_NO_UPDATE_CHECK", "1")
+                .env("SHEEPTSK_NO_UPDATE_CHECK", "1")
                 .output()
-                .expect("run tsk")
+                .expect("run sheeptsk")
         }
     }
 
     #[test]
     fn without_gh_it_says_how_to_get_it_and_writes_nothing() {
         let state = TempDir::new("no-gh");
-        let output = Command::new(env!("CARGO_BIN_EXE_tsk"))
+        let output = Command::new(env!("CARGO_BIN_EXE_sheeptsk"))
             .args(["backup", "setup", "--state-dir"])
             .arg(&state.0)
-            .env("TSK_GH", state.0.join("missing-gh"))
+            .env("SHEEPTSK_GH", state.0.join("missing-gh"))
             .output()
-            .expect("run tsk");
+            .expect("run sheeptsk");
         assert_eq!(output.status.code(), Some(1));
         assert!(
             stderr(&output).contains("https://cli.github.com"),
@@ -730,7 +730,7 @@ echo "fake gh: unexpected $*" >&2; exit 2
             stderr(&output)
         );
         assert!(
-            stderr(&output).contains("tsk backup add <git-url>"),
+            stderr(&output).contains("sheeptsk backup add <git-url>"),
             "{}",
             stderr(&output)
         );
@@ -748,7 +748,7 @@ echo "fake gh: unexpected $*" >&2; exit 2
             "{}",
             stderr(&output)
         );
-        // gh's own words come through, and tsk's two lines print as two lines.
+        // gh's own words come through, and sheeptsk's two lines print as two lines.
         assert!(
             stderr(&output).contains("You are not logged into any GitHub hosts."),
             "{}",
@@ -772,7 +772,7 @@ echo "fake gh: unexpected $*" >&2; exit 2
         let output = fake.setup(&state.0, &[]);
         assert_eq!(output.status.code(), Some(0), "{}", stderr(&output));
         assert!(
-            stdout(&output).starts_with("created private repository me/tsk-backup\n"),
+            stdout(&output).starts_with("created private repository me/sheeptsk-backup\n"),
             "{}",
             stdout(&output)
         );
@@ -781,14 +781,14 @@ echo "fake gh: unexpected $*" >&2; exit 2
             "{}",
             stdout(&output)
         );
-        assert_eq!(fake.created(), "repo create me/tsk-backup --private\n");
-        let repo = fake.dir().join("me_tsk-backup.git");
+        assert_eq!(fake.created(), "repo create me/sheeptsk-backup --private\n");
+        let repo = fake.dir().join("me_sheeptsk-backup.git");
         assert_eq!(commits(repo.to_str().expect("utf-8")), 1);
 
         let again = fake.setup(&state.0, &[]);
         assert_eq!(again.status.code(), Some(0), "{}", stderr(&again));
         assert!(
-            stdout(&again).starts_with("already backing up to me/tsk-backup"),
+            stdout(&again).starts_with("already backing up to me/sheeptsk-backup"),
             "{}",
             stdout(&again)
         );
@@ -798,9 +798,9 @@ echo "fake gh: unexpected $*" >&2; exit 2
         let fresh = TempDir::new("create-fresh");
         let output = fake.setup(&fresh.0, &[]);
         assert_eq!(output.status.code(), Some(0), "{}", stderr(&output));
-        assert!(stdout(&output).starts_with("using private repository me/tsk-backup"));
+        assert!(stdout(&output).starts_with("using private repository me/sheeptsk-backup"));
         assert!(
-            stdout(&output).contains("run `tsk restore`"),
+            stdout(&output).contains("run `sheeptsk restore`"),
             "{}",
             stdout(&output)
         );
@@ -813,12 +813,12 @@ echo "fake gh: unexpected $*" >&2; exit 2
     #[test]
     fn a_new_machine_without_a_state_dir_reuses_its_repository() {
         let fake = Fake::new(true);
-        fake.existing("me/tsk-backup", "PRIVATE");
+        fake.existing("me/sheeptsk-backup", "PRIVATE");
         let root = TempDir::new("new-laptop");
         let state = root.0.join("not-created-yet");
         let output = fake.setup(&state, &[]);
         assert_eq!(output.status.code(), Some(0), "{}", stderr(&output));
-        assert!(stdout(&output).starts_with("using private repository me/tsk-backup\n"));
+        assert!(stdout(&output).starts_with("using private repository me/sheeptsk-backup\n"));
         assert!(state.join("config.toml").exists());
     }
 
@@ -831,28 +831,28 @@ echo "fake gh: unexpected $*" >&2; exit 2
         assert_eq!(output.status.code(), Some(0), "{}", stderr(&output));
         assert!(stdout(&output).starts_with("using private repository team/backups\n"));
         assert!(fake.created().is_empty());
-        let listed = stdout(&tsk(&state.0, &["backup", "list"]));
+        let listed = stdout(&sheeptsk(&state.0, &["backup", "list"]));
         assert!(listed.contains("team_backups.git"), "{listed}");
     }
 
     #[test]
     fn it_uses_the_clone_url_of_the_users_git_protocol() {
         let fake = Fake::new(true);
-        fake.existing("me/tsk-backup", "PRIVATE");
+        fake.existing("me/sheeptsk-backup", "PRIVATE");
         let state = TempDir::new("https");
-        let output = Command::new(env!("CARGO_BIN_EXE_tsk"))
+        let output = Command::new(env!("CARGO_BIN_EXE_sheeptsk"))
             .args(["backup", "setup", "--state-dir"])
             .arg(&state.0)
-            .env("TSK_GH", &fake.gh)
+            .env("SHEEPTSK_GH", &fake.gh)
             .env("FAKE_GH_DIR", fake.dir())
             .env("FAKE_GH_PROTOCOL", "https")
-            .env("TSK_NO_UPDATE_CHECK", "1")
+            .env("SHEEPTSK_NO_UPDATE_CHECK", "1")
             .output()
-            .expect("run tsk");
+            .expect("run sheeptsk");
         // gh's https URL for the fake host is the one tried (and cannot be reached).
         assert_eq!(output.status.code(), Some(1), "{}", stdout(&output));
         assert!(
-            stderr(&output).contains("example.invalid/me/tsk-backup.git"),
+            stderr(&output).contains("example.invalid/me/sheeptsk-backup.git"),
             "{}",
             stderr(&output)
         );
@@ -906,7 +906,7 @@ echo "fake gh: unexpected $*" >&2; exit 2
     #[test]
     fn it_refuses_a_public_repository_and_writes_nothing() {
         let fake = Fake::new(true);
-        fake.existing("me/tsk-backup", "PUBLIC");
+        fake.existing("me/sheeptsk-backup", "PUBLIC");
         let state = TempDir::new("public");
         let output = fake.setup(&state.0, &[]);
         assert_eq!(output.status.code(), Some(1));
@@ -943,12 +943,12 @@ echo "fake gh: unexpected $*" >&2; exit 2
     #[test]
     fn an_internal_repository_is_used_with_a_note() {
         let fake = Fake::new(true);
-        fake.existing("me/tsk-backup", "INTERNAL");
+        fake.existing("me/sheeptsk-backup", "INTERNAL");
         let state = TempDir::new("internal");
         let output = fake.setup(&state.0, &[]);
         assert_eq!(output.status.code(), Some(0), "{}", stderr(&output));
         assert!(
-            stdout(&output).contains("me/tsk-backup is internal"),
+            stdout(&output).contains("me/sheeptsk-backup is internal"),
             "{}",
             stdout(&output)
         );

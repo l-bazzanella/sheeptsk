@@ -7,7 +7,7 @@ import { basename, dirname, resolve } from "node:path";
 
 export const SITE = "https://gettsk.sh";
 export const DEFINITION_SENTENCE =
-  "tsk is a terminal task board for you and your agents: one shared queue, a TUI for you, a CLI for them.";
+  "sheeptsk is a terminal task board for you and your agents: one shared queue, a TUI for you, a CLI for them.";
 export const SIDEBAR_SLUGS = [
   "index",
   "install",
@@ -22,25 +22,25 @@ export const SIDEBAR_SLUGS = [
   "cli",
   "storage",
 ];
-export const SOURCE_REPO_BASE = "https://github.com/smarzban/tsk/blob/main";
-export const AGENTS_SKILL_REPO_PATH = "skills/tsk-cli/SKILL.md";
-export const COORDINATOR_SKILL_REPO_PATH = "skills/tsk-coordinator/SKILL.md";
+export const SOURCE_REPO_BASE = "https://github.com/l-bazzanella/sheeptsk/blob/main";
+export const AGENTS_SKILL_REPO_PATH = "skills/sheeptsk-cli/SKILL.md";
+export const COORDINATOR_SKILL_REPO_PATH = "skills/sheeptsk-coordinator/SKILL.md";
 
 // Docs pages generated from a skill (scripts/sync-agents-page.mjs), keyed by slug.
 export const SKILL_PAGES = {
   agents: {
     skillPath: AGENTS_SKILL_REPO_PATH,
-    title: "tsk for agents",
+    title: "sheeptsk for agents",
     description:
-      "The agent workflow printed by tsk guide, including what to do if tsk is not installed.",
+      "The agent workflow printed by sheeptsk guide, including what to do if sheeptsk is not installed.",
     lead: DEFINITION_SENTENCE,
   },
   coordinator: {
     skillPath: COORDINATOR_SKILL_REPO_PATH,
     title: "Coordinator skill",
     description:
-      "How an agent runs builder agents, review, and live tests for you, with the tsk-coordinator skill that tsk setup installs.",
-    lead: "This skill turns your agent into a coordinator of builder agents. `tsk setup` installs it beside the tsk skill, which supplies the board commands.",
+      "How an agent runs builder agents, review, and live tests for you, with the sheeptsk-coordinator skill that sheeptsk setup installs.",
+    lead: "This skill turns your agent into a coordinator of builder agents. `sheeptsk setup` installs it beside the sheeptsk skill, which supplies the board commands.",
   },
 };
 

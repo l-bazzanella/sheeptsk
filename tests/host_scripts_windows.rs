@@ -7,7 +7,7 @@ use std::fs;
 use std::path::{Path, PathBuf};
 use std::process::Command;
 use std::sync::atomic::{AtomicU64, Ordering};
-use tsk_tui::app::MODE_ENV;
+use sheeptsk_tui::app::MODE_ENV;
 
 fn repo_root() -> PathBuf {
     PathBuf::from(env!("CARGO_MANIFEST_DIR"))
@@ -28,21 +28,21 @@ fn read(path: &Path) -> String {
 struct Launcher {
     root: PathBuf,
     stub: PathBuf,
-    tsk_stub: PathBuf,
+    sheeptsk_stub: PathBuf,
 }
 
 impl Launcher {
     fn new() -> Self {
         static SEQ: AtomicU64 = AtomicU64::new(0);
         let root = std::env::temp_dir().join(format!(
-            "tsk-host-launcher-windows-{}-{}",
+            "sheeptsk-host-launcher-windows-{}-{}",
             std::process::id(),
             SEQ.fetch_add(1, Ordering::Relaxed)
         ));
         fs::create_dir_all(root.join("state")).expect("temp root");
         fs::write(
             root.join("existing.json"),
-            r#"{"result":{"panes":[{"pane_id":"w0:p2","workspace_id":"w0","tab_id":"w0:t2","label":"tsk"}]}}"#,
+            r#"{"result":{"panes":[{"pane_id":"w0:p2","workspace_id":"w0","tab_id":"w0:t2","label":"sheeptsk"}]}}"#,
         )
         .expect("existing panes fixture");
         fs::write(root.join("empty.json"), r#"{"result":{"panes":[]}}"#)
@@ -66,9 +66,9 @@ if ($args.Count -ge 2 -and $args[0] -eq 'pane' -and $args[1] -eq 'list') {
 "#,
         )
         .expect("stub");
-        let tsk_stub = root.join("tsk.ps1");
+        let sheeptsk_stub = root.join("sheeptsk.ps1");
         fs::write(
-            &tsk_stub,
+            &sheeptsk_stub,
             r#"if ($args[0] -eq '--find-board-pane') {
   if (Test-Path -LiteralPath (Join-Path $env:STUB_ROOT 'existing')) { Write-Output 'w0:p2' }
   return
@@ -79,11 +79,11 @@ if ($args[0] -eq '--find-board-tab') {
 }
 "#,
         )
-        .expect("tsk stub");
+        .expect("sheeptsk stub");
         Self {
             root,
             stub,
-            tsk_stub,
+            sheeptsk_stub,
         }
     }
 
@@ -99,8 +99,8 @@ if ($args[0] -eq '--find-board-tab') {
             ])
             .arg(script)
             .env("HERDR_BIN_PATH", &self.stub)
-            .env("TSK_BIN", &self.tsk_stub)
-            .env("TSK_STATE_DIR", self.root.join("state"))
+            .env("SHEEPTSK_BIN", &self.tsk_stub)
+            .env("SHEEPTSK_STATE_DIR", self.root.join("state"))
             .env("STUB_ROOT", &self.root)
             .env("STUB_MODE", mode);
         command
@@ -193,8 +193,8 @@ fn open_board_uses_herdr_cli_and_board_entrypoint() {
         "open-board must reference the board entrypoint id"
     );
     assert!(
-        text.contains("tsk"),
-        "open-board must reference the tsk board title/label"
+        text.contains("sheeptsk"),
+        "open-board must reference the sheeptsk board title/label"
     );
     assert!(
         text.contains("split"),
@@ -218,11 +218,11 @@ fn open_board_has_idempotent_focus_list_logic() {
     );
     assert!(
         active.contains("--find-board-pane"),
-        "open-board must pipe pane list through tsk --find-board-pane (no python3)"
+        "open-board must pipe pane list through sheeptsk --find-board-pane (no python3)"
     );
     assert!(
-        active.contains("target/release/tsk") || active.contains("TSK_BIN"),
-        "open-board must locate plugin binary relative to script (or TSK_BIN)"
+        active.contains("target/release/sheeptsk") || active.contains("SHEEPTSK_BIN"),
+        "open-board must locate plugin binary relative to script (or SHEEPTSK_BIN)"
     );
 }
 
@@ -247,12 +247,12 @@ fn open_board_treats_the_plugin_binary_path_literally() {
     let launcher = Launcher::new();
     let literal_dir = launcher.root.join("bin[1]");
     fs::create_dir_all(&literal_dir).expect("literal-path directory");
-    let literal_tsk = literal_dir.join("tsk.ps1");
-    fs::copy(&launcher.tsk_stub, &literal_tsk).expect("literal-path tsk stub");
+    let literal_sheeptsk = literal_dir.join("sheeptsk.ps1");
+    fs::copy(&launcher.tsk_stub, &literal_sheeptsk).expect("literal-path sheeptsk stub");
 
     let output = launcher
         .command(&open_board_path(), "absent")
-        .env("TSK_BIN", &literal_tsk)
+        .env("SHEEPTSK_BIN", &literal_sheeptsk)
         .env("HERDR_WORKSPACE_ID", "w0")
         .env("HERDR_PANE_ID", "w0:p1")
         .env("HERDR_TAB_ID", "w0:t1")
@@ -333,13 +333,13 @@ fn open_capture_executes_the_popup_command() {
     let calls = launcher.calls().replace("\r\n", "\n");
     assert!(calls.contains("plugin pane open"), "{calls}");
     for argument in [
-        "--plugin herdr-tsk",
+        "--plugin herdr-sheeptsk",
         "--entrypoint board",
         "--placement popup",
         "--width 80",
         "--height 15",
         "--focus",
-        "--env TSK_MODE=capture",
+        "--env SHEEPTSK_MODE=capture",
     ] {
         assert!(calls.contains(argument), "missing {argument:?}: {calls}");
     }
@@ -361,7 +361,7 @@ fn open_capture_uses_herdr_cli_and_capture_path() {
         "open-capture must open capture mode"
     );
     assert!(
-        text.contains("tsk") || text.contains("board"),
+        text.contains("sheeptsk") || text.contains("board"),
         "open-capture must target this plugin / board entrypoint"
     );
 }

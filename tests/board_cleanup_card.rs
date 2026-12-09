@@ -10,18 +10,18 @@ use ratatui::buffer::Buffer;
 use ratatui::layout::Rect;
 use ratatui::style::Modifier;
 use ratatui::Terminal;
-use tsk_tui::agents::MergeMethod;
-use tsk_tui::dispatch::pr::{pr_view_outcome, MergeJob, PrLookupError, PrProbeResult, PrState};
-use tsk_tui::dispatch::PullRequest;
-use tsk_tui::domain::{Dispatch, DomainState};
-use tsk_tui::ui::board::{
+use sheeptsk_tui::agents::MergeMethod;
+use sheeptsk_tui::dispatch::pr::{pr_view_outcome, MergeJob, PrLookupError, PrProbeResult, PrState};
+use sheeptsk_tui::dispatch::PullRequest;
+use sheeptsk_tui::domain::{Dispatch, DomainState};
+use sheeptsk_tui::ui::board::{
     apply_intent, board_hit_map, draw_board, BoardModel, BulkCleanup, CleanupChoice, CleanupPr,
     CleanupPrompt, CleanupRow, CleanupRowState, CleanupRun, CleanupRunRow, MergedPr,
     CARD_ENTER_GUARD, ROW_DOUBLE_CLICK_WINDOW,
 };
-use tsk_tui::ui::input::BoardIntent;
-use tsk_tui::ui::mouse::map_board_mouse;
-use tsk_tui::ui::render::{QueueHitMap, QueueHitTarget};
+use sheeptsk_tui::ui::input::BoardIntent;
+use sheeptsk_tui::ui::mouse::map_board_mouse;
+use sheeptsk_tui::ui::render::{QueueHitMap, QueueHitTarget};
 use uuid::Uuid;
 
 const WIDTHS: [u16; 3] = [40, 78, 110];
@@ -29,13 +29,13 @@ const WIDTHS: [u16; 3] = [40, 78, 110];
 fn record(number: u64) -> Dispatch {
     Dispatch {
         argv: vec!["agent".into()],
-        worktree: format!("/tmp/tsk-t{number}-card"),
-        branch: format!("tsk/t{number}-card"),
+        worktree: format!("/tmp/sheeptsk-t{number}-card"),
+        branch: format!("sheeptsk/t{number}-card"),
         base: Some("origin/main".into()),
         base_ref: Some("refs/remotes/origin/main".into()),
         base_commit: None,
         base_remote: Some("origin".into()),
-        host: tsk_tui::domain::AgentHost::Herdr,
+        host: sheeptsk_tui::domain::AgentHost::Herdr,
         session: "w1".into(),
         at: std::time::SystemTime::UNIX_EPOCH,
         cleaned: false,
@@ -58,8 +58,8 @@ fn row(number: u64) -> CleanupRow {
         inspected: Some(record(number)),
         number,
         task_id: Uuid::from_u128(u128::from(number)),
-        worktree: format!("/tmp/tsk-t{number}-card"),
-        branch: format!("tsk/t{number}-card"),
+        worktree: format!("/tmp/sheeptsk-t{number}-card"),
+        branch: format!("sheeptsk/t{number}-card"),
         base: "origin/main".into(),
         dirty: false,
         dirty_files: Vec::new(),
@@ -210,8 +210,8 @@ fn a_an_open_pr_offers_the_merge_bold_with_the_cursor_on_it() {
             "▸ m squash-merge PR #193 to main · mark done · remove worktree, branch and agent pane",
             "y don't merge · mark done · remove worktree and agent pane · keep the branch and the PR open",
             "n don't merge · mark done · keep everything",
-            "worktree /tmp/tsk-t7-card",
-            "branch tsk/t7-card",
+            "worktree /tmp/sheeptsk-t7-card",
+            "branch sheeptsk/t7-card",
             "esc cancel",
         ],
     );
@@ -533,7 +533,7 @@ fn run_row(number: u64, state: CleanupRowState) -> CleanupRunRow {
 
 fn finished_run(rows: Vec<CleanupRunRow>, bulk: Option<(usize, usize)>) -> CleanupRun {
     CleanupRun {
-        job: tsk_tui::dispatch::CleanupJob::new(0),
+        job: sheeptsk_tui::dispatch::CleanupJob::new(0),
         rows,
         bulk,
         refused: Vec::new(),
@@ -584,7 +584,7 @@ fn h_the_finished_card_says_what_happened_and_reports_the_remote_branch_truthful
     model.begin_cleanup_run(finished_run(
         vec![run_row(
             7,
-            CleanupRowState::kept(&tsk_tui::dispatch::CleanupError::FilesInUse),
+            CleanupRowState::kept(&sheeptsk_tui::dispatch::CleanupError::FilesInUse),
         )],
         None,
     ));
@@ -610,7 +610,7 @@ fn h_the_finished_card_says_what_happened_and_reports_the_remote_branch_truthful
 /// `row` dispatched in Rex: its pane is the agent's Rex session.
 fn in_rex(mut row: CleanupRow) -> CleanupRow {
     if let Some(record) = row.inspected.as_mut() {
-        record.host = tsk_tui::domain::AgentHost::Rex;
+        record.host = sheeptsk_tui::domain::AgentHost::Rex;
         record.session = "session:s1".into();
     }
     row
@@ -663,7 +663,7 @@ fn the_marked_set_card_shows_where_each_task_stands_and_names_who_each_option_to
         ],
     );
     let said = body(&model, 110, 40);
-    assert!(!said.contains("/tmp/tsk-t7"), "no paths on the set's card");
+    assert!(!said.contains("/tmp/sheeptsk-t7"), "no paths on the set's card");
     assert!(bold_row(&model, 110, "m  squash"));
 
     let model = bulk(

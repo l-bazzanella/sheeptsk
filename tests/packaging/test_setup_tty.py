@@ -1,4 +1,4 @@
-"""Real CLI TTY gating, fake Herdr only. Opt in with TSK_TEST_BINARY after a build."""
+"""Real CLI TTY gating, fake Herdr only. Opt in with SHEEPTSK_TEST_BINARY after a build."""
 import errno
 import json
 import os
@@ -11,13 +11,13 @@ import time
 import unittest
 
 
-@unittest.skipUnless(os.name == "posix" and os.environ.get("TSK_TEST_BINARY"), "requires POSIX and TSK_TEST_BINARY")
+@unittest.skipUnless(os.name == "posix" and os.environ.get("SHEEPTSK_TEST_BINARY"), "requires POSIX and SHEEPTSK_TEST_BINARY")
 class SetupTtyTests(unittest.TestCase):
     def test_conflict_yes_no_and_piped_yes(self):
         import pty
-        binary = str(Path(os.environ["TSK_TEST_BINARY"]).resolve())
+        binary = str(Path(os.environ["SHEEPTSK_TEST_BINARY"]).resolve())
         for answer, piped in [(b"y\n", False), (b"n\n", False), (b"y\n", True)]:
-            with self.subTest(answer=answer, piped=piped), tempfile.TemporaryDirectory(prefix="tsk-tty-") as tmp:
+            with self.subTest(answer=answer, piped=piped), tempfile.TemporaryDirectory(prefix="sheeptsk-tty-") as tmp:
                 root = Path(tmp)
                 (root / "bin").mkdir()
                 (root / "config").mkdir()
@@ -33,12 +33,12 @@ registry = root / "registry"
 if args == ["--version"]:
     print("herdr 0.9.0")
 if args[:2] == ["plugin", "link"]:
-    registry.write_text(json.dumps({"result":{"plugins":[{"plugin_id":"herdr-tsk","plugin_root":args[2]}]}}))
+    registry.write_text(json.dumps({"result":{"plugins":[{"plugin_id":"herdr-sheeptsk","plugin_root":args[2]}]}}))
 if args[:2] == ["plugin", "list"]:
     print(registry.read_text() if registry.exists() else '{"result":{"plugins":[]}}')
 ''')
                 host.chmod(0o755)
-                environment = dict(os.environ, PATH=f"{root / 'bin'}:{os.environ['PATH']}", SETUP_FIXTURE=str(root), HERDR_CONFIG_PATH=str(config), HOME=str(root / "home"), XDG_CONFIG_HOME=str(root / "xdg"), XDG_STATE_HOME=str(root / "state"), HERDR_SOCKET_PATH=str(root / "absent.sock"), TSK_STATE_DIR=str(root / "tasks"))
+                environment = dict(os.environ, PATH=f"{root / 'bin'}:{os.environ['PATH']}", SETUP_FIXTURE=str(root), HERDR_CONFIG_PATH=str(config), HOME=str(root / "home"), XDG_CONFIG_HOME=str(root / "xdg"), XDG_STATE_HOME=str(root / "state"), HERDR_SOCKET_PATH=str(root / "absent.sock"), SHEEPTSK_STATE_DIR=str(root / "tasks"))
                 master, slave = pty.openpty()
                 process = None
                 transcript = b""
@@ -47,7 +47,7 @@ if args[:2] == ["plugin", "list"]:
                     os.close(slave)
                     slave = None
                     if piped:
-                        # tsk refuses a piped stdin without reading it and may already have
+                        # sheeptsk refuses a piped stdin without reading it and may already have
                         # exited; the flush on close then raises. The assertions below
                         # still prove the refusal.
                         try:
@@ -84,8 +84,8 @@ if args[:2] == ["plugin", "list"]:
                         self.assertEqual(code, 0, output)
                         updated = config.read_text()
                         self.assertEqual("new_tab" in updated, answer == b"n\n")
-                        self.assertEqual("herdr-tsk.open-board" in updated, answer == b"y\n")
-                        self.assertIn("herdr-tsk.quick-capture", updated)
+                        self.assertEqual("herdr-sheeptsk.open-board" in updated, answer == b"y\n")
+                        self.assertIn("herdr-sheeptsk.quick-capture", updated)
                         calls = [json.loads(line) for line in (root / "calls").read_text().splitlines()]
                         self.assertTrue(any(call[:2] == ["plugin", "link"] for call in calls))
                 finally:

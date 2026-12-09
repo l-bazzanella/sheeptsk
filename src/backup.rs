@@ -3,12 +3,12 @@
 //! A backup is the live `tsk.json` byte for byte, so it carries its own `format_version`,
 //! plus `config.toml`. Targets are the `[[backup]]` entries of `config.toml`. Saves and full
 //! board opens never wait on a backup: when a target is due they start a detached
-//! `tsk backup run` child and return. Each target's last success and last error live in
+//! `sheeptsk backup run` child and return. Each target's last success and last error live in
 //! `backup-status.json`.
 //!
 //! Layout, shared with the cross-machine sync that builds on it: a target holds
 //! `machines/<machine-id>/` (`<host>-<8 hex>`, or 32 hex for older ids) with `tsk.json`, `config.toml` (agent `env` values removed), and
-//! `machine.toml` (host name, tsk version), one commit per backup. The repository root is left
+//! `machine.toml` (host name, sheeptsk version), one commit per backup. The repository root is left
 //! free on purpose: the later sync (T253) puts its shared file there.
 
 use std::collections::BTreeMap;
@@ -36,7 +36,7 @@ const PENDING_LOCK_FILE: &str = "backup.pending.lock";
 const TRIGGER_FLAG_PREFIX: &str = "backup.trigger-";
 /// A detached probe writes what it found here (`backup.probe-<nonce>`) for the command waiting.
 const PROBE_FILE_PREFIX: &str = "backup.probe-";
-/// How long `tsk backup add` and `setup` wait for the detached probe.
+/// How long `sheeptsk backup add` and `setup` wait for the detached probe.
 const PROBE_WAIT: Duration = Duration::from_secs(5);
 /// This machine's id, generated once.
 const MACHINE_ID_FILE: &str = "machine-id";
@@ -270,7 +270,7 @@ fn parse_target(index: usize, table: &dyn TableLike) -> Result<Target, String> {
     Ok(target)
 }
 
-/// What `tsk backup add` did.
+/// What `sheeptsk backup add` did.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum AddOutcome {
     Added,
@@ -349,7 +349,7 @@ fn add_target_locked(
 }
 
 /// Remove the `[[backup]]` entry `selector` names: its URL or path as written or as
-/// `tsk backup list` shows it, or its number there. Its status is forgotten; backups
+/// `sheeptsk backup list` shows it, or its number there. Its status is forgotten; backups
 /// already pushed stay.
 pub fn remove_target(state_dir: &Path, selector: &str) -> Result<Target, String> {
     // Under the run lock: a run reads its targets and saves its status under it, so it never
@@ -378,7 +378,7 @@ fn remove_target_locked(state_dir: &Path, selector: &str) -> Result<Target, Stri
         .or(exact)
     {
         Some(index) => index,
-        // As `tsk backup list` shows it: two targets that differ only in credentials look
+        // As `sheeptsk backup list` shows it: two targets that differ only in credentials look
         // alike there, and removing either one silently would be a guess.
         None => {
             let shown: Vec<usize> = (0..targets.len())
@@ -389,7 +389,7 @@ fn remove_target_locked(state_dir: &Path, selector: &str) -> Result<Target, Stri
                 [] => return Err(format!("no backup target {}", shown_location(selector))),
                 _ => {
                     return Err(format!(
-                        "{} names {} targets; remove one by its number in tsk backup list, or its full URL",
+                        "{} names {} targets; remove one by its number in sheeptsk backup list, or its full URL",
                         shown_location(selector),
                         shown.len()
                     ))
@@ -511,7 +511,7 @@ fn save_status(state_dir: &Path, status: &StatusFile) -> io::Result<()> {
     result
 }
 
-/// Each target paired with its recorded status, for `tsk backup list`.
+/// Each target paired with its recorded status, for `sheeptsk backup list`.
 pub fn statuses(state_dir: &Path) -> Result<Vec<(Target, TargetStatus)>, String> {
     let targets = load_targets(state_dir)?;
     let status = load_status(state_dir);
@@ -545,7 +545,7 @@ pub fn failure_message(state_dir: &Path) -> Option<String> {
     targets.iter().find_map(|target| {
         let error = status.targets.get(&target.key())?.last_error.as_deref()?;
         Some(format!(
-            "backup failed: {} (tsk backup list)",
+            "backup failed: {} (sheeptsk backup list)",
             redacted(first_line(error))
         ))
     })
@@ -571,7 +571,7 @@ pub fn take_backup_nudge(state_dir: &Path, tasks: usize) -> Option<String> {
         }
         status.nudged = true;
         save_status(state_dir, &status)?;
-        Ok(Some("No backup yet: run tsk backup setup".to_string()))
+        Ok(Some("No backup yet: run sheeptsk backup setup".to_string()))
     })
     .ok()
     .flatten()
@@ -598,18 +598,18 @@ pub fn is_due(every: Every, trigger: Trigger, status: &TargetStatus, now: u64) -
 static BACKGROUND: AtomicBool = AtomicBool::new(false);
 
 /// Let saves and board opens start background backups. Only the binary turns this on, so
-/// in-process callers (tests, the library) never spawn a `tsk` child.
+/// in-process callers (tests, the library) never spawn a `sheeptsk` child.
 pub fn enable_background_backups() {
     BACKGROUND.store(true, Ordering::SeqCst);
 }
 
-/// After a durable save: start a detached `tsk backup run --on save` when a target is due.
+/// After a durable save: start a detached `sheeptsk backup run --on save` when a target is due.
 /// Never fails and never waits.
 pub(crate) fn after_save(state_dir: &Path) {
     start_background(state_dir, Trigger::Save);
 }
 
-/// On a full board open: start a detached `tsk backup run --on open` when a target is due.
+/// On a full board open: start a detached `sheeptsk backup run --on open` when a target is due.
 pub fn after_open(state_dir: &Path) {
     start_background(state_dir, Trigger::Open);
 }
@@ -657,13 +657,13 @@ pub fn any_due(state_dir: &Path, trigger: Trigger, now: u64) -> bool {
     })
 }
 
-/// Start `tsk backup run --on <trigger>` detached: no stdio, its own process group, no
+/// Start `sheeptsk backup run --on <trigger>` detached: no stdio, its own process group, no
 /// console window. A thread reaps it so a long-lived board leaves no zombies.
 fn spawn_run(state_dir: &Path, trigger: Trigger) -> io::Result<()> {
     spawn_detached(state_dir, &["--on", trigger.word()])
 }
 
-/// Start `tsk backup run <args>` the way the board does: detached, without stdio.
+/// Start `sheeptsk backup run <args>` the way the board does: detached, without stdio.
 fn spawn_detached(state_dir: &Path, args: &[&str]) -> io::Result<()> {
     let executable = std::env::current_exe()?;
     let mut command = Command::new(executable);
@@ -697,7 +697,7 @@ fn spawn_detached(state_dir: &Path, args: &[&str]) -> io::Result<()> {
 /// What a detached probe of a target found.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Probe {
-    /// A detached `tsk backup run`, as the board starts one, reached the target.
+    /// A detached `sheeptsk backup run`, as the board starts one, reached the target.
     Reached,
     /// It could not; the string is git's reason.
     Failed(String),
@@ -706,7 +706,7 @@ pub enum Probe {
 }
 
 /// Check that a background run can reach the target at `index` of `[[backup]]`: start a
-/// detached `tsk backup run --probe` (no terminal, no stdin, its own process group, exactly
+/// detached `sheeptsk backup run --probe` (no terminal, no stdin, its own process group, exactly
 /// as a save starts one) and wait up to [`PROBE_WAIT`] for what it found. A foreground push
 /// can succeed where this fails, for example when git needs a passphrase prompt.
 pub fn probe_detached(state_dir: &Path, index: usize) -> Probe {
@@ -799,11 +799,11 @@ pub fn run_probe(state_dir: &Path, spec: &str) -> Result<(), String> {
 /// Which targets a run backs up.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum RunMode {
-    /// Every target, now (`tsk backup now`).
+    /// Every target, now (`sheeptsk backup now`).
     Now,
     /// Only due targets whose copy is out of date (the background run).
     Due(Trigger),
-    /// The one target at this index of `[[backup]]`, now (`tsk backup add` tests it).
+    /// The one target at this index of `[[backup]]`, now (`sheeptsk backup add` tests it).
     One(usize),
 }
 
@@ -859,7 +859,7 @@ pub fn run(state_dir: &Path, mode: RunMode, now: SystemTime) -> Result<Vec<Targe
     run_lock.lock().map_err(|e| e.to_string())?;
     let _run = LockGuard(run_lock);
     drop(_pending);
-    // Read under the lock: `tsk backup remove` rewrites config.toml under it, so a run that
+    // Read under the lock: `sheeptsk backup remove` rewrites config.toml under it, so a run that
     // waited never pushes to a target removed meanwhile.
     let targets = select(load_targets(state_dir)?);
     if targets.is_empty() {
@@ -891,7 +891,7 @@ pub fn run(state_dir: &Path, mode: RunMode, now: SystemTime) -> Result<Vec<Targe
                     .map(|target| (target, Ok(RunOutcome::NoStore)))
                     .collect());
             }
-            // Recorded like a backup's result, so `tsk backup list` and the board show a
+            // Recorded like a backup's result, so `sheeptsk backup list` and the board show a
             // target that cannot be reached.
             let mut status = load_status(state_dir);
             let now_secs = unix_secs(now);
@@ -930,7 +930,7 @@ pub fn run(state_dir: &Path, mode: RunMode, now: SystemTime) -> Result<Vec<Targe
         store: &bytes,
         config: config.as_deref().map(str::as_bytes),
         machine_toml: format!(
-            "# Written by tsk backup: which machine these files come from.\nhostname = {:?}\ntsk_version = {:?}\n",
+            "# Written by sheeptsk backup: which machine these files come from.\nhostname = {:?}\nsheeptsk_version = {:?}\n",
             machine.hostname,
             env!("CARGO_PKG_VERSION")
         ),
@@ -1008,7 +1008,7 @@ struct Payload<'a> {
     summary: Summary,
 }
 
-/// What a commit message records about its backup, so `tsk restore` lists versions from one
+/// What a commit message records about its backup, so `sheeptsk restore` lists versions from one
 /// `git log` without reading each file.
 struct Summary {
     tasks: Option<usize>,
@@ -1069,7 +1069,7 @@ pub fn sanitized_config(content: &str) -> Option<String> {
         }
     }
     Some(format!(
-        "# Backed up by tsk. Values under [agent.<name>.env] and credentials in backup URLs\n# are never pushed: env values read \"{ENV_PLACEHOLDER}\" here. Fill them in by\n# hand after copying a profile over.\n{document}"
+        "# Backed up by sheeptsk. Values under [agent.<name>.env] and credentials in backup URLs\n# are never pushed: env values read \"{ENV_PLACEHOLDER}\" here. Fill them in by\n# hand after copying a profile over.\n{document}"
     ))
 }
 
@@ -1083,7 +1083,7 @@ pub fn without_credentials(url: &str) -> Option<String> {
     Some(format!("{scheme}://{kept}{host}"))
 }
 
-/// `url` as tsk prints it: the credentials [`without_credentials`] removes read `***`
+/// `url` as sheeptsk prints it: the credentials [`without_credentials`] removes read `***`
 /// (`https://***@host/…`, `ssh://git:***@host/…`). Anything else is shown as written.
 pub fn shown_location(url: &str) -> String {
     match credentials(url) {
@@ -1116,7 +1116,7 @@ pub fn redacted(text: &str) -> String {
     out
 }
 
-/// `error`, from a git call on `target`, as tsk records and prints it: [`redacted`], and
+/// `error`, from a git call on `target`, as sheeptsk records and prints it: [`redacted`], and
 /// with the target's credentials gone even where git quotes them outside a URL
 /// (`unable to look up me:token@host`).
 fn target_error(target: &Target, error: String) -> String {
@@ -1233,7 +1233,7 @@ fn backup_to_git(
                 &clone.dir,
                 &[
                     "-c",
-                    &format!("user.email=tsk@{}", machine.hostname),
+                    &format!("user.email=sheeptsk@{}", machine.hostname),
                     "commit",
                     "--quiet",
                     "--no-verify",
@@ -1295,7 +1295,7 @@ fn backup_to_git(
 }
 
 /// Let git repack the target's clone if it wants to (`gc --auto` with git's own threshold).
-/// Only foreground runs (`tsk backup`, `add`, `setup`) call this, where the user is already
+/// Only foreground runs (`sheeptsk backup`, `add`, `setup`) call this, where the user is already
 /// waiting; a failure only leaves loose objects for the next one.
 fn tidy_clone(state_dir: &Path, target: &Target) {
     let dir = repos_dir(state_dir).join(target.id());
@@ -1304,10 +1304,10 @@ fn tidy_clone(state_dir: &Path, target: &Target) {
     }
 }
 
-/// A backup commit's message: a readable subject, then `key: value` lines `tsk restore` reads.
+/// A backup commit's message: a readable subject, then `key: value` lines `sheeptsk restore` reads.
 fn commit_message(machine: &Machine, summary: &Summary, now: SystemTime) -> String {
     let mut message = format!(
-        "tsk backup from {} at {}\n\nmachine: {}\nhostname: {}\ntsk: {}\n",
+        "sheeptsk backup from {} at {}\n\nmachine: {}\nhostname: {}\nsheeptsk: {}\n",
         machine.hostname,
         human_time(unix_secs(now)),
         machine.id,
@@ -1357,7 +1357,7 @@ fn write_in_clone(clone: &Path, relative: &str, bytes: &[u8]) -> Result<(), Stri
             Err(error) => return Err(error.to_string()),
         }
     }
-    let tmp = path.with_file_name(format!(".tsk-backup.tmp.{}", std::process::id()));
+    let tmp = path.with_file_name(format!(".sheeptsk-backup.tmp.{}", std::process::id()));
     let _ = fs::remove_file(&tmp);
     let result = (|| -> io::Result<()> {
         let mut file = fs::OpenOptions::new()
@@ -1492,8 +1492,8 @@ fn git_command(dir: &Path) -> Command {
     command.arg("-C").arg(dir);
     for setting in [
         "core.symlinks=false".to_string(),
-        "user.name=tsk".to_string(),
-        "user.email=tsk@localhost".to_string(),
+        "user.name=sheeptsk".to_string(),
+        "user.email=sheeptsk@localhost".to_string(),
         "commit.gpgsign=false".to_string(),
         "tag.gpgsign=false".to_string(),
         format!("core.hooksPath={}", hooks.display()),
@@ -1526,7 +1526,7 @@ fn git_command(dir: &Path) -> Command {
 /// A shell credential helper that answers only for the target's host, with the user name and
 /// password [`remote_command`] puts in its environment. It holds no secret itself: git's
 /// command line is visible to every local user, its environment is not.
-const CREDENTIAL_HELPER: &str = "!f() { test \"$1\" = get || return 0; h=; while IFS= read -r l; do case $l in host=*) h=${l#host=};; esac; done; if test \"$h\" = \"$TSK_BACKUP_HOST\"; then printf 'username=%s\\npassword=%s\\n' \"$TSK_BACKUP_USERNAME\" \"$TSK_BACKUP_PASSWORD\"; fi; }; f";
+const CREDENTIAL_HELPER: &str = "!f() { test \"$1\" = get || return 0; h=; while IFS= read -r l; do case $l in host=*) h=${l#host=};; esac; done; if test \"$h\" = \"$SHEEPTSK_BACKUP_HOST\"; then printf 'username=%s\\npassword=%s\\n' \"$SHEEPTSK_BACKUP_USERNAME\" \"$SHEEPTSK_BACKUP_PASSWORD\"; fi; }; f";
 
 /// How git reaches a target: its URL without credentials, and the login the URL held.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -1619,9 +1619,9 @@ fn remote_command(dir: &Path, remote: &Remote) -> Command {
             .args(["-c", "credential.helper="])
             .arg("-c")
             .arg(format!("credential.helper={CREDENTIAL_HELPER}"))
-            .env("TSK_BACKUP_HOST", &login.host)
-            .env("TSK_BACKUP_USERNAME", &login.username)
-            .env("TSK_BACKUP_PASSWORD", &login.password);
+            .env("SHEEPTSK_BACKUP_HOST", &login.host)
+            .env("SHEEPTSK_BACKUP_USERNAME", &login.username)
+            .env("SHEEPTSK_BACKUP_PASSWORD", &login.password);
     }
     command
 }
@@ -1699,7 +1699,7 @@ fn git_failure(verb: &str, output: &std::process::Output) -> String {
 /// One restorable copy.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Version {
-    /// Short id `tsk restore <id>` takes.
+    /// Short id `sheeptsk restore <id>` takes.
     pub id: String,
     /// Unix seconds the copy was made.
     pub at: u64,
@@ -1855,11 +1855,11 @@ pub fn version_config(version: &Version) -> Option<String> {
         .map(|_| format!("git -C \"{}\" show {spec}", dir.display()))
 }
 
-/// What a repository holds, for `tsk backup setup` deciding whether to reuse it.
+/// What a repository holds, for `sheeptsk backup setup` deciding whether to reuse it.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum RepoContents {
     Empty,
-    /// It has `machines/`: backups from tsk.
+    /// It has `machines/`: backups from sheeptsk.
     Backups,
     /// Anything else: someone else's repository.
     Other,
@@ -1991,7 +1991,7 @@ fn new_machine_id(host: &str) -> String {
     format!("{label}-{}", &random[..8])
 }
 
-/// The shape of a machine id, and so of every `machines/<id>/` directory tsk lists: anything
+/// The shape of a machine id, and so of every `machines/<id>/` directory sheeptsk lists: anything
 /// else in a shared repository is skipped, since its name ends up in a printed command.
 /// Lowercase letters and digits with single interior hyphens, which both id forms satisfy.
 fn is_machine_id(id: &str) -> bool {
@@ -2072,7 +2072,7 @@ fn with_run_lock<T>(
     wait: bool,
     body: impl FnOnce() -> io::Result<T>,
 ) -> io::Result<T> {
-    // A new machine's first `tsk backup setup` may come before any store exists.
+    // A new machine's first `sheeptsk backup setup` may come before any store exists.
     fsperm::ensure_private_dir(state_dir)?;
     let file = open_lock(state_dir, RUN_LOCK_FILE)?;
     if wait {
@@ -2153,7 +2153,7 @@ mod tests {
     impl TempDir {
         fn new(label: &str) -> Self {
             let dir = std::env::temp_dir().join(format!(
-                "tsk-backup-{label}-{}-{}-{}",
+                "sheeptsk-backup-{label}-{}-{}-{}",
                 std::process::id(),
                 now_nanos(),
                 SEQ.fetch_add(1, Ordering::Relaxed)
@@ -2306,11 +2306,11 @@ mod tests {
 command = ["claude"]
 
 [[backup]]
-url = "git@github.com:me/tsk-backup.git"
+url = "git@github.com:me/sheeptsk-backup.git"
 
 [[backup]]
 kind = "git"
-url = "/srv/tsk.git"
+url = "/srv/sheeptsk.git"
 every = "daily"
 "#,
         )
@@ -2591,7 +2591,7 @@ every = "daily"
             format!("machine: {machine}"),
             "tasks: 1".to_string(),
             format!("format: {}", crate::domain::STORE_FORMAT_VERSION),
-            format!("tsk: {}", env!("CARGO_PKG_VERSION")),
+            format!("sheeptsk: {}", env!("CARGO_PKG_VERSION")),
         ] {
             assert!(message.contains(&line), "{line} in {message}");
         }
@@ -2743,7 +2743,7 @@ every = "daily"
             std::thread::sleep(Duration::from_millis(10));
         }
         std::thread::sleep(Duration::from_millis(300));
-        // Meanwhile the user removes the target (as `tsk backup remove` writes it).
+        // Meanwhile the user removes the target (as `sheeptsk backup remove` writes it).
         fs::write(state.join("config.toml"), "").expect("config");
         running.unlock().expect("release");
         let results = waiter.join().expect("waiter").expect("run");
@@ -2818,7 +2818,7 @@ every = "daily"
         git_in(&work, &["add", "-A"]);
         git_in(
             &work,
-            &["commit", "--quiet", "-m", "tsk backup\n\nhostname: evil"],
+            &["commit", "--quiet", "-m", "sheeptsk backup\n\nhostname: evil"],
         );
         git_in(&work, &["push", "--quiet", "origin", "HEAD"]);
         let (versions, failures) = list_versions(&state, true).expect("list");
@@ -2847,7 +2847,7 @@ every = "daily"
         fs::create_dir_all(&folder).expect("dir");
         fs::write(folder.join("tsk.json"), "{\"tasks\":[]}").expect("file");
         git_in(&work, &["add", "-A"]);
-        git_in(&work, &["commit", "--quiet", "-m", "tsk backup"]);
+        git_in(&work, &["commit", "--quiet", "-m", "sheeptsk backup"]);
         git_in(&work, &["push", "--quiet", "origin", "HEAD"]);
         let (versions, failures) = list_versions(&state, true).expect("list");
         assert!(failures.is_empty(), "{failures:?}");
@@ -3108,7 +3108,7 @@ every = "daily"
         for plain in [
             "ssh://git@host/a.git",
             "git@github.com:me/b.git",
-            "/srv/tsk.git",
+            "/srv/sheeptsk.git",
             "https://github.com/a@b.git",
         ] {
             assert_eq!(shown_location(plain), plain);
@@ -3176,7 +3176,7 @@ every = "daily"
         let state = TempDir::new("nudge");
         assert_eq!(take_backup_nudge(&state.0, NUDGE_AFTER_TASKS - 1), None);
         let message = take_backup_nudge(&state.0, NUDGE_AFTER_TASKS).expect("shown");
-        assert!(message.contains("tsk backup setup"), "{message}");
+        assert!(message.contains("sheeptsk backup setup"), "{message}");
         assert_eq!(take_backup_nudge(&state.0, 50), None, "only once ever");
 
         let root = TempDir::new("nudge-configured");
@@ -3253,11 +3253,11 @@ every = "daily"
         );
         assert_eq!(plain_path(r"\\?\D:"), r"D:");
         assert_eq!(
-            plain_path(r"\\?\UNC\server\share\tsk"),
-            r"\\server\share\tsk"
+            plain_path(r"\\?\UNC\server\share\sheeptsk"),
+            r"\\server\share\sheeptsk"
         );
         for unchanged in [
-            r"\\?\Volume{0a1b}\tsk",
+            r"\\?\Volume{0a1b}\sheeptsk",
             r"\\?\C:relative",
             r"C:\Users\me",
             r"\\server\share",
@@ -3311,7 +3311,7 @@ every = "daily"
             "{pushed}"
         );
         assert!(pushed.contains(ENV_PLACEHOLDER), "{pushed}");
-        assert!(pushed.starts_with("# Backed up by tsk."), "{pushed}");
+        assert!(pushed.starts_with("# Backed up by sheeptsk."), "{pushed}");
         let parsed = crate::agents::AgentProfiles::parse_for_tests(&pushed);
         assert!(parsed, "the pushed file still parses as profiles");
         assert_eq!(

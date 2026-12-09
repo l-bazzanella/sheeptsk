@@ -1,7 +1,7 @@
 //! Mouse text selection over the painted frame, and its clipboard bridge.
 //!
 //! The board captures the mouse (clicks peek rows, drags were dead weight), so
-//! native terminal selection is unavailable while tsk runs. This module gives that
+//! native terminal selection is unavailable while sheeptsk runs. This module gives that
 //! dead weight a job: a left-button drag marks a screen region, the frame's painted
 //! cells inside that region are the copied text ("copy what you see"), and release
 //! hands the text to the system clipboard through the OSC 52 escape sequence. No
@@ -350,7 +350,7 @@ pub fn frame_text_rows(buffer: &Buffer) -> Vec<String> {
 /// row from its start column onward, the last from the line start to its end
 /// column, interior rows whole); rows join with newlines. Only cells inside the
 /// painters' declared `copyable` rects are taken, so chrome never reaches the
-/// clipboard. Every line is trimmed on both ends: tsk paints rows with a chrome
+/// clipboard. Every line is trimmed on both ends: sheeptsk paints rows with a chrome
 /// gutter, and painted padding is never part of what a drag meant to copy. Empty
 /// rows drop entirely. `None` when the region covers no copyable text at all.
 pub fn selection_text(

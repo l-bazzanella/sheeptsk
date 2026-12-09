@@ -6,7 +6,7 @@ use crate::store::TaskStore;
 
 pub const CATALOG_TOML: &str = include_str!("announcements/catalog.toml");
 pub const CATALOG_ID_PREFIX: &str = "announce.";
-pub const TITLE: &str = "What's new in tsk";
+pub const TITLE: &str = "What's new in sheeptsk";
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Announcement {
@@ -173,7 +173,7 @@ mod tests {
 
     fn temp_store(label: &str) -> TaskStore {
         let dir: PathBuf = std::env::temp_dir().join(format!(
-            "tsk-announcements-{label}-{}-{}",
+            "sheeptsk-announcements-{label}-{}-{}",
             std::process::id(),
             SEQ.fetch_add(1, Ordering::Relaxed)
         ));
@@ -214,7 +214,7 @@ mod tests {
             assert!(
                 entry
                     .notes
-                    .contains("Changelog: https://github.com/smarzban/tsk/"),
+                    .contains("Changelog: https://github.com/l-bazzanella/sheeptsk/"),
                 "{}",
                 entry.id
             );

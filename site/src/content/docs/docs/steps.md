@@ -26,7 +26,7 @@ Select a step with `Tab`, the arrows, or a click, then press `Enter` to check or
 | `✓` | Done |
 | `✗` | Marked for removal |
 
-The steps heading shows done and total. A started, blocked, or review task also shows the count in its [board row](/docs/board/#rows) and in `tsk list`.
+The steps heading shows done and total. A started, blocked, or review task also shows the count in its [board row](/docs/board/#rows) and in `sheeptsk list`.
 
 ## Rename
 
@@ -50,4 +50,4 @@ Select a step and press `alt+↑` or `alt+↓` to move it one place, or run **mo
 - New steps and moves save at once, even during a task edit. Cancelling the edit keeps them.
 - Each check, uncheck, new step, removal, or move is one `ctrl+u` [undo](/docs/board/#delete-and-undo).
 - The step changes saved by one task edit undo together, without its title or notes.
-- Agents and scripts change steps with [`tsk steps`](/docs/cli/#steps).
+- Agents and scripts change steps with [`sheeptsk steps`](/docs/cli/#steps).

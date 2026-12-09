@@ -307,7 +307,7 @@ pub fn run_plan(
                             item.i,
                             Some(item.title),
                             "project-archived",
-                            "project is archived: use --desk, -p, or tsk project unarchive",
+                            "project is archived: use --desk, -p, or sheeptsk project unarchive",
                         ));
                         continue;
                     }

@@ -8,11 +8,11 @@ this file names things.
 - **data command**: a verb that reads or writes the board: `add`, `list`, `status`, `edit`,
   `steps`, `reply`, `dispatch`, `clean`, `archive`, `unarchive`, `project`, `trash`,
   `backup`, `restore`. Takes `--state-dir` and follows the exit contract.
-- **add command**: `tsk add`, which creates tasks without opening a TUI.
-- **list command**: `tsk list`, which prints tasks without changing them.
-- **status command**: `tsk status`, which sets a task's human status. `start` is an alias
+- **add command**: `sheeptsk add`, which creates tasks without opening a TUI.
+- **list command**: `sheeptsk list`, which prints tasks without changing them.
+- **status command**: `sheeptsk status`, which sets a task's human status. `start` is an alias
   for `started`.
-- **edit command**: `tsk edit`, which changes a task's title, notes, assignee, thread, base,
+- **edit command**: `sheeptsk edit`, which changes a task's title, notes, assignee, thread, base,
   due date, or `after` list. It never changes scope.
 - **bulk add**: one `add` of many items. It reports each item and makes one durable write
   of the successes.
@@ -26,9 +26,9 @@ this file names things.
   error (read back before retrying). See `cli.md`, Exit contract.
 - **error code**: a stable token on a refusal, such as `empty-title` or `unknown-project`.
   Scripts match the code; the human text is not a contract.
-- **unknown-project**: the refusal when `add` names a project tsk cannot resolve: a bare
+- **unknown-project**: the refusal when `add` names a project sheeptsk cannot resolve: a bare
   name that matches no known project or several, or a path that is not an existing
-  absolute directory. `tsk project archive` and `unarchive` use it for a project with no
+  absolute directory. `sheeptsk project archive` and `unarchive` use it for a project with no
   tasks. Reads such as `list -p` stay permissive.
 - **persisted**: a later `list` against the same store returns the task.
 - **nothing persisted**: a later `list` against the same store shows no task from that
@@ -53,7 +53,7 @@ this file names things.
 - **project**: the directory a task belongs to, usually a Git repo root, named by its
   basename until it has a title.
 - **project title**: the name a project shows under instead of its basename, set with
-  `ctrl+e` on a project row or `tsk project title`. Unique across projects, ignoring case.
+  `ctrl+e` on a project row or `sheeptsk project title`. Unique across projects, ignoring case.
   `-p` and `!p` match a title before a basename; the full path stays in footers and JSON.
 - **thread**: an optional name grouping tasks in the same scope. Not an entity: no
   identity beyond the name, no status, no lifecycle. It shows on the board while at least
@@ -73,7 +73,7 @@ this file names things.
   and who or what it waits on (you, a task, an agent, or something else). It closes when
   the task leaves `blocked`.
 - **reply**: an entry in a block's thread, from you or the agent. Unblocking sends the
-  unsent replies to the running agent; `tsk reply --send` sends one at once.
+  unsent replies to the running agent; `sheeptsk reply --send` sends one at once.
 - **review round**: what a task in `review` carries: what was done, checks, what is next,
   and who the review is on. Rounds are numbered from 1 and close as approved (done), sent
   back (started), or unresolved by any other route out of review.
@@ -82,7 +82,7 @@ this file names things.
 - **feedback**: a reply in a review round. A send-back sends the unsent feedback and the
   failed checks to the running agent.
 - **paper trail**: a task's history, newest first: who did what and when, including its
-  closed blocks and review rounds. Shown on the task page and by `tsk list T12`.
+  closed blocks and review rounds. Shown on the task page and by `sheeptsk list T12`.
 - **steps**: the flat ordered list of steps on one task, one level deep. Order changes only
   by an explicit insert (`steps add --before/--after`, `ctrl+a` below the step cursor) or a
   move.
@@ -115,7 +115,7 @@ this file names things.
 - **peek**: the dim preview under a row, opened below 110 columns by a click or `→`. It
   shows the notes, or a block's or review's summary, then a metadata footer, and replaces
   the live line while open.
-- **notice**: a seeded desk task with an `N` id: a starter task or a `What's new in tsk`
+- **notice**: a seeded desk task with an `N` id: a starter task or a `What's new in sheeptsk`
   release note. Human-only: the CLI never lists or addresses it.
 - **wide stage**: the slider position of a board 110 columns or wider: `0` full board, `A`
   split, `G` rail, `F` full task. Focus and layout follow it. Session-only; it survives
@@ -146,7 +146,7 @@ this file names things.
   on; distinct from soft-deleted.
 - **working lens**: any view meant for current work: the desk, a project board, the
   Projects view, a thread or assignee view, NEEDS YOU, IN MOTION, ON DECK, the rail, and
-  default `tsk list`. Hidden tasks and projects never show in one.
+  default `sheeptsk list`. Hidden tasks and projects never show in one.
 - **file**: the `ctrl+f` verb. On a task it toggles the archived flag, with an undo entry.
   In the project picker it archives the selected project, or unarchives it on the archived
   tab, with no undo entry. `ctrl+u` on an archived selection also unarchives.
@@ -172,7 +172,7 @@ this file names things.
 
 - **agent profile**: a named entry in `config.toml` that says how to launch one agent: an
   argv template with placeholders, an optional prompt template, and optional environment.
-  tsk knows nothing about any harness's flags.
+  sheeptsk knows nothing about any harness's flags.
 - **assignee**: the name a task may carry, shown as `@name`: an agent profile, the maintainer
   (`you`), or a person. It never changes status or triggers anything by itself.
 - **assignee kind**: whether an assignee is an agent or a person, stored on the task. Only an
@@ -186,8 +186,8 @@ this file names things.
   means unassigned. The name follows the name rule.
 - **unassigned**: carrying no assignee.
 - **dispatch**: what starting an assigned, never-dispatched task does (`ctrl+s`,
-  `tsk status T12 started`, `tsk dispatch`). It creates a worktree from the task's base,
-  launches the assignee's profile there in a Herdr workspace or a Rex tab (in the session tsk runs in), records the launch on the
+  `sheeptsk status T12 started`, `sheeptsk dispatch`). It creates a worktree from the task's base,
+  launches the assignee's profile there in a Herdr workspace or a Rex tab (in the session sheeptsk runs in), records the launch on the
   task, and sets `started`.
 - **start route**: how a start treats a task: plain for an unassigned task, a running agent,
   or the agent's own start; dispatch for an assigned task never dispatched; ask (board) or
@@ -202,9 +202,9 @@ this file names things.
   when the task is completed. It never removes uncommitted work or a branch it cannot
   confirm is merged, by Git ancestry or, through `gh`, a pull request merged at exactly the
   branch tip.
-- **merge (a task's PR)**: `m` on the cleanup card, or `--merge` on `tsk status T12 done`
-  and `tsk clean T12`. Merges the task's open pull request through `gh` with the merge
-  method, then completes and cleans up. tsk finds the pull request by branch name, stores
+- **merge (a task's PR)**: `m` on the cleanup card, or `--merge` on `sheeptsk status T12 done`
+  and `sheeptsk clean T12`. Merges the task's open pull request through `gh` with the merge
+  method, then completes and cleans up. sheeptsk finds the pull request by branch name, stores
   nothing about it, and never deletes remote branches.
 - **merge method**: `[merge] method` in `config.toml`: `merge`, `squash`, or `rebase`.
 
@@ -213,15 +213,15 @@ this file names things.
 - **soft-deleted**: a deleted task still in the store, so undo can bring it back. It moves
   to trash once undo can no longer restore it, or after seven days.
 - **backup**: a copy of the store and `config.toml` (secrets removed) committed to a git
-  repository set up with `tsk backup setup` or `tsk backup add`. `tsk restore` puts a
+  repository set up with `sheeptsk backup setup` or `sheeptsk backup add`. `sheeptsk restore` puts a
   version back.
 
 ## Docs
 
-- **guide**: the agent workflow doc, `skills/tsk-cli/SKILL.md`, printed by `tsk guide` and
+- **guide**: the agent workflow doc, `skills/sheeptsk-cli/SKILL.md`, printed by `sheeptsk guide` and
   published at `/docs/agents/`.
 - **twin**: the Markdown version of a docs page, at `/docs/<slug>.md`.
-- **bootstrap prompt**: the short text a person pastes to an agent to start it on tsk
-  (`Use tsk for my task board. Run tsk guide and follow it; …`).
-- **definition sentence**: `tsk is a terminal task board for you and your agents: one
+- **bootstrap prompt**: the short text a person pastes to an agent to start it on sheeptsk
+  (`Use sheeptsk for my task board. Run sheeptsk guide and follow it; …`).
+- **definition sentence**: `sheeptsk is a terminal task board for you and your agents: one
   shared queue, a TUI for you, a CLI for them.`

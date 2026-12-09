@@ -13,23 +13,23 @@ use ratatui::backend::TestBackend;
 use ratatui::layout::{Position, Rect};
 use ratatui::Terminal;
 
-use tsk_tui::app::{drag_content_area, tick_drag_autoscroll};
-use tsk_tui::domain::{DomainState, HumanStatus, ProvenanceOrigin, TaskScope};
-use tsk_tui::ui::board::{
+use sheeptsk_tui::app::{drag_content_area, tick_drag_autoscroll};
+use sheeptsk_tui::domain::{DomainState, HumanStatus, ProvenanceOrigin, TaskScope};
+use sheeptsk_tui::ui::board::{
     apply_intent, board_hit_map, board_verb_items, draw_board, resolve_board_command,
     BoardInputMode, BoardModel, CleanupPrompt, CleanupRow, ProjectScopeOption,
 };
-use tsk_tui::ui::capture::CaptureField;
-use tsk_tui::ui::input::{
+use sheeptsk_tui::ui::capture::CaptureField;
+use sheeptsk_tui::ui::input::{
     map_board_form_key, map_capture_key_state, map_capture_paste_state, map_key, BoardIntent,
     CaptureIntent, PRIMARY_CAPTURE_ACTIONS,
 };
-use tsk_tui::ui::mouse::{
+use sheeptsk_tui::ui::mouse::{
     capture_layout, capture_mouse_paths_complete, left_click, map_board_mouse, map_capture_mouse,
     map_scrollbar_mouse, primary_capture_action_sample_mouse, scrollbar_intent_at, ScrollbarMouse,
 };
-use tsk_tui::ui::render::{QueueHit, QueueHitMap, QueueHitTarget};
-use tsk_tui::ui::text_select::{
+use sheeptsk_tui::ui::render::{QueueHit, QueueHitMap, QueueHitTarget};
+use sheeptsk_tui::ui::text_select::{
     self, AutoScrollDirection, DragAutoScrollState, DragSelectGesture, DragSelectPhase,
 };
 
@@ -286,7 +286,7 @@ fn projects_index_row_click_selects_and_a_double_click_opens_the_project() {
     apply_intent(
         &mut domain,
         &mut model,
-        BoardIntent::SelectNavTab(tsk_tui::ui::queue::NavTab::Desk),
+        BoardIntent::SelectNavTab(sheeptsk_tui::ui::queue::NavTab::Desk),
         None,
     )
     .expect("start from the desk");
@@ -298,7 +298,7 @@ fn projects_index_row_click_selects_and_a_double_click_opens_the_project() {
     apply_intent(
         &mut domain,
         &mut model,
-        BoardIntent::SelectNavTab(tsk_tui::ui::queue::NavTab::Projects),
+        BoardIntent::SelectNavTab(sheeptsk_tui::ui::queue::NavTab::Projects),
         None,
     )
     .expect("open projects index");
@@ -329,7 +329,7 @@ fn projects_index_row_click_selects_and_a_double_click_opens_the_project() {
     );
     assert_eq!(
         model.nav_tab(),
-        tsk_tui::ui::queue::NavTab::Projects,
+        sheeptsk_tui::ui::queue::NavTab::Projects,
         "the index stays open after a single click"
     );
     apply_intent(&mut domain, &mut model, intent, None).expect("apply second click");
@@ -871,14 +871,14 @@ fn click_and_wheel_match_keyboard_effects_for_each_control() {
         .find(|hit| {
             matches!(
                 hit.target,
-                QueueHitTarget::NavTab(tsk_tui::ui::queue::NavTab::ProjectBoard)
+                QueueHitTarget::NavTab(sheeptsk_tui::ui::queue::NavTab::ProjectBoard)
             )
         })
         .expect("slot-2 tab hit region");
     let mouse_intent = click(tab_hit, &model_mouse, &hits).expect("tab click intent");
     assert_eq!(
         mouse_intent,
-        BoardIntent::SelectNavTab(tsk_tui::ui::queue::NavTab::ProjectBoard),
+        BoardIntent::SelectNavTab(sheeptsk_tui::ui::queue::NavTab::ProjectBoard),
         "slot 2's click routes through the tab intent; the reducer opens the picker"
     );
     apply_intent(&mut domain_mouse, &mut model_mouse, mouse_intent, None).expect("mouse open");
@@ -902,7 +902,7 @@ fn click_and_wheel_match_keyboard_effects_for_each_control() {
         .project_options()
         .iter()
         .position(|option| {
-            *option == tsk_tui::ui::board::ProjectScopeOption::Project(PathBuf::from(OTHER_REPO))
+            *option == sheeptsk_tui::ui::board::ProjectScopeOption::Project(PathBuf::from(OTHER_REPO))
         })
         .expect("the other repo is an offered option");
     assert!(
@@ -1479,7 +1479,7 @@ fn click_a_task_row_selects_its_index_on_a_scrolled_list() {
     assert_eq!(model.detail_open(), Some(visible[last]));
 
     let hits = board_hit_map(STANDARD, &model);
-    let geo = tsk_tui::ui::tier::resolve(STANDARD.width, STANDARD.height);
+    let geo = sheeptsk_tui::ui::tier::resolve(STANDARD.width, STANDARD.height);
     assert!(
         hits.regions
             .iter()
@@ -2395,7 +2395,7 @@ fn the_board_bar_ends_commands_then_help_and_a_click_on_commands_opens_the_palet
     .expect("open the palette");
     assert_eq!(
         model.command_surface(),
-        tsk_tui::ui::board::CommandSurface::Palette
+        sheeptsk_tui::ui::board::CommandSurface::Palette
     );
 }
 
@@ -2532,7 +2532,7 @@ fn help_card_wheel_scrolls_and_the_offset_clamps_to_the_last_page() {
         apply_intent(&mut domain, &mut model, down.clone(), None).expect("scroll");
         let _ = board_hit_map(small, &model);
     }
-    let lines = tsk_tui::ui::input::help_card_lines();
+    let lines = sheeptsk_tui::ui::input::help_card_lines();
     assert!(
         model.help_scroll() > lines.len(),
         "wrapped screen rows, not source rows, define the compact scroll horizon: {}",
@@ -2848,7 +2848,7 @@ fn clicking_a_step_row_opens_its_inline_editor() {
 #[test]
 fn drag_selection_copies_painted_task_title_not_undeclared_chrome() {
     use ratatui::layout::Position;
-    use tsk_tui::ui::text_select::{selection_text, TextSelection};
+    use sheeptsk_tui::ui::text_select::{selection_text, TextSelection};
 
     let (_domain, mut model, _id) = board_with_task("copyable title text", HumanStatus::Ready);
     let hits = board_hit_map(STANDARD, &model);
@@ -2909,7 +2909,7 @@ fn drag_selection_copies_painted_task_title_not_undeclared_chrome() {
 #[test]
 fn peek_on_project_board_copy_excludes_pipe_gutter() {
     use ratatui::layout::Position;
-    use tsk_tui::ui::text_select::{selection_text, TextSelection};
+    use sheeptsk_tui::ui::text_select::{selection_text, TextSelection};
 
     let mut domain = DomainState::new();
     let notes = "Fixed. It wasn't a bug in the terminal-selection sense.";
@@ -3015,7 +3015,7 @@ fn peek_on_project_board_copy_excludes_pipe_gutter() {
 #[test]
 fn task_page_title_copy_excludes_glyph_and_status_word() {
     use ratatui::layout::Position;
-    use tsk_tui::ui::text_select::{selection_text, TextSelection};
+    use sheeptsk_tui::ui::text_select::{selection_text, TextSelection};
 
     let (mut domain, mut model, _id) = board_with_task("title only please", HumanStatus::Started);
     apply_intent(&mut domain, &mut model, BoardIntent::OpenTaskPage, None).expect("open page");
@@ -3067,7 +3067,7 @@ fn task_page_title_copy_excludes_glyph_and_status_word() {
 #[test]
 fn the_modal_cards_copyable_rects_exclude_its_own_border_and_footer() {
     use ratatui::layout::Position;
-    use tsk_tui::ui::text_select::{selection_text, TextSelection};
+    use sheeptsk_tui::ui::text_select::{selection_text, TextSelection};
 
     let (mut domain, mut model, _id) = board_with_task("modal card copyable", HumanStatus::Ready);
     apply_intent(&mut domain, &mut model, BoardIntent::OpenHelp, None).expect("open help");
@@ -3623,7 +3623,7 @@ fn archived_group_is_collapsed_on_a_fresh_model_and_a_double_click_on_the_header
         .expect("a header click maps to an intent");
     assert_eq!(
         intent,
-        BoardIntent::ClickHeader(tsk_tui::ui::queue::ARCHIVED_HEADER_ROW_ID)
+        BoardIntent::ClickHeader(sheeptsk_tui::ui::queue::ARCHIVED_HEADER_ROW_ID)
     );
     apply_intent(&mut domain, &mut model, intent.clone(), None).expect("select");
     assert!(model.archived_header_selected());
@@ -3670,19 +3670,19 @@ fn the_project_picker_tab_row_click_selects_the_tab() {
         .regions
         .iter()
         .find(|hit| {
-            matches!(hit.target, QueueHitTarget::PickerTab(t) if t == tsk_tui::ui::board::PickerTab::Archived)
+            matches!(hit.target, QueueHitTarget::PickerTab(t) if t == sheeptsk_tui::ui::board::PickerTab::Archived)
         })
         .expect("the picker paints tab hit regions");
     let intent = map_board_mouse(&model, &hits, left_click(tab_hit.area.x, tab_hit.area.y))
         .expect("a tab click maps to an intent");
     assert_eq!(
         intent,
-        BoardIntent::SelectPickerTab(tsk_tui::ui::board::PickerTab::Archived)
+        BoardIntent::SelectPickerTab(sheeptsk_tui::ui::board::PickerTab::Archived)
     );
     apply_intent(&mut domain, &mut model, intent, None).expect("switch via click");
     assert_eq!(
         model.picker_tab(),
-        Some(tsk_tui::ui::board::PickerTab::Archived),
+        Some(sheeptsk_tui::ui::board::PickerTab::Archived),
         "the click switched to the archived tab"
     );
 }
@@ -3850,7 +3850,7 @@ fn popup_step_draft_scrollbar_and_refused_field_click_preserve_editor() {
 #[test]
 fn popup_click_uses_scrolled_wrapped_unicode_cells() {
     let (mut domain, mut model) = deck_of(1);
-    let snapshot = tsk_tui::context::InvocationSnapshot {
+    let snapshot = sheeptsk_tui::context::InvocationSnapshot {
         default_scope: TaskScope::Global,
         this_repo: None,
         title_prefill: None,
@@ -3959,8 +3959,8 @@ fn cleanup_card(model: &mut BoardModel, id: uuid::Uuid, dirty: bool) {
         inspected: None,
         number: 1,
         task_id: id,
-        worktree: "/tmp/tsk-mouse-cleanup".into(),
-        branch: "tsk/t1-mouse".into(),
+        worktree: "/tmp/sheeptsk-mouse-cleanup".into(),
+        branch: "sheeptsk/t1-mouse".into(),
         base: "origin/main".into(),
         dirty,
         dirty_files: Vec::new(),

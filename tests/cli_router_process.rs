@@ -5,8 +5,8 @@ use std::sync::atomic::{AtomicU64, Ordering};
 use std::thread;
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
-use tsk_tui::domain::{DomainState, ProvenanceOrigin, TaskScope};
-use tsk_tui::store::TaskStore;
+use sheeptsk_tui::domain::{DomainState, ProvenanceOrigin, TaskScope};
+use sheeptsk_tui::store::TaskStore;
 
 #[cfg(unix)]
 #[path = "support/spawn.rs"]
@@ -15,7 +15,7 @@ mod spawn;
 static TEMP_SEQ: AtomicU64 = AtomicU64::new(0);
 
 fn binary() -> String {
-    std::env::var("CARGO_BIN_EXE_tsk").expect("Cargo must provide the tsk binary path")
+    std::env::var("CARGO_BIN_EXE_sheeptsk").expect("Cargo must provide the sheeptsk binary path")
 }
 
 fn temp_state_dir(label: &str) -> PathBuf {
@@ -24,7 +24,7 @@ fn temp_state_dir(label: &str) -> PathBuf {
         .expect("clock after epoch")
         .as_nanos();
     let seq = TEMP_SEQ.fetch_add(1, Ordering::Relaxed);
-    let dir = std::env::temp_dir().join(format!("tsk-process-{label}-{nanos}-{seq}"));
+    let dir = std::env::temp_dir().join(format!("sheeptsk-process-{label}-{nanos}-{seq}"));
     std::fs::create_dir_all(&dir).expect("create state directory");
     dir
 }
@@ -74,8 +74,8 @@ fn top_level_help_names_subcommands_and_their_help() {
     assert!(stdout.contains("archive") && stdout.contains("unarchive"));
     assert!(stdout.contains("help [<command>]"));
     assert!(stdout.contains("--version"));
-    assert!(stdout.contains("tsk help <command>"));
-    assert!(stdout.contains("tsk <command> --help"));
+    assert!(stdout.contains("sheeptsk help <command>"));
+    assert!(stdout.contains("sheeptsk <command> --help"));
 }
 
 #[test]
@@ -94,7 +94,7 @@ fn update_help_explains_installer_and_homebrew_behavior_without_updating() {
     assert_eq!(output.status.code(), Some(0));
     assert!(output.stderr.is_empty());
     let stdout = String::from_utf8(output.stdout).expect("UTF-8 help");
-    assert!(stdout.contains("usage: tsk update"));
+    assert!(stdout.contains("usage: sheeptsk update"));
     assert!(stdout.contains("Homebrew"));
     assert!(stdout.contains("installer"));
 }
@@ -103,10 +103,10 @@ fn update_help_explains_installer_and_homebrew_behavior_without_updating() {
 #[test]
 fn update_directs_a_homebrew_binary_to_brew_without_a_path_lookup() {
     let dir = temp_state_dir("update-homebrew");
-    let executable = dir.join("Cellar/tsk/0.7.0/bin/tsk");
+    let executable = dir.join("Cellar/sheeptsk/0.7.0/bin/sheeptsk");
     std::fs::create_dir_all(executable.parent().expect("Homebrew binary parent"))
         .expect("create Homebrew test directory");
-    std::fs::copy(binary(), &executable).expect("copy tsk into Homebrew Cellar");
+    std::fs::copy(binary(), &executable).expect("copy sheeptsk into Homebrew Cellar");
     {
         use std::os::unix::fs::PermissionsExt;
         std::fs::set_permissions(&executable, std::fs::Permissions::from_mode(0o755))
@@ -128,7 +128,7 @@ fn update_directs_a_homebrew_binary_to_brew_without_a_path_lookup() {
     assert!(output.stderr.is_empty());
     assert_eq!(
         String::from_utf8(output.stdout).expect("UTF-8 guidance"),
-        "tsk was installed with Homebrew. Run:\n  brew update && brew upgrade tsk\n"
+        "sheeptsk was installed with Homebrew. Run:\n  brew update && brew upgrade sheeptsk\n"
     );
     let _ = std::fs::remove_dir_all(dir);
 }
@@ -155,7 +155,7 @@ fn top_level_help_lists_guide_and_ends_with_agent_footer() {
     );
     let trimmed = stdout.trim_end();
     assert!(
-        trimmed.ends_with("Agents: run `tsk guide`, or read https://gettsk.sh/docs/agents.md"),
+        trimmed.ends_with("Agents: run `sheeptsk guide`, or read https://gettsk.sh/docs/agents.md"),
         "help must end with the agent footer, got {trimmed:?}"
     );
 }
@@ -244,7 +244,7 @@ fn unknown_positional_exits_2_without_opening_the_board() {
         .stdout(Stdio::null())
         .stderr(Stdio::null())
         .spawn()
-        .expect("spawn tsk foo");
+        .expect("spawn sheeptsk foo");
     let deadline = Instant::now() + TUI_CEILING;
     let status = loop {
         if let Some(status) = child.try_wait().expect("poll child process") {
@@ -270,14 +270,14 @@ fn windows_uses_localappdata_without_home_or_userprofile() {
         .args(["list", "--all"])
         .env_remove("HOME")
         .env_remove("USERPROFILE")
-        .env_remove("TSK_STATE_DIR")
+        .env_remove("SHEEPTSK_STATE_DIR")
         .env("LOCALAPPDATA", &local)
         .output()
-        .expect("run tsk with LOCALAPPDATA only");
+        .expect("run sheeptsk with LOCALAPPDATA only");
     assert!(output.status.success(), "{output:?}");
     assert!(
-        local.join("tsk").join("tsk.json.lock").exists(),
-        "the default Windows store must live under %LOCALAPPDATA%\\tsk"
+        local.join("sheeptsk").join("tsk.json.lock").exists(),
+        "the default Windows store must live under %LOCALAPPDATA%\\sheeptsk"
     );
     let _ = std::fs::remove_dir_all(root);
 }
@@ -291,10 +291,10 @@ fn windows_falls_back_to_userprofile_without_localappdata() {
         .args(["list", "--all"])
         .env_remove("HOME")
         .env_remove("LOCALAPPDATA")
-        .env_remove("TSK_STATE_DIR")
+        .env_remove("SHEEPTSK_STATE_DIR")
         .env("USERPROFILE", &profile)
         .output()
-        .expect("run tsk with USERPROFILE only");
+        .expect("run sheeptsk with USERPROFILE only");
     assert!(output.status.success(), "{output:?}");
     assert!(profile.join(".tsk").join("tsk.json.lock").exists());
     let _ = std::fs::remove_dir_all(root);
@@ -307,15 +307,15 @@ fn a_missing_home_refuses_instead_of_creating_a_board_in_the_working_directory()
         .args(["list"])
         .current_dir(&cwd)
         .env_remove("HOME")
-        .env_remove("TSK_STATE_DIR")
+        .env_remove("SHEEPTSK_STATE_DIR")
         .env_remove("USERPROFILE")
         .env_remove("LOCALAPPDATA")
         .output()
-        .expect("run tsk without HOME");
+        .expect("run sheeptsk without HOME");
     assert_eq!(output.status.code(), Some(1), "{output:?}");
     let stderr = String::from_utf8_lossy(&output.stderr);
     assert!(stderr.contains("not set"), "{stderr}");
-    assert!(stderr.contains("TSK_STATE_DIR"), "{stderr}");
+    assert!(stderr.contains("SHEEPTSK_STATE_DIR"), "{stderr}");
     assert!(
         !cwd.join(".tsk-state").exists(),
         "no cwd-relative store may appear"
@@ -326,11 +326,11 @@ fn a_missing_home_refuses_instead_of_creating_a_board_in_the_working_directory()
         .args(["list"])
         .current_dir(&cwd)
         .env("HOME", "")
-        .env_remove("TSK_STATE_DIR")
+        .env_remove("SHEEPTSK_STATE_DIR")
         .env_remove("USERPROFILE")
         .env_remove("LOCALAPPDATA")
         .output()
-        .expect("run tsk with empty HOME");
+        .expect("run sheeptsk with empty HOME");
     assert_eq!(output.status.code(), Some(1), "{output:?}");
 
     // `--state-dir` on the verb is enough too.
@@ -340,11 +340,11 @@ fn a_missing_home_refuses_instead_of_creating_a_board_in_the_working_directory()
         .arg(&explicit)
         .current_dir(&cwd)
         .env_remove("HOME")
-        .env_remove("TSK_STATE_DIR")
+        .env_remove("SHEEPTSK_STATE_DIR")
         .env_remove("USERPROFILE")
         .env_remove("LOCALAPPDATA")
         .output()
-        .expect("run tsk with --state-dir only");
+        .expect("run sheeptsk with --state-dir only");
     assert_eq!(output.status.code(), Some(0), "{output:?}");
 
     // The equals spelling counts too.
@@ -353,11 +353,11 @@ fn a_missing_home_refuses_instead_of_creating_a_board_in_the_working_directory()
         .arg(format!("--state-dir={}", explicit.display()))
         .current_dir(&cwd)
         .env_remove("HOME")
-        .env_remove("TSK_STATE_DIR")
+        .env_remove("SHEEPTSK_STATE_DIR")
         .env_remove("USERPROFILE")
         .env_remove("LOCALAPPDATA")
         .output()
-        .expect("run tsk with --state-dir= only");
+        .expect("run sheeptsk with --state-dir= only");
     assert_eq!(output.status.code(), Some(0), "{output:?}");
     let _ = std::fs::remove_dir_all(&explicit);
 
@@ -368,16 +368,16 @@ fn a_missing_home_refuses_instead_of_creating_a_board_in_the_working_directory()
             .args(&args)
             .current_dir(&cwd)
             .env_remove("HOME")
-            .env_remove("TSK_STATE_DIR")
+            .env_remove("SHEEPTSK_STATE_DIR")
             .env_remove("USERPROFILE")
             .env_remove("LOCALAPPDATA")
             .stdin(Stdio::piped())
             .stdout(Stdio::piped())
             .stderr(Stdio::piped())
             .spawn()
-            .expect("spawn tsk without HOME");
+            .expect("spawn sheeptsk without HOME");
         drop(child.stdin.take());
-        let output = wait_with_output_before_deadline(child, &format!("tsk {args:?} without HOME"));
+        let output = wait_with_output_before_deadline(child, &format!("sheeptsk {args:?} without HOME"));
         assert_eq!(output.status.code(), Some(1), "{args:?}: {output:?}");
         let stderr = String::from_utf8_lossy(&output.stderr);
         assert!(stderr.contains("not set"), "{args:?}: {stderr}");
@@ -387,16 +387,16 @@ fn a_missing_home_refuses_instead_of_creating_a_board_in_the_working_directory()
         );
     }
 
-    // So is `tsk setup herdr --help`, which never opens the store.
+    // So is `sheeptsk setup herdr --help`, which never opens the store.
     let output = Command::new(binary())
         .args(["setup", "herdr", "--help"])
         .current_dir(&cwd)
         .env_remove("HOME")
-        .env_remove("TSK_STATE_DIR")
+        .env_remove("SHEEPTSK_STATE_DIR")
         .env_remove("USERPROFILE")
         .env_remove("LOCALAPPDATA")
         .output()
-        .expect("run tsk setup without HOME");
+        .expect("run sheeptsk setup without HOME");
     assert_eq!(output.status.code(), Some(0), "{output:?}");
 
     // The override alone is enough.
@@ -405,16 +405,16 @@ fn a_missing_home_refuses_instead_of_creating_a_board_in_the_working_directory()
         .args(["list", "--all"])
         .current_dir(&cwd)
         .env_remove("HOME")
-        .env("TSK_STATE_DIR", &state)
+        .env("SHEEPTSK_STATE_DIR", &state)
         .output()
-        .expect("run tsk with TSK_STATE_DIR only");
+        .expect("run sheeptsk with SHEEPTSK_STATE_DIR only");
     assert_eq!(output.status.code(), Some(0), "{output:?}");
     let _ = std::fs::remove_dir_all(cwd);
     let _ = std::fs::remove_dir_all(state);
 }
 
 #[test]
-fn a_dispatched_agent_signs_its_block_and_reply_with_tsk_agent() {
+fn a_dispatched_agent_signs_its_block_and_reply_with_sheeptsk_agent() {
     let dir = temp_state_dir("agent-actor");
     let mut state = DomainState::new();
     state
@@ -432,14 +432,14 @@ fn a_dispatched_agent_signs_its_block_and_reply_with_tsk_agent() {
         command
             .args(args)
             .args(["--state-dir", dir.to_str().expect("UTF-8 state dir")])
-            .env_remove("TSK_AGENT")
+            .env_remove("SHEEPTSK_AGENT")
             .stdin(Stdio::null())
             .stdout(Stdio::piped())
             .stderr(Stdio::piped());
         if let Some(agent) = agent {
-            command.env("TSK_AGENT", agent);
+            command.env("SHEEPTSK_AGENT", agent);
         }
-        let output = wait_with_output_before_deadline(command.spawn().expect("spawn"), "tsk");
+        let output = wait_with_output_before_deadline(command.spawn().expect("spawn"), "sheeptsk");
         assert_eq!(output.status.code(), Some(0), "{output:?}");
     };
     run(
@@ -462,8 +462,8 @@ fn a_dispatched_agent_signs_its_block_and_reply_with_tsk_agent() {
     let _ = std::fs::remove_dir_all(dir);
 }
 
-/// `tsk status N started` on an assigned task that was never dispatched goes through the start
-/// route, not the old plain status flip: the task's own agent (`TSK_AGENT` names the assignee)
+/// `sheeptsk status N started` on an assigned task that was never dispatched goes through the start
+/// route, not the old plain status flip: the task's own agent (`SHEEPTSK_AGENT` names the assignee)
 /// gets a plain start, and anyone else outside Herdr gets a plain start that says why nothing
 /// launched.
 #[test]
@@ -491,17 +491,17 @@ fn dispatch_outside_any_host_refuses_with_no_host() {
     command
         .args(["dispatch", "T1"])
         .args(["--state-dir", dir.to_str().expect("UTF-8 state dir")])
-        .env_remove("TSK_AGENT")
+        .env_remove("SHEEPTSK_AGENT")
         .env_remove("HERDR_ENV")
         .env_remove("REX_SESSION")
         .stdin(Stdio::null())
         .stdout(Stdio::piped())
         .stderr(Stdio::piped());
-    let output = wait_with_output_before_deadline(command.spawn().expect("spawn"), "tsk");
+    let output = wait_with_output_before_deadline(command.spawn().expect("spawn"), "sheeptsk");
     assert_eq!(output.status.code(), Some(1), "{output:?}");
     assert_eq!(
         String::from_utf8_lossy(&output.stderr),
-        "tsk dispatch: no-host: dispatch works inside Herdr or Rex\n"
+        "sheeptsk dispatch: no-host: dispatch works inside Herdr or Rex\n"
     );
     let _ = std::fs::remove_dir_all(dir);
 }
@@ -532,16 +532,16 @@ fn an_assigned_start_outside_herdr_starts_plainly_and_says_why() {
         command
             .args(["status", "T1", "started"])
             .args(["--state-dir", dir.to_str().expect("UTF-8 state dir")])
-            .env_remove("TSK_AGENT")
+            .env_remove("SHEEPTSK_AGENT")
             .env_remove("HERDR_ENV")
             .env_remove("REX_SESSION")
             .stdin(Stdio::null())
             .stdout(Stdio::piped())
             .stderr(Stdio::piped());
         if let Some(agent) = agent {
-            command.env("TSK_AGENT", agent);
+            command.env("SHEEPTSK_AGENT", agent);
         }
-        wait_with_output_before_deadline(command.spawn().expect("spawn"), "tsk")
+        wait_with_output_before_deadline(command.spawn().expect("spawn"), "sheeptsk")
     };
     let status = || TaskStore::new(&dir).load().expect("load").tasks()[0].status;
 
@@ -551,12 +551,12 @@ fn an_assigned_start_outside_herdr_starts_plainly_and_says_why() {
         !String::from_utf8_lossy(&own.stdout).contains("no launch"),
         "{own:?}"
     );
-    assert_eq!(status(), tsk_tui::domain::HumanStatus::Started);
+    assert_eq!(status(), sheeptsk_tui::domain::HumanStatus::Started);
 
     let mut state = TaskStore::new(&dir).load().expect("load");
     let id = state.tasks()[0].id;
     state
-        .set_status(id, tsk_tui::domain::HumanStatus::Open)
+        .set_status(id, sheeptsk_tui::domain::HumanStatus::Open)
         .expect("reopen");
     TaskStore::new(&dir).save(&state).expect("save");
 
@@ -569,13 +569,13 @@ fn an_assigned_start_outside_herdr_starts_plainly_and_says_why() {
         "{stdout}"
     );
     assert!(started.stderr.is_empty(), "{started:?}");
-    assert_eq!(status(), tsk_tui::domain::HumanStatus::Started);
+    assert_eq!(status(), sheeptsk_tui::domain::HumanStatus::Started);
     let _ = std::fs::remove_dir_all(dir);
 }
 
 /// A blocked project task assigned to `builder`, dispatched into Herdr workspace `w0`.
 fn blocked_dispatched_task(dir: &std::path::Path) {
-    use tsk_tui::domain::{BlockDraft, Dispatch};
+    use sheeptsk_tui::domain::{BlockDraft, Dispatch};
     let store = TaskStore::new(dir);
     let mut state = DomainState::new();
     let id = state
@@ -596,13 +596,13 @@ fn blocked_dispatched_task(dir: &std::path::Path) {
             id,
             Dispatch {
                 argv: vec!["true".into()],
-                worktree: "/tmp/tsk-process-reply-worktree".into(),
-                branch: "tsk/t1".into(),
+                worktree: "/tmp/sheeptsk-process-reply-worktree".into(),
+                branch: "sheeptsk/t1".into(),
                 base: Some("main".into()),
                 base_ref: None,
                 base_commit: None,
                 base_remote: None,
-                host: tsk_tui::domain::AgentHost::Herdr,
+                host: sheeptsk_tui::domain::AgentHost::Herdr,
                 session: "w0".into(),
                 at: SystemTime::now(),
                 cleaned: false,
@@ -623,7 +623,7 @@ fn reply_send(dir: &std::path::Path, text: &str, env: &[(&str, &str)], herdr: bo
         .arg(dir)
         .arg("--")
         .arg(text)
-        .env_remove("TSK_AGENT")
+        .env_remove("SHEEPTSK_AGENT")
         .env_remove("HERDR_ENV")
         .env_remove("REX_SESSION")
         .stdin(Stdio::null())
@@ -635,12 +635,12 @@ fn reply_send(dir: &std::path::Path, text: &str, env: &[(&str, &str)], herdr: bo
     for (key, value) in env {
         command.env(key, value);
     }
-    wait_with_output_before_deadline(command.spawn().expect("spawn"), "tsk reply --send")
+    wait_with_output_before_deadline(command.spawn().expect("spawn"), "sheeptsk reply --send")
 }
 
 fn still_blocked(dir: &std::path::Path) -> bool {
     TaskStore::new(dir).load().expect("load").tasks()[0].status
-        == tsk_tui::domain::HumanStatus::Blocked
+        == sheeptsk_tui::domain::HumanStatus::Blocked
 }
 
 /// Outside Herdr `--send` stores the reply, says why nothing went out, and exits 0.
@@ -702,7 +702,7 @@ esac
     )
     .expect("write fake herdr");
     // Copy it into place from another process, so no write descriptor of ours is open
-    // when tsk executes it (ETXTBSY on Linux).
+    // when sheeptsk executes it (ETXTBSY on Linux).
     let herdr = bin.join("herdr");
     let copied = Command::new("cp")
         .arg(&source)
@@ -759,7 +759,7 @@ esac
             "agent".to_string(),
             "prompt".to_string(),
             "w0:p1".to_string(),
-            format!("[tsk T1 reply] {text}"),
+            format!("[sheeptsk T1 reply] {text}"),
         ]
     );
     let log = std::fs::read_to_string(&calls).expect("calls");

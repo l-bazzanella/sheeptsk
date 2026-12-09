@@ -152,7 +152,7 @@ w waiting on
 - Passed checks fold into a dim `N passed ▸` line. A check you pass stays in place until the page opens again, or until you fold the line.
 - The page opens on the first open check.
 - Checks belong to the review and never become steps.
-- Scripts and agents mark checks with [`tsk checks`](/docs/cli/#checks).
+- Scripts and agents mark checks with [`sheeptsk checks`](/docs/cli/#checks).
 - When the round closes, it moves to the paper trail. The page shows no round number.
 
 ### Feedback box
@@ -200,7 +200,7 @@ A typed name reads like an [assignee name](/docs/dispatch/#assignee-names): `you
 - The top line keeps its sentence and its age, and names the new one: `@claude blocked on you · 42s` becomes `@claude blocked on @pi · 48s`.
 - The paper trail records one entry, such as `on: you → @pi`. One `ctrl+u` undoes it, for one task or a marked set.
 - With tasks marked, a task with no open block or review refuses the whole set.
-- From the CLI: [`tsk edit T12 --on`](/docs/cli/#edit).
+- From the CLI: [`sheeptsk edit T12 --on`](/docs/cli/#edit).
 
 ## Paper trail
 
@@ -218,7 +218,7 @@ Below the steps, the paper trail lists who did what to the task, newest first. I
 | Assignee, base | `assigned @claude`, `unassigned`, `base ⎇ origin/dev`, `base cleared` |
 | Due | `due edited` |
 | Waiting on | `on: you → @pi` |
-| Dispatch | `dispatched tsk/t12-fix from origin/main @ 3333b79`, or `relaunched …` |
+| Dispatch | `dispatched sheeptsk/t12-fix from origin/main @ 3333b79`, or `relaunched …` |
 | Cleanup | `cleaned · worktree removed, branch kept` |
 | Edits | `title edited`, `notes edited`, `after edited`: which fields, never the text |
 | Steps | `step added`, `step checked` |

@@ -7,15 +7,15 @@ use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 use crossterm::event::{KeyCode, KeyEvent, KeyModifiers};
 use ratatui::backend::TestBackend;
 use ratatui::Terminal;
-use tsk_tui::app::{apply_board_intent_with_save_recovery, BoardSaveContext};
-use tsk_tui::context::InvocationSnapshot;
-use tsk_tui::domain::{DomainState, ProvenanceOrigin, TaskScope};
-use tsk_tui::save_recovery::SaveRecovery;
-use tsk_tui::store::TaskStore;
-use tsk_tui::ui::board::{apply_intent, draw_board, BoardInputMode, BoardModel};
-use tsk_tui::ui::input::{map_key, BoardIntent};
-use tsk_tui::ui::mouse::{left_click, map_board_mouse};
-use tsk_tui::ui::render::QueueHitTarget;
+use sheeptsk_tui::app::{apply_board_intent_with_save_recovery, BoardSaveContext};
+use sheeptsk_tui::context::InvocationSnapshot;
+use sheeptsk_tui::domain::{DomainState, ProvenanceOrigin, TaskScope};
+use sheeptsk_tui::save_recovery::SaveRecovery;
+use sheeptsk_tui::store::TaskStore;
+use sheeptsk_tui::ui::board::{apply_intent, draw_board, BoardInputMode, BoardModel};
+use sheeptsk_tui::ui::input::{map_key, BoardIntent};
+use sheeptsk_tui::ui::mouse::{left_click, map_board_mouse};
+use sheeptsk_tui::ui::render::QueueHitTarget;
 
 const PROJ: &str = "/tmp/x/proj";
 const STANDARD: (u16, u16) = (80, 24);
@@ -28,7 +28,7 @@ fn temp_dir(label: &str) -> PathBuf {
         .expect("clock")
         .as_nanos();
     let seq = SEQ.fetch_add(1, Ordering::Relaxed);
-    std::env::temp_dir().join(format!("tsk-launch-card-{label}-{nanos}-{seq}"))
+    std::env::temp_dir().join(format!("sheeptsk-launch-card-{label}-{nanos}-{seq}"))
 }
 
 fn snapshot_for(path: &str) -> InvocationSnapshot {
@@ -83,7 +83,7 @@ fn board_rows(model: &BoardModel, width: u16, height: u16) -> Vec<String> {
         })
         .expect("draw board");
     let buffer = terminal.backend().buffer();
-    tsk_tui::ui::render::assert_buffer_mono(buffer);
+    sheeptsk_tui::ui::render::assert_buffer_mono(buffer);
     (0..height)
         .map(|y| {
             (0..width)
@@ -142,7 +142,7 @@ fn archived_non_git_directory_opens_desk_with_the_existing_archive_card() {
     };
     let mut model = BoardModel::from_domain_for_snapshot(&state, &snapshot);
 
-    assert_eq!(model.nav_tab(), tsk_tui::ui::queue::NavTab::Desk);
+    assert_eq!(model.nav_tab(), sheeptsk_tui::ui::queue::NavTab::Desk);
     assert_eq!(
         model.selected_project(),
         None,
@@ -209,7 +209,7 @@ fn y_or_a_click_unarchives_durably_and_quick_add_defaults_to_the_project() {
         },
     )
     .expect("unarchive applies");
-    assert_eq!(outcome, tsk_tui::ui::board::IntentOutcome::Persisted);
+    assert_eq!(outcome, sheeptsk_tui::ui::board::IntentOutcome::Persisted);
     assert!(
         !store.load().expect("reload").is_project_archived(PROJ),
         "the unarchive is durable"
@@ -332,7 +332,7 @@ fn n_esc_or_click_keep_archived_defaults_quick_add_to_desk_with_a_status_line() 
     // A double click on the `keep archived` line does the same on a fresh card; a single
     // click only selects it.
     let (_store3, mut state3, mut model3, dir3) = setup(true);
-    let hits = tsk_tui::ui::board::board_hit_map(
+    let hits = sheeptsk_tui::ui::board::board_hit_map(
         ratatui::layout::Rect::new(0, 0, STANDARD.0, STANDARD.1),
         &model3,
     );
@@ -411,7 +411,7 @@ fn keep_archived_persists_nothing() {
 
     assert_eq!(
         outcome,
-        tsk_tui::ui::board::IntentOutcome::None,
+        sheeptsk_tui::ui::board::IntentOutcome::None,
         "keep archived must be a non-persisting outcome"
     );
     assert_eq!(
@@ -475,7 +475,7 @@ fn launch_card_asks_on_one_line_then_lists_its_options_with_the_cursor_on_keep()
     assert_eq!(
         model.resolve_card_choice(
             BoardIntent::CleanupRunSelected,
-            opened + tsk_tui::ui::board::CARD_ENTER_GUARD / 2
+            opened + sheeptsk_tui::ui::board::CARD_ENTER_GUARD / 2
         ),
         None,
         "an Enter right as the card opened is ignored"
@@ -483,13 +483,13 @@ fn launch_card_asks_on_one_line_then_lists_its_options_with_the_cursor_on_keep()
     assert_eq!(
         model.resolve_card_choice(
             BoardIntent::CleanupRunSelected,
-            opened + tsk_tui::ui::board::CARD_ENTER_GUARD
+            opened + sheeptsk_tui::ui::board::CARD_ENTER_GUARD
         ),
         Some(BoardIntent::LaunchUnarchive)
     );
 
     // The `esc` line is the cancel target: it keeps the project archived.
-    let hits = tsk_tui::ui::board::board_hit_map(
+    let hits = sheeptsk_tui::ui::board::board_hit_map(
         ratatui::layout::Rect::new(0, 0, STANDARD.0, STANDARD.1),
         &model,
     );

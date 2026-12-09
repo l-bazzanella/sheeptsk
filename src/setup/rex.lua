@@ -1,14 +1,14 @@
 ---------------------------------------------------------------------------
--- tsk board and quick-capture actions for Rex.
--- The board opens beside the focused pane, in that pane's directory, so tsk
+-- sheeptsk board and quick-capture actions for Rex.
+-- The board opens beside the focused pane, in that pane's directory, so sheeptsk
 -- picks the project scope from there. Quick capture opens in a centred
 -- floating layer; saving or Esc closes it.
 ---------------------------------------------------------------------------
 
 local TERMINAL = "com.superlogical.terminal"
 local SHELL = "com.superlogical.terminal.shell"
-local BOARD_LABEL = "tsk"
-local CAPTURE_LABEL = "tsk-capture"
+local BOARD_LABEL = "sheeptsk"
+local CAPTURE_LABEL = "sheeptsk-capture"
 
 local function must(result, err)
   if err ~= nil then error(err, 0) end
@@ -55,7 +55,7 @@ local function block_cwd(block_id)
   return os.getenv("HOME")
 end
 
-local function tsk_block(label, cwd, argv)
+local function sheeptsk_block(label, cwd, argv)
   return {
     block = {
       flavor = SHELL,
@@ -85,11 +85,11 @@ local function window_cells(block_id)
 end
 
 rex.action{
-  name = "tsk_board",
-  title = "tsk: Open Board",
-  description = "Focus the tsk board in this session, or open it beside the focused pane.",
-  category = "tsk",
-  keywords = "task board tsk",
+  name = "sheeptsk_board",
+  title = "sheeptsk: Open Board",
+  description = "Focus the sheeptsk board in this session, or open it beside the focused pane.",
+  category = "sheeptsk",
+  keywords = "task board sheeptsk",
   run = function(ctx, args)
     local existing = find_block(BOARD_LABEL)
     if existing then
@@ -102,18 +102,18 @@ rex.action{
       direction = "horizontal",
       side = "after",
       focus = true,
-      layout = tsk_block(BOARD_LABEL, block_cwd(block_id), { TSK_BIN }),
+      layout = sheeptsk_block(BOARD_LABEL, block_cwd(block_id), { SHEEPTSK_BIN }),
     })
     return { block_id = r.block_ids and r.block_ids[1], opened = true }
   end,
 }
 
 rex.action{
-  name = "tsk_capture",
-  title = "tsk: Quick Capture",
+  name = "sheeptsk_capture",
+  title = "sheeptsk: Quick Capture",
   description = "Capture a task in a floating popup. Saving or Esc closes it.",
-  category = "tsk",
-  keywords = "task capture add tsk",
+  category = "sheeptsk",
+  keywords = "task capture add sheeptsk",
   run = function(ctx, args)
     local existing = find_block(CAPTURE_LABEL)
     if existing then
@@ -127,7 +127,7 @@ rex.action{
     local r = must(rex.session.new_layer{
       bounds = { (1 - w) / 2, (1 - h) / 2, w, h },
       focus = true,
-      layout = tsk_block(CAPTURE_LABEL, block_cwd(block_id), { TSK_BIN, "capture" }),
+      layout = sheeptsk_block(CAPTURE_LABEL, block_cwd(block_id), { SHEEPTSK_BIN, "capture" }),
     })
     return { block_id = r.block_ids and r.block_ids[1], opened = true }
   end,

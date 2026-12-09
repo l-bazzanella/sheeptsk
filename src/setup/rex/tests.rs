@@ -11,7 +11,7 @@ struct Temp(PathBuf);
 impl Temp {
     fn new() -> Self {
         let path = env::temp_dir().join(format!(
-            "tsk-setup-rex-unit-{}-{}",
+            "sheeptsk-setup-rex-unit-{}-{}",
             std::process::id(),
             NEXT.fetch_add(1, Ordering::Relaxed)
         ));
@@ -22,7 +22,7 @@ impl Temp {
         self.0.join("rex/init.lua")
     }
     fn managed(&self) -> PathBuf {
-        self.0.join("rex/tsk.lua")
+        self.0.join("rex/sheeptsk.lua")
     }
     fn write_init(&self, text: &str) {
         fs::create_dir_all(self.0.join("rex")).unwrap();
@@ -40,11 +40,11 @@ impl Drop for Temp {
 struct Fake {
     revision: u64,
     user: Vec<(&'static str, &'static str, &'static str)>,
-    /// Bindings loaded after tsk.lua: on top of every stack, and out of reach of its unbinds.
+    /// Bindings loaded after sheeptsk.lua: on top of every stack, and out of reach of its unbinds.
     late: Vec<(&'static str, &'static str, &'static str)>,
     served: Option<PathBuf>,
     error_marker: Option<&'static str>,
-    /// Like `error_marker`, but only for the merged config (`init.lua` plus `tsk.lua`).
+    /// Like `error_marker`, but only for the merged config (`init.lua` plus `sheeptsk.lua`).
     merged_error_marker: Option<&'static str>,
     calls: RefCell<Vec<String>>,
 }
@@ -88,7 +88,7 @@ impl Fake {
                     serde_json::json!({
                         "keys": key.split('>').collect::<Vec<_>>(),
                         "action": rest.trim_end_matches("\")"),
-                        "source": "tsk.lua:1",
+                        "source": "sheeptsk.lua:1",
                     })
                 }),
         );
@@ -162,7 +162,7 @@ fn run(
     let dir = temp.0.join("rex");
     let result = run_at(
         &temp.config(),
-        "/opt/tsk \"bin\"/tsk",
+        "/opt/sheeptsk \"bin\"/sheeptsk",
         &options,
         &mut reader,
         &mut prompt,
@@ -195,12 +195,12 @@ fn fresh_setup_creates_both_files_with_the_default_keys() {
         ]
     );
     let init = fs::read_to_string(temp.config()).unwrap();
-    assert!(requires_tsk(&init));
+    assert!(requires_sheeptsk(&init));
     let managed = fs::read_to_string(temp.managed()).unwrap();
     assert!(managed.starts_with(MARKER));
-    assert!(managed.contains("local TSK_BIN = \"/opt/tsk \\\"bin\\\"/tsk\"\n"));
-    assert!(managed.contains("rex.bind(\"alt+t\", \"tsk_board\")\n"));
-    assert!(managed.contains("rex.bind(\"alt+a\", \"tsk_capture\")\n"));
+    assert!(managed.contains("local SHEEPTSK_BIN = \"/opt/sheeptsk \\\"bin\\\"/sheeptsk\"\n"));
+    assert!(managed.contains("rex.bind(\"alt+t\", \"sheeptsk_board\")\n"));
+    assert!(managed.contains("rex.bind(\"alt+a\", \"sheeptsk_capture\")\n"));
     assert!(fake.calls.borrow().contains(&"config reload".to_string()));
 }
 
@@ -216,20 +216,20 @@ fn rerun_keeps_one_require_and_rewrites_nothing() {
         "-- mine\nrex.bind(\"alt+q\", \"pane.split\")\n"
     );
     let init = fs::read_to_string(temp.config()).unwrap();
-    assert!(init.starts_with("-- mine\nrex.bind(\"alt+q\", \"pane.split\")\n\nrequire(\"tsk\")"));
+    assert!(init.starts_with("-- mine\nrex.bind(\"alt+q\", \"pane.split\")\n\nrequire(\"sheeptsk\")"));
     let managed = fs::read_to_string(temp.managed()).unwrap();
 
     let second = run(&temp, &fake, Options::default(), false, "").0.unwrap();
     assert!(second.backup.is_none());
     assert_eq!(fs::read_to_string(temp.config()).unwrap(), init);
     assert_eq!(fs::read_to_string(temp.managed()).unwrap(), managed);
-    assert_eq!(init.matches("require(\"tsk\")").count(), 1);
+    assert_eq!(init.matches("require(\"sheeptsk\")").count(), 1);
 }
 
 #[test]
 fn a_require_the_user_already_wrote_is_kept() {
     let temp = Temp::new();
-    let source = "require 'tsk'\nrex.bind(\"alt+q\", \"pane.split\")\n";
+    let source = "require 'sheeptsk'\nrex.bind(\"alt+q\", \"pane.split\")\n";
     temp.write_init(source);
     let result = run(&temp, &Fake::new(), Options::default(), false, "")
         .0
@@ -290,8 +290,8 @@ fn a_declined_conflict_leaves_the_key_unbound_and_a_rerun_keeps_it_so() {
     );
     let managed = fs::read_to_string(temp.managed()).unwrap();
     assert!(managed.contains("-- board-key: none\n"));
-    assert!(!managed.contains("\"tsk_board\")\n"));
-    // `tsk update` reruns setup with no flags and no terminal: no refusal, no prompt.
+    assert!(!managed.contains("\"sheeptsk_board\")\n"));
+    // `sheeptsk update` reruns setup with no flags and no terminal: no refusal, no prompt.
     let (again, prompt) = run(&temp, &fake, Options::default(), false, "");
     again.unwrap();
     assert!(prompt.is_empty());
@@ -299,7 +299,7 @@ fn a_declined_conflict_leaves_the_key_unbound_and_a_rerun_keeps_it_so() {
 }
 
 #[test]
-fn an_accepted_conflict_unbinds_the_users_key_in_tsk_lua_only() {
+fn an_accepted_conflict_unbinds_the_users_key_in_sheeptsk_lua_only() {
     let temp = Temp::new();
     temp.write_init("rex.bind(\"alt+t\", \"pane.send_key\")\n");
     let mut fake = Fake::new();
@@ -309,7 +309,7 @@ fn an_accepted_conflict_unbinds_the_users_key_in_tsk_lua_only() {
         .unwrap();
     assert!(!result.declined_conflicts);
     let managed = fs::read_to_string(temp.managed()).unwrap();
-    assert!(managed.contains("rex.unbind(\"alt+t\")\nrex.bind(\"alt+t\", \"tsk_board\")\n"));
+    assert!(managed.contains("rex.unbind(\"alt+t\")\nrex.bind(\"alt+t\", \"sheeptsk_board\")\n"));
     assert!(fs::read_to_string(temp.config())
         .unwrap()
         .starts_with("rex.bind(\"alt+t\", \"pane.send_key\")\n"));
@@ -337,7 +337,7 @@ fn an_action_the_user_bound_themselves_gets_no_default_key() {
     let result = run(&temp, &fake, Options::default(), false, "").0.unwrap();
     let managed = fs::read_to_string(temp.managed()).unwrap();
     assert!(!managed.contains("rex.bind(\"alt+t\""));
-    assert!(managed.contains("rex.bind(\"alt+a\", \"tsk_capture\")"));
+    assert!(managed.contains("rex.bind(\"alt+a\", \"sheeptsk_capture\")"));
     assert!(result.shortcuts.contains(&("alt+z>t".to_string(), "board")));
 }
 
@@ -370,18 +370,18 @@ fn malformed_key_flags_are_refused_before_rex_runs() {
 }
 
 #[test]
-fn an_unmanaged_tsk_lua_is_never_overwritten() {
+fn an_unmanaged_sheeptsk_lua_is_never_overwritten() {
     let temp = Temp::new();
     temp.write_init("");
-    fs::write(temp.managed(), "-- my own tsk module\n").unwrap();
+    fs::write(temp.managed(), "-- my own sheeptsk module\n").unwrap();
     let error = run(&temp, &Fake::new(), Options::default(), false, "")
         .0
         .err()
         .unwrap();
-    assert!(error.to_string().contains("was not written by tsk"));
+    assert!(error.to_string().contains("was not written by sheeptsk"));
     assert_eq!(
         fs::read_to_string(temp.managed()).unwrap(),
-        "-- my own tsk module\n"
+        "-- my own sheeptsk module\n"
     );
     assert_eq!(fs::read_to_string(temp.config()).unwrap(), "");
 }
@@ -420,7 +420,7 @@ fn a_merged_config_rex_rejects_is_rolled_back() {
     temp.write_init("-- mine\n");
     let mut fake = Fake::new();
     // Only the merged config (init.lua with the require line) trips the check.
-    fake.error_marker = Some("-- mine\n\nrequire(\"tsk\")");
+    fake.error_marker = Some("-- mine\n\nrequire(\"sheeptsk\")");
     let error = run(&temp, &fake, Options::default(), false, "")
         .0
         .err()
@@ -436,7 +436,7 @@ fn a_merged_config_rex_rejects_is_rolled_back() {
     let leftovers: Vec<_> = fs::read_dir(temp.0.join("rex"))
         .unwrap()
         .map(|e| e.unwrap().file_name().to_string_lossy().into_owned())
-        .filter(|name| name != "init.lua" && name != ".tsk-setup.lock")
+        .filter(|name| name != "init.lua" && name != ".sheeptsk-setup.lock")
         .collect();
     assert!(leftovers.is_empty(), "{leftovers:?}");
     assert!(!fake.calls.borrow().contains(&"config reload".to_string()));
@@ -457,11 +457,11 @@ fn a_server_reading_another_config_is_refused() {
 
 #[test]
 fn require_detection_ignores_comments() {
-    assert!(requires_tsk("require(\"tsk\")\n"));
-    assert!(requires_tsk("  require 'tsk' -- keys\n"));
-    assert!(requires_tsk("require ( \"tsk\" )\n"));
-    assert!(!requires_tsk("-- require(\"tsk\")\n"));
-    assert!(!requires_tsk("require(\"tsk2\")\n"));
+    assert!(requires_sheeptsk("require(\"sheeptsk\")\n"));
+    assert!(requires_sheeptsk("  require 'sheeptsk' -- keys\n"));
+    assert!(requires_sheeptsk("require ( \"sheeptsk\" )\n"));
+    assert!(!requires_sheeptsk("-- require(\"sheeptsk\")\n"));
+    assert!(!requires_sheeptsk("require(\"tsk2\")\n"));
 }
 
 #[test]
@@ -487,7 +487,7 @@ fn tsks_own_require_line_moves_back_to_the_end() {
     let settled = with_require(Some(&source));
     assert_eq!(with_require(Some(&settled)), settled);
     // A require the user wrote stays where they put it.
-    let theirs = "require(\"tsk\")\nrequire(\"later\")\n";
+    let theirs = "require(\"sheeptsk\")\nrequire(\"later\")\n";
     assert_eq!(with_require(Some(theirs)), theirs);
 }
 
@@ -513,7 +513,7 @@ fn leftovers(dir: &Path) -> Vec<String> {
     fs::read_dir(dir)
         .unwrap()
         .map(|e| e.unwrap().file_name().to_string_lossy().into_owned())
-        .filter(|name| name.starts_with(".tsk-rex"))
+        .filter(|name| name.starts_with(".sheeptsk-rex"))
         .collect()
 }
 
@@ -528,7 +528,7 @@ fn a_rerun_keeps_a_key_the_user_handed_over() {
         .unwrap();
     let managed = fs::read_to_string(temp.managed()).unwrap();
     assert!(managed.contains("rex.unbind(\"alt+t\")\n"));
-    // `tsk update`: no terminal, no flags. The keymap no longer shows the user's binding.
+    // `sheeptsk update`: no terminal, no flags. The keymap no longer shows the user's binding.
     let (again, prompt) = run(&temp, &fake, Options::default(), false, "");
     let again = again.unwrap();
     assert!(prompt.is_empty());
@@ -590,7 +590,7 @@ fn a_symlinked_init_lua_is_edited_through_the_link() {
         .unwrap()
         .file_type()
         .is_symlink());
-    assert!(requires_tsk(&fs::read_to_string(&target).unwrap()));
+    assert!(requires_sheeptsk(&fs::read_to_string(&target).unwrap()));
     let backup = result.backup.expect("backup");
     assert_eq!(backup.parent(), Some(dotfiles.as_path()));
     assert_eq!(fs::read_to_string(&backup).unwrap(), "-- dotfiles\n");
@@ -608,7 +608,7 @@ fn a_symlinked_init_lua_is_edited_through_the_link() {
     // A rejected merge restores the link's target and leaves the link alone.
     fs::write(&target, "-- dotfiles v2\n").unwrap();
     let mut rejecting = Fake::new();
-    rejecting.error_marker = Some("-- dotfiles v2\n\nrequire(\"tsk\")");
+    rejecting.error_marker = Some("-- dotfiles v2\n\nrequire(\"sheeptsk\")");
     let managed = fs::read_to_string(temp.managed()).unwrap();
     let error = run(&temp, &rejecting, Options::default(), false, "")
         .0

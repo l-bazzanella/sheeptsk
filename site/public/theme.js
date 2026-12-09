@@ -1,5 +1,5 @@
 (() => {
-  const KEY = "tsk-theme";
+  const KEY = "sheeptsk-theme";
 
   function currentTheme() {
     const t = document.documentElement.dataset.theme;

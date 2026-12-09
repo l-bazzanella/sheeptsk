@@ -12,13 +12,13 @@ use std::time::{Duration, SystemTime, UNIX_EPOCH};
 use crossterm::event::{Event, KeyCode, KeyEvent, KeyModifiers};
 use ratatui::backend::TestBackend;
 use ratatui::Terminal;
-use tsk_tui::app::{
+use sheeptsk_tui::app::{
     board_frame, board_poll_duration, load_board_model, take_pending_after_paint, FramePoll,
 };
-use tsk_tui::domain::{DomainState, HumanStatus, ProvenanceOrigin, TaskScope};
-use tsk_tui::ui::scheduler::{next_wait, DEFAULT_BASE_TICK};
-use tsk_tui::ui::{apply_intent, draw_board, BoardIntent, BoardModel, IntentOutcome};
-use tsk_tui::update::suppress_background_fetch;
+use sheeptsk_tui::domain::{DomainState, HumanStatus, ProvenanceOrigin, TaskScope};
+use sheeptsk_tui::ui::scheduler::{next_wait, DEFAULT_BASE_TICK};
+use sheeptsk_tui::ui::{apply_intent, draw_board, BoardIntent, BoardModel, IntentOutcome};
+use sheeptsk_tui::update::suppress_background_fetch;
 
 static ENV_LOCK: OnceLock<Mutex<()>> = OnceLock::new();
 
@@ -39,7 +39,7 @@ impl Drop for TempDirGuard {
 }
 
 /// Restores an environment variable to whatever it held before the test touched it, so one
-/// test's `TSK_STATE_DIR` never leaks into the next.
+/// test's `SHEEPTSK_STATE_DIR` never leaks into the next.
 struct EnvVarGuard {
     key: &'static str,
     previous: Option<OsString>,
@@ -69,7 +69,7 @@ fn temp_state_dir(label: &str) -> PathBuf {
         .expect("clock after epoch")
         .as_nanos();
     let seq = SEQ.fetch_add(1, Ordering::Relaxed);
-    let dir = env::temp_dir().join(format!("tsk-queue-board-loop-{label}-{nanos}-{seq}"));
+    let dir = env::temp_dir().join(format!("sheeptsk-queue-board-loop-{label}-{nanos}-{seq}"));
     fs::create_dir_all(&dir).expect("create temp state dir");
     dir
 }
@@ -216,7 +216,7 @@ fn load_board_and_draw_path_smoke_at_80x24() {
     suppress_background_fetch();
     let dir = temp_state_dir("smoke");
     let _dir_guard = TempDirGuard(dir.clone());
-    let _env_guard = EnvVarGuard::set("TSK_STATE_DIR", &dir);
+    let _env_guard = EnvVarGuard::set("SHEEPTSK_STATE_DIR", &dir);
 
     let model = load_board_model().expect("load board model from an empty temp state dir");
 
@@ -235,7 +235,7 @@ fn malformed_agent_profiles_degrade_to_a_painted_board_status() {
     suppress_background_fetch();
     let dir = temp_state_dir("malformed-agents");
     let _dir_guard = TempDirGuard(dir.clone());
-    let _env_guard = EnvVarGuard::set("TSK_STATE_DIR", &dir);
+    let _env_guard = EnvVarGuard::set("SHEEPTSK_STATE_DIR", &dir);
     fs::write(
         dir.join("config.toml"),
         "[agent.Reviewer]\ncommand = [\"true\"]\n",
@@ -272,7 +272,7 @@ fn a_broken_backup_config_is_painted_on_the_board_status_row() {
     suppress_background_fetch();
     let dir = temp_state_dir("broken-backup");
     let _dir_guard = TempDirGuard(dir.clone());
-    let _env_guard = EnvVarGuard::set("TSK_STATE_DIR", &dir);
+    let _env_guard = EnvVarGuard::set("SHEEPTSK_STATE_DIR", &dir);
     fs::write(
         dir.join("config.toml"),
         "[[backup]]\nurl = \"/tmp/b.git\"\nevery = \"Daily\"\n",
@@ -306,7 +306,7 @@ fn a_profile_error_wins_the_status_row_over_a_broken_backup() {
     suppress_background_fetch();
     let dir = temp_state_dir("profile-over-backup");
     let _dir_guard = TempDirGuard(dir.clone());
-    let _env_guard = EnvVarGuard::set("TSK_STATE_DIR", &dir);
+    let _env_guard = EnvVarGuard::set("SHEEPTSK_STATE_DIR", &dir);
     fs::write(
         dir.join("config.toml"),
         "[agent.Reviewer]\ncommand = [\"true\"]\n\n[[backup]]\nurl = \"/tmp/b.git\"\nevery = \"Daily\"\n",
@@ -325,7 +325,7 @@ fn a_board_error_wins_the_status_row_over_a_broken_backup() {
     suppress_background_fetch();
     let dir = temp_state_dir("board-over-backup");
     let _dir_guard = TempDirGuard(dir.clone());
-    let _env_guard = EnvVarGuard::set("TSK_STATE_DIR", &dir);
+    let _env_guard = EnvVarGuard::set("SHEEPTSK_STATE_DIR", &dir);
     fs::write(
         dir.join("config.toml"),
         "[board]\nsort = \"sideways\"\n\n[[backup]]\nurl = \"/tmp/b.git\"\nevery = \"Daily\"\n",
@@ -473,9 +473,9 @@ fn threshold_crossings_without_task_verbs_leave_domain_unchanged() {
 
 #[test]
 fn idle_merge_hides_a_task_archived_by_another_process_without_moving_selection() {
-    use tsk_tui::app::{revalidate_board_from_store, StoreWatch};
-    use tsk_tui::save_recovery::SaveRecovery;
-    use tsk_tui::store::TaskStore;
+    use sheeptsk_tui::app::{revalidate_board_from_store, StoreWatch};
+    use sheeptsk_tui::save_recovery::SaveRecovery;
+    use sheeptsk_tui::store::TaskStore;
 
     let dir = temp_state_dir("idle-archive");
     let _guard = TempDirGuard(dir.clone());
@@ -552,9 +552,9 @@ fn x_id(seed: &DomainState) -> uuid::Uuid {
 
 #[test]
 fn idle_merge_leaves_a_project_focus_archived_by_another_process() {
-    use tsk_tui::app::{revalidate_board_from_store, StoreWatch};
-    use tsk_tui::save_recovery::SaveRecovery;
-    use tsk_tui::store::TaskStore;
+    use sheeptsk_tui::app::{revalidate_board_from_store, StoreWatch};
+    use sheeptsk_tui::save_recovery::SaveRecovery;
+    use sheeptsk_tui::store::TaskStore;
 
     let focus_path = "/repos/focus";
     let dir = temp_state_dir("idle-focus-archived");
@@ -633,7 +633,7 @@ fn idle_merge_leaves_a_project_focus_archived_by_another_process() {
     );
 
     // The quick-add default never resolves to the archived project after the merge.
-    let snapshot = tsk_tui::context::InvocationSnapshot {
+    let snapshot = sheeptsk_tui::context::InvocationSnapshot {
         default_scope: TaskScope::Project {
             path: focus_path.to_string(),
         },
@@ -671,9 +671,9 @@ fn idle_merge_leaves_a_project_focus_archived_by_another_process() {
 
 #[test]
 fn idle_merge_converts_a_read_only_focus_whose_project_was_unarchived() {
-    use tsk_tui::app::{revalidate_board_from_store, StoreWatch};
-    use tsk_tui::save_recovery::SaveRecovery;
-    use tsk_tui::store::TaskStore;
+    use sheeptsk_tui::app::{revalidate_board_from_store, StoreWatch};
+    use sheeptsk_tui::save_recovery::SaveRecovery;
+    use sheeptsk_tui::store::TaskStore;
 
     let focus_path = "/repos/refiled";
     let dir = temp_state_dir("idle-readonly-unarchived");
@@ -758,8 +758,8 @@ fn idle_merge_converts_a_read_only_focus_whose_project_was_unarchived() {
 
 #[test]
 fn board_frame_paints_a_cleanup_verdict_that_landed_while_idle() {
-    use tsk_tui::dispatch::{MergeCheck, MergeVerdict};
-    use tsk_tui::ui::board::{CleanupPrompt, CleanupRow};
+    use sheeptsk_tui::dispatch::{MergeCheck, MergeVerdict};
+    use sheeptsk_tui::ui::board::{CleanupPrompt, CleanupRow};
     let domain = DomainState::new();
     let mut model = BoardModel::from_domain(&domain, None);
     let check = MergeCheck::default();
@@ -771,8 +771,8 @@ fn board_frame_paints_a_cleanup_verdict_that_landed_while_idle() {
         inspected: None,
         number: 1,
         task_id: uuid::Uuid::new_v4(),
-        worktree: "/tmp/tsk-frame-check".into(),
-        branch: "tsk/t1-frame".into(),
+        worktree: "/tmp/sheeptsk-frame-check".into(),
+        branch: "sheeptsk/t1-frame".into(),
         base: "origin/main".into(),
         dirty: false,
         dirty_files: Vec::new(),

@@ -134,7 +134,7 @@ impl<W: Write> TerminalInputGuard<W> {
 
     /// Enter the alternate screen and send every capability this guard enabled again.
     ///
-    /// A host terminal can drop the modes tsk set at startup (one that rebuilds a hidden
+    /// A host terminal can drop the modes sheeptsk set at startup (one that rebuilds a hidden
     /// pane from a trimmed output log does), and mouse and paste reports then silently
     /// stop. Setting a mode that is already on is a no-op. The keyboard flags are popped
     /// before the push, so the terminal's flag stack does not grow. Entering the alternate

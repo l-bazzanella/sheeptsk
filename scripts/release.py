@@ -14,7 +14,7 @@ import tomllib
 import zipfile
 
 ROOT = Path(__file__).resolve().parents[1]
-REPO = "https://github.com/smarzban/tsk"
+REPO = "https://github.com/l-bazzanella/sheeptsk"
 TARGETS = (
     "aarch64-apple-darwin",
     "x86_64-apple-darwin",
@@ -40,9 +40,9 @@ def read_versions(root):
     with (root / "Cargo.toml").open("rb") as source:
         crate = tomllib.load(source)["package"]["version"]
     with (root / "Cargo.lock").open("rb") as source:
-        locked = [p["version"] for p in tomllib.load(source).get("package", []) if p.get("name") == "tsk-tui"]
+        locked = [p["version"] for p in tomllib.load(source).get("package", []) if p.get("name") == "sheeptsk-tui"]
     if len(locked) != 1:
-        raise ValueError("Cargo.lock must contain exactly one tsk-tui package entry")
+        raise ValueError("Cargo.lock must contain exactly one sheeptsk-tui package entry")
     with (root / "herdr-plugin.toml").open("rb") as source:
         plugin = tomllib.load(source)["version"]
     site = re.search(r"^export const VERSION = '([^']+)';$", (root / "site" / "src" / "version.mjs").read_text(), re.M)
@@ -75,16 +75,16 @@ def package(tag, target, binary, out):
         raise ValueError("binary must be a nonempty executable file")
     out.mkdir(parents=True, exist_ok=True)
     suffix = ".zip" if target in WINDOWS_TARGETS else ".tar.gz"
-    archive = out / f"tsk-{tag}-{target}{suffix}"
+    archive = out / f"sheeptsk-{tag}-{target}{suffix}"
     if archive.exists():
         raise ValueError(f"refusing to replace {archive}")
-    members = [(binary, "tsk.exe" if target in WINDOWS_TARGETS else "tsk"), (ROOT / "LICENSE", "LICENSE"), (ROOT / "README.md", "README.md")]
+    members = [(binary, "sheeptsk.exe" if target in WINDOWS_TARGETS else "sheeptsk"), (ROOT / "LICENSE", "LICENSE"), (ROOT / "README.md", "README.md")]
     if target in WINDOWS_TARGETS:
         with zipfile.ZipFile(archive, "x", compression=zipfile.ZIP_DEFLATED) as bundle:
             for path, name in members:
                 info = zipfile.ZipInfo(name)
                 info.compress_type = zipfile.ZIP_DEFLATED
-                info.external_attr = (0o755 if name == "tsk.exe" else 0o644) << 16
+                info.external_attr = (0o755 if name == "sheeptsk.exe" else 0o644) << 16
                 bundle.writestr(info, path.read_bytes())
     else:
         with tarfile.open(archive, "x:gz") as bundle:
@@ -92,7 +92,7 @@ def package(tag, target, binary, out):
                 info = bundle.gettarinfo(str(path), arcname=name)
                 info.uid = info.gid = 0
                 info.uname = info.gname = ""
-                info.mode = 0o755 if name == "tsk" else 0o644
+                info.mode = 0o755 if name == "sheeptsk" else 0o644
                 with path.open("rb") as data:
                     bundle.addfile(info, data)
     return archive
@@ -101,12 +101,12 @@ def package(tag, target, binary, out):
 def assemble(tag, out):
     version(tag)  # validates the tag shape; the formula carries the version in its URLs
     out = Path(out)
-    unix_archives = [out / f"tsk-{tag}-{target}.tar.gz" for target in TARGETS]
-    windows_archives = [out / f"tsk-{tag}-{target}.zip" for target in WINDOWS_TARGETS]
+    unix_archives = [out / f"sheeptsk-{tag}-{target}.tar.gz" for target in TARGETS]
+    windows_archives = [out / f"sheeptsk-{tag}-{target}.zip" for target in WINDOWS_TARGETS]
     archives = unix_archives + windows_archives
     if any(not path.is_file() for path in archives):
         raise ValueError("all six platform archives are required")
-    outputs = [out / name for name in ("install.sh", "install.ps1", "SHA256SUMS", "tsk.rb")]
+    outputs = [out / name for name in ("install.sh", "install.ps1", "SHA256SUMS", "sheeptsk.rb")]
     for path in outputs:
         if os.path.lexists(path):
             raise ValueError(f"refusing to replace {path}")
@@ -114,7 +114,7 @@ def assemble(tag, out):
     for target, archive in zip(TARGETS, unix_archives):
         with tarfile.open(archive) as bundle:
             members = bundle.getmembers()
-            if [m.name for m in members] != ["tsk", "LICENSE", "README.md"] or any(not m.isfile() for m in members):
+            if [m.name for m in members] != ["sheeptsk", "LICENSE", "README.md"] or any(not m.isfile() for m in members):
                 raise ValueError(f"unexpected archive contents: {archive}")
             if not members[0].size or members[0].mode != 0o755:
                 raise ValueError(f"invalid executable in {archive}")
@@ -122,7 +122,7 @@ def assemble(tag, out):
     for target, archive in zip(WINDOWS_TARGETS, windows_archives):
         with zipfile.ZipFile(archive) as bundle:
             members = bundle.infolist()
-            if [member.filename for member in members] != ["tsk.exe", "LICENSE", "README.md"] or any(member.is_dir() for member in members):
+            if [member.filename for member in members] != ["sheeptsk.exe", "LICENSE", "README.md"] or any(member.is_dir() for member in members):
                 raise ValueError(f"unexpected archive contents: {archive}")
             if not members[0].file_size:
                 raise ValueError(f"invalid executable in {archive}")
@@ -131,12 +131,12 @@ def assemble(tag, out):
     sums = [f"{digests[target]}  {archive.name}\n" for target, archive in zip(RELEASE_TARGETS, archives)]
     sums.extend(f"{hashlib.sha256(content).hexdigest()}  {name}\n" for name, content in installers.items())
     lines = [
-        "# Generated by herdr-tsk scripts/release.py. Commit to homebrew-tap/Formula/tsk.rb.",
-        "class Tsk < Formula",
+        "# Generated by herdr-sheeptsk scripts/release.py. Commit to homebrew-tap/Formula/sheeptsk.rb.",
+        "class SheepTsk < Formula",
         '  desc "Terminal task board for you and your agents"',
         '  homepage "https://gettsk.sh"',
         # No `version` line: brew audit --strict flags it as redundant with the
-        # version scanned from the pinned URLs (tsk-vX.Y.Z-<target>.tar.gz).
+        # version scanned from the pinned URLs (sheeptsk-vX.Y.Z-<target>.tar.gz).
         '  license "MIT"',
     ]
     for os_name, suffix in [("macos", "apple-darwin"), ("linux", "unknown-linux-musl")]:
@@ -145,18 +145,18 @@ def assemble(tag, out):
             target = f"{arch}-{suffix}"
             lines.extend([
                 f"    on_{cpu} do",
-                f'      url "{REPO}/releases/download/{tag}/tsk-{tag}-{target}.tar.gz"',
+                f'      url "{REPO}/releases/download/{tag}/sheeptsk-{tag}-{target}.tar.gz"',
                 f'      sha256 "{digests[target]}"',
                 "    end",
             ])
         lines.append("  end")
     lines.extend([
-        "", "  def install", '    bin.install "tsk"', "  end", "",
-        "  def caveats", '    <<~EOS', "      Homebrew installs are noninteractive. To register the shared tsk binary and shortcuts in Herdr, run:", "        tsk setup herdr", "      To add the tsk skill to your coding agents, run:", "        tsk setup agents", "    EOS", "  end", "",
-        "  test do", '    ENV["TSK_STATE_DIR"] = (testpath/"state").to_s',
-        '    assert_match "usage: tsk", shell_output("#{bin}/tsk --help")',
-        '    system bin/"tsk", "add", "--desk", "-t", "Homebrew smoke"',
-        '    assert_match "Homebrew smoke", shell_output("#{bin}/tsk list --desk")',
+        "", "  def install", '    bin.install "sheeptsk"', "  end", "",
+        "  def caveats", '    <<~EOS', "      Homebrew installs are noninteractive. To register the shared sheeptsk binary and shortcuts in Herdr, run:", "        sheeptsk setup herdr", "      To add the sheeptsk skill to your coding agents, run:", "        sheeptsk setup agents", "    EOS", "  end", "",
+        "  test do", '    ENV["SHEEPTSK_STATE_DIR"] = (testpath/"state").to_s',
+        '    assert_match "usage: sheeptsk", shell_output("#{bin}/sheeptsk --help")',
+        '    system bin/"sheeptsk", "add", "--desk", "-t", "Homebrew smoke"',
+        '    assert_match "Homebrew smoke", shell_output("#{bin}/sheeptsk list --desk")',
         "  end", "end", "",
     ])
     for path, content in zip(outputs, [installers["install.sh"], installers["install.ps1"], "".join(sums).encode("utf-8"), "\n".join(lines).encode("utf-8")]):

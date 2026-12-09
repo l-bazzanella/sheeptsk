@@ -136,17 +136,17 @@ class WorkflowTests(unittest.TestCase):
         self.assertIn("windows-11-arm", ci)
         self.assertIn("&& runner.os != 'Windows'", ci)
         self.assertIn("&& runner.os == 'Windows'", ci)
-        self.assertIn("TSK_TEST_BINARY: ${{ github.workspace }}/target/release/tsk", ci)
+        self.assertIn("SHEEPTSK_TEST_BINARY: ${{ github.workspace }}/target/release/sheeptsk", ci)
         self.assertLess(ci.index("name: Verify"), ci.index("name: Packaging contract tests"))
 
     def test_release_builds_and_packages_windows_natively(self):
         source = WORKFLOW.read_text()
         self.assertRegex(source, r"- os: windows-2025\n\s+target: x86_64-pc-windows-msvc")
         self.assertRegex(source, r"- os: windows-11-arm\n\s+target: aarch64-pc-windows-msvc")
-        self.assertIn('target/${{ matrix.target }}/release/tsk${{ matrix.exe_suffix }}', source)
+        self.assertIn('target/${{ matrix.target }}/release/sheeptsk${{ matrix.exe_suffix }}', source)
         self.assertIn("os.path.abspath(sys.argv[1])", source)
-        self.assertIn('TSK_TEST_BINARY="$test_binary"', source)
-        self.assertNotIn('TSK_TEST_BINARY="$PWD/$binary"', source)
+        self.assertIn('SHEEPTSK_TEST_BINARY="$test_binary"', source)
+        self.assertNotIn('SHEEPTSK_TEST_BINARY="$PWD/$binary"', source)
         self.assertIn("dist-release/*", source)
         self.assertIn("cargo test --locked --target", source)
         self.assertIn("powershell.exe -NoProfile -ExecutionPolicy Bypass -File site/public/install.ps1 -Help", source)
@@ -166,7 +166,7 @@ class WorkflowTests(unittest.TestCase):
         self.assertEqual(re.findall(r"^  ([a-z_]+):", triggers, re.M), ["workflow_dispatch"])
         self.assertEqual(source.count("ref: ${{ needs.resolve.outputs.commit }}"), 2)
         self.assertIn('test "$(gh api "repos/$GITHUB_REPOSITORY/commits/refs%2Ftags%2F$TAG" --jq .sha)" = "$RELEASE_COMMIT"', source)
-        with tempfile.TemporaryDirectory(prefix="tsk-draft-handoff-") as temp:
+        with tempfile.TemporaryDirectory(prefix="sheeptsk-draft-handoff-") as temp:
             root = Path(temp)
             commands_dir = root / "bin"
             commands_dir.mkdir()
@@ -175,7 +175,7 @@ class WorkflowTests(unittest.TestCase):
             mock.chmod(0o755)
             assets = root / "dist-release"
             assets.mkdir()
-            names = ["tsk-v1.2.3-aarch64-apple-darwin.tar.gz", "tsk-v1.2.3-aarch64-pc-windows-msvc.zip", "tsk-v1.2.3-x86_64-pc-windows-msvc.zip", "SHA256SUMS", "tsk.rb", "install.sh", "install.ps1"]
+            names = ["sheeptsk-v1.2.3-aarch64-apple-darwin.tar.gz", "sheeptsk-v1.2.3-aarch64-pc-windows-msvc.zip", "sheeptsk-v1.2.3-x86_64-pc-windows-msvc.zip", "SHA256SUMS", "sheeptsk.rb", "install.sh", "install.ps1"]
             for name in names:
                 (assets / name).write_text("fixture")
             capture = root / "args.json"

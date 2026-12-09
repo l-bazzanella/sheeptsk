@@ -7,14 +7,14 @@ use std::time::{Duration, SystemTime, UNIX_EPOCH};
 use ratatui::backend::TestBackend;
 use ratatui::Terminal;
 use std::collections::BTreeSet;
-use tsk_tui::context::InvocationSnapshot;
-use tsk_tui::domain::{
+use sheeptsk_tui::context::InvocationSnapshot;
+use sheeptsk_tui::domain::{
     DomainState, HumanStatus, ProvenanceOrigin, Task, TaskEvent, TaskEventKind, TaskScope,
 };
-use tsk_tui::store::TaskStore;
-use tsk_tui::ui::board::{apply_intent, draw_board, BoardModel, ProjectScopeOption};
-use tsk_tui::ui::input::BoardIntent;
-use tsk_tui::ui::queue::{
+use sheeptsk_tui::store::TaskStore;
+use sheeptsk_tui::ui::board::{apply_intent, draw_board, BoardModel, ProjectScopeOption};
+use sheeptsk_tui::ui::input::BoardIntent;
+use sheeptsk_tui::ui::queue::{
     query_board, query_lens, BoardFilter, BoardLens, QueueView, SectionKind, ThreadFilter,
     INBOX_HEADER_ROW_ID,
 };
@@ -82,7 +82,7 @@ fn threaded_task(
     task
 }
 
-fn on_deck(view: &tsk_tui::ui::queue::QueueView) -> &tsk_tui::ui::queue::QueueSection {
+fn on_deck(view: &sheeptsk_tui::ui::queue::QueueView) -> &sheeptsk_tui::ui::queue::QueueSection {
     view.sections
         .iter()
         .find(|section| section.kind == SectionKind::OnDeck)
@@ -104,7 +104,7 @@ fn temp_dir(tag: &str) -> PathBuf {
         .as_nanos();
     static SEQ: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
     let seq = SEQ.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
-    let dir = std::env::temp_dir().join(format!("tsk-queue-board-model-{tag}-{nanos}-{seq}"));
+    let dir = std::env::temp_dir().join(format!("sheeptsk-queue-board-model-{tag}-{nanos}-{seq}"));
     fs::create_dir_all(&dir).expect("temp dir");
     dir
 }
@@ -243,7 +243,7 @@ fn from_domain_seeds_selection_on_first_needs_you_else_motion_else_deck_row() {
         )
         .unwrap();
     let model = BoardModel::from_domain(&domain, Some(PathBuf::from(THIS_REPO)));
-    assert_eq!(model.nav_tab(), tsk_tui::ui::queue::NavTab::ProjectBoard);
+    assert_eq!(model.nav_tab(), sheeptsk_tui::ui::queue::NavTab::ProjectBoard);
     assert_eq!(
         model.selected_id(),
         Some(deck_id),
@@ -286,7 +286,7 @@ fn from_domain_opens_the_invocation_project_unless_archived() {
         "launch inside a repo opens that project's board"
     );
     assert_eq!(model.visible_ids(), vec![INBOX_HEADER_ROW_ID, live_id]);
-    assert_eq!(model.nav_tab(), tsk_tui::ui::queue::NavTab::ProjectBoard);
+    assert_eq!(model.nav_tab(), sheeptsk_tui::ui::queue::NavTab::ProjectBoard);
 
     // Empty project: same destination, useful empty state (no fallback lens).
     let empty_repo = format!("{THIS_REPO}-empty");
@@ -318,7 +318,7 @@ fn from_domain_opens_the_invocation_project_unless_archived() {
     domain.archive_project(THIS_REPO).expect("archive project");
     let model = BoardModel::from_domain(&domain, Some(PathBuf::from(THIS_REPO)));
     assert_eq!(model.selected_project(), None);
-    assert_eq!(model.nav_tab(), tsk_tui::ui::queue::NavTab::Desk);
+    assert_eq!(model.nav_tab(), sheeptsk_tui::ui::queue::NavTab::Desk);
     assert!(!model.visible_ids().contains(&archived_id));
 
     // A non-Git invocation keeps its directory in project slot 2 but opens Desk.
@@ -340,7 +340,7 @@ fn from_domain_opens_the_invocation_project_unless_archived() {
         provenance: ProvenanceOrigin::Manual,
     };
     let model = BoardModel::from_domain_for_snapshot(&domain, &snapshot);
-    assert_eq!(model.nav_tab(), tsk_tui::ui::queue::NavTab::Desk);
+    assert_eq!(model.nav_tab(), sheeptsk_tui::ui::queue::NavTab::Desk);
     assert_eq!(model.selected_project(), Some(outside.as_path()));
     assert_eq!(model.selected_id(), Some(desk_id));
 }
@@ -1125,13 +1125,13 @@ fn index_projects(model: &BoardModel) -> Vec<String> {
     model
         .project_rows()
         .iter()
-        .map(|row| tsk_tui::ui::queue::short_project_name(&row.path).to_string())
+        .map(|row| sheeptsk_tui::ui::queue::short_project_name(&row.path).to_string())
         .collect()
 }
 
 #[test]
 fn project_picker_sorts_by_name_and_s_cycles_the_order_keeping_the_highlight() {
-    use tsk_tui::ui::queue::ProjectSort;
+    use sheeptsk_tui::ui::queue::ProjectSort;
     let mut domain = sorted_projects_domain();
     let mut model = BoardModel::from_domain(&domain, Some(PathBuf::from(THIS_REPO)));
     apply_intent(
@@ -1249,8 +1249,8 @@ fn archived_tab_takes_the_project_order() {
 
 #[test]
 fn projects_view_s_opens_the_project_sort_picker_and_keeps_the_cursor() {
-    use tsk_tui::ui::board::BoardInputMode;
-    use tsk_tui::ui::queue::{NavTab, ProjectSort};
+    use sheeptsk_tui::ui::board::BoardInputMode;
+    use sheeptsk_tui::ui::queue::{NavTab, ProjectSort};
     let mut domain = sorted_projects_domain();
     let mut model = BoardModel::from_domain(&domain, Some(PathBuf::from(THIS_REPO)));
     apply_intent(

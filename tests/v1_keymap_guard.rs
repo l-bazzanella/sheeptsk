@@ -1,9 +1,9 @@
 //! Guard the documented V1 queue keymap against retired UI returning.
 
 use crossterm::event::{KeyCode, KeyEvent, KeyModifiers};
-use tsk_tui::domain::{DomainState, ProvenanceOrigin, TaskScope};
-use tsk_tui::ui::board::{apply_intent, BoardInputMode, BoardModel};
-use tsk_tui::ui::input::{map_key, normal_mode_keymap, BoardIntent, MarkDirection};
+use sheeptsk_tui::domain::{DomainState, ProvenanceOrigin, TaskScope};
+use sheeptsk_tui::ui::board::{apply_intent, BoardInputMode, BoardModel};
+use sheeptsk_tui::ui::input::{map_key, normal_mode_keymap, BoardIntent, MarkDirection};
 
 fn normal(code: KeyCode) -> Option<BoardIntent> {
     map_key(
@@ -41,7 +41,7 @@ fn normal_mode_keymap_equals_the_readme_and_queue_board_v1_set() {
         (KeyCode::Char('d'), BoardIntent::Complete, true),
         (
             KeyCode::Char('n'),
-            BoardIntent::SetStatus(tsk_tui::domain::HumanStatus::Ready),
+            BoardIntent::SetStatus(sheeptsk_tui::domain::HumanStatus::Ready),
             true,
         ),
         (KeyCode::Char('o'), BoardIntent::Reopen, true),
@@ -242,7 +242,7 @@ fn bare_page_keys_never_mutate_steps() {
 /// line must fit or the card silently clips a binding at every terminal size.
 #[test]
 fn help_card_lines_fit_the_modal_body_at_every_size() {
-    for line in tsk_tui::ui::input::help_card_lines() {
+    for line in sheeptsk_tui::ui::input::help_card_lines() {
         let width = line.chars().count();
         assert!(
             width <= 58,

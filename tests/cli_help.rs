@@ -1,17 +1,17 @@
 use std::io::Cursor;
 use std::process::Command;
 
-use tsk_tui::cli::run_with;
+use sheeptsk_tui::cli::run_with;
 
-fn help(args: &[&str]) -> tsk_tui::cli::CliOutput {
+fn help(args: &[&str]) -> sheeptsk_tui::cli::CliOutput {
     run_with(args, Cursor::new(Vec::<u8>::new()), true)
 }
 
 fn executable(args: &[&str]) -> std::process::Output {
-    Command::new(env!("CARGO_BIN_EXE_tsk"))
+    Command::new(env!("CARGO_BIN_EXE_sheeptsk"))
         .args(args)
         .output()
-        .expect("run tsk")
+        .expect("run sheeptsk")
 }
 
 /// Each heading is a whole line (`usage:` starts one), found in this order.
@@ -37,7 +37,7 @@ macro_rules! verb_help_test {
     ($name:ident, [$($arg:expr),+], [$($heading:expr),+]) => {
         #[test]
         fn $name() {
-            let output = help(&["tsk", $($arg),+]);
+            let output = help(&["sheeptsk", $($arg),+]);
             assert_eq!(output.code, 0);
             assert!(output.stderr.is_empty());
             assert_sections_in_order(&output.stdout, &[$($heading),+]);
@@ -273,17 +273,17 @@ fn help_without_an_operand_is_top_level_help() {
     assert_eq!(via_help.stdout, global.stdout);
     assert_eq!(
         String::from_utf8(via_help.stdout).expect("UTF-8 help"),
-        tsk_tui::cli::presenter::top_level_help()
+        sheeptsk_tui::cli::presenter::top_level_help()
     );
 }
 
 #[test]
 fn archive_help_uses_verb_specific_exit_lines() {
-    let archive = help(&["tsk", "archive", "--help"]);
+    let archive = help(&["sheeptsk", "archive", "--help"]);
     assert!(archive.stdout.contains("0 task archived, or already was"));
     assert!(!archive.stdout.contains("task unarchived"));
 
-    let unarchive = help(&["tsk", "unarchive", "--help"]);
+    let unarchive = help(&["sheeptsk", "unarchive", "--help"]);
     assert!(unarchive
         .stdout
         .contains("0 task unarchived, or already was"));
@@ -350,7 +350,7 @@ fn help_fits_80_columns_and_examples_never_wrap() {
         "guide",
         "capture",
     ] {
-        let args: Vec<&str> = ["tsk", "help", command]
+        let args: Vec<&str> = ["sheeptsk", "help", command]
             .into_iter()
             .filter(|arg| !arg.is_empty())
             .collect();
@@ -370,7 +370,7 @@ fn help_fits_80_columns_and_examples_never_wrap() {
             .take_while(|line| !line.is_empty());
         for line in examples {
             assert!(
-                line.starts_with("  tsk ") || line.starts_with("  cat "),
+                line.starts_with("  sheeptsk ") || line.starts_with("  cat "),
                 "{args:?} example wraps mid-command: {line:?}"
             );
         }
@@ -400,7 +400,7 @@ fn every_command_help_purpose_is_a_capitalized_sentence() {
         &["guide", "--help"],
         &["capture", "--help"],
     ] {
-        let output = help(&["tsk", args[0], "--help"]);
+        let output = help(&["sheeptsk", args[0], "--help"]);
         let purpose = output
             .stdout
             .split("\n\n")
@@ -429,7 +429,7 @@ fn capture_help_prints_without_opening_the_popup() {
     assert_eq!(via_help.status.code(), Some(0));
     assert!(via_help.stderr.is_empty());
     assert!(String::from_utf8_lossy(&via_help.stdout)
-        .starts_with("usage: tsk capture [--state-dir <dir>]"));
+        .starts_with("usage: sheeptsk capture [--state-dir <dir>]"));
     assert_eq!(via_help.stdout, direct.stdout);
     assert_eq!(direct.status.code(), Some(0));
 }
@@ -440,7 +440,7 @@ fn capture_refuses_another_argument_and_says_why() {
     assert_eq!(output.status.code(), Some(2));
     assert_eq!(
         String::from_utf8_lossy(&output.stderr),
-        "tsk capture: unknown argument --bogus\nusage: tsk capture [--state-dir <dir>]\n"
+        "sheeptsk capture: unknown argument --bogus\nusage: sheeptsk capture [--state-dir <dir>]\n"
     );
 }
 
@@ -451,22 +451,22 @@ fn unknown_help_operand_is_a_usage_error() {
     assert!(output.stdout.is_empty());
     assert_eq!(
         String::from_utf8(output.stderr).expect("UTF-8 usage error"),
-        "tsk help: unknown command nope\nusage: tsk help [<command>]\n"
+        "sheeptsk help: unknown command nope\nusage: sheeptsk help [<command>]\n"
     );
 }
 
 #[test]
 fn add_version_is_not_a_global_flag_after_the_verb() {
-    let output = help(&["tsk", "add", "--version"]);
+    let output = help(&["sheeptsk", "add", "--version"]);
     assert_eq!(output.code, 2);
     assert!(output.stdout.is_empty());
-    assert!(output.stderr.starts_with("tsk add:"));
+    assert!(output.stderr.starts_with("sheeptsk add:"));
 }
 
 #[test]
 fn version_flags_print_the_package_version() {
     for flag in ["--version", "-V"] {
-        let output = Command::new(env!("CARGO_BIN_EXE_tsk"))
+        let output = Command::new(env!("CARGO_BIN_EXE_sheeptsk"))
             .arg(flag)
             .output()
             .expect("run version flag");
@@ -474,7 +474,7 @@ fn version_flags_print_the_package_version() {
         assert!(output.stderr.is_empty());
         assert_eq!(
             String::from_utf8(output.stdout).expect("UTF-8 version"),
-            format!("tsk {}\n", env!("CARGO_PKG_VERSION"))
+            format!("sheeptsk {}\n", env!("CARGO_PKG_VERSION"))
         );
     }
 }

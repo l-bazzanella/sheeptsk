@@ -10,7 +10,7 @@
 
 ## Install
 
-macOS/Linux: `curl -fsSL https://gettsk.sh/install.sh | sh` or `brew install smarzban/tap/tsk`.
+macOS/Linux: `curl -fsSL https://gettsk.sh/install.sh | sh` or `brew install smarzban/tap/sheeptsk`.
 
 Windows 10/11 ARM64 or x64: `irm https://www.gettsk.sh/install.ps1 | iex` in a PowerShell window (Windows PowerShell 5.1 or PowerShell 7).
 

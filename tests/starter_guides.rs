@@ -8,20 +8,20 @@ use std::path::PathBuf;
 use std::sync::{Mutex, MutexGuard, OnceLock};
 use std::time::Duration;
 
-use tsk_tui::agents::{AgentProfiles, STARTER_CONFIG};
-use tsk_tui::announcements;
-use tsk_tui::app::{
+use sheeptsk_tui::agents::{AgentProfiles, STARTER_CONFIG};
+use sheeptsk_tui::announcements;
+use sheeptsk_tui::app::{
     load_board, load_board_for_quick_capture, load_board_model, load_snapshot, seed_quick_capture,
 };
-use tsk_tui::context::{build_snapshot, RawHostContext, CONTEXT_JSON_ENV};
-use tsk_tui::delivery;
-use tsk_tui::domain::{DomainState, HumanStatus, ProvenanceOrigin, Task, TaskScope};
-use tsk_tui::guides::CATALOG;
-use tsk_tui::store::TaskStore;
-use tsk_tui::ui::board::{apply_intent, IntentOutcome};
-use tsk_tui::ui::input::BoardIntent;
-use tsk_tui::ui::queue::{GroupBy, NavTab, SortBy};
-use tsk_tui::update::suppress_background_fetch;
+use sheeptsk_tui::context::{build_snapshot, RawHostContext, CONTEXT_JSON_ENV};
+use sheeptsk_tui::delivery;
+use sheeptsk_tui::domain::{DomainState, HumanStatus, ProvenanceOrigin, Task, TaskScope};
+use sheeptsk_tui::guides::CATALOG;
+use sheeptsk_tui::store::TaskStore;
+use sheeptsk_tui::ui::board::{apply_intent, IntentOutcome};
+use sheeptsk_tui::ui::input::BoardIntent;
+use sheeptsk_tui::ui::queue::{GroupBy, NavTab, SortBy};
+use sheeptsk_tui::update::suppress_background_fetch;
 
 static ENV_LOCK: OnceLock<Mutex<()>> = OnceLock::new();
 
@@ -40,8 +40,8 @@ struct StateDirEnv {
 impl StateDirEnv {
     fn set(label: &str) -> Self {
         let dir = pty::scratch_root(label).join("state");
-        let previous = std::env::var_os("TSK_STATE_DIR");
-        std::env::set_var("TSK_STATE_DIR", &dir);
+        let previous = std::env::var_os("SHEEPTSK_STATE_DIR");
+        std::env::set_var("SHEEPTSK_STATE_DIR", &dir);
         Self { previous, dir }
     }
 }
@@ -49,8 +49,8 @@ impl StateDirEnv {
 impl Drop for StateDirEnv {
     fn drop(&mut self) {
         match self.previous.take() {
-            Some(value) => std::env::set_var("TSK_STATE_DIR", value),
-            None => std::env::remove_var("TSK_STATE_DIR"),
+            Some(value) => std::env::set_var("SHEEPTSK_STATE_DIR", value),
+            None => std::env::remove_var("SHEEPTSK_STATE_DIR"),
         }
         let _ = fs::remove_dir_all(self.dir.parent().unwrap_or(&self.dir));
     }
@@ -439,7 +439,7 @@ fn board_and_capture_from_an_aliased_launch_repo_use_the_stored_project() {
         model
             .project_options()
             .iter()
-            .filter(|option| matches!(option, tsk_tui::ui::board::ProjectScopeOption::Project(_)))
+            .filter(|option| matches!(option, sheeptsk_tui::ui::board::ProjectScopeOption::Project(_)))
             .count(),
         1
     );
